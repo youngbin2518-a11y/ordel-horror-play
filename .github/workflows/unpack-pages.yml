@@ -1,0 +1,44 @@
+name: Unpack Ordel Pages bundle
+
+on:
+  push:
+    paths:
+      - 'parts/ordel-pages-*.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unpack-pages
+  cancel-in-progress: false
+
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check all parts present
+        id: check
+        run: |
+          n=$(ls parts/ordel-pages-*.zip 2>/dev/null | wc -l)
+          echo "part count: $n"
+          if [ "$n" -eq 8 ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Unpack parts
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          for z in parts/ordel-pages-*.zip; do unzip -o "$z" -d .; done
+          rm -rf parts
+          ls -la
+      - name: Commit unpacked files
+        if: steps.check.outputs.ready == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Deploy Ordel static client (unpacked)"
+          git push
