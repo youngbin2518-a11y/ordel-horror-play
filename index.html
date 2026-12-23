@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오르델(Ordel)</title>
+<meta http-equiv="refresh" content="0; url=./client/index.html">
+<style>
+  html, body { margin: 0; height: 100%; background: #040407; color: #f0cd8a; font-family: serif; }
+  body { display: flex; align-items: center; justify-content: center; text-align: center; }
+  a { color: #f0cd8a; }
+</style>
+<script>
+  // 쿼리(?ch=2, ?spoiler=1 등)와 해시를 유지한 채 클라이언트로 이동
+  location.replace("./client/index.html" + location.search + location.hash);
+</script>
+</head>
+<body>
+  <noscript><p><a href="./client/index.html">오르델(Ordel) 실행하기</a></p></noscript>
+</body>
+</html>

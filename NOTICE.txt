@@ -1,0 +1,9 @@
+Ordel (오르델) - GitHub Pages 정적 배포 전용 저장소
+이 저장소에는 게임 실행에 필요한 클라이언트 정적 파일만 들어 있습니다.
+
+폰트
+- Gowun Batang (Regular / Bold) - SIL Open Font License 1.1 - https://github.com/google/fonts/tree/main/ofl/gowunbatang
+- Cinzel - SIL Open Font License 1.1 - https://github.com/google/fonts/tree/main/ofl/cinzel
+- Galmuri11 (Galmuri11 / Galmuri11-Bold) - SIL Open Font License 1.1 - https://github.com/quiple/galmuri
+
+그 외 이미지·오디오 자산은 이 프로젝트용으로 제작한 것입니다.
