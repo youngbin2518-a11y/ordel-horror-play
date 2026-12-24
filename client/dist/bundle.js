@@ -492,6 +492,8 @@
     ];
     const interactPoints = [
       { id: "notice", x: 348, y: 556, radius: 36 },
+      // 남문 광장 물웅덩이 — 짧게 살펴보기, 길게 눌러도 기록 불가(고개 젓는 흔들림만, 무자막)
+      { id: "puddle", x: 512, y: 274, radius: 30 },
       // 마르타는 (254, 214) 에 서 있다 — 상호작용 판정을 NPC 몸통 중심으로 넓게 잡는다
       { id: "marta", x: 254, y: 222, radius: 40 },
       { id: "guardDoor", x: 672, y: 296, radius: 38 },
@@ -5370,6 +5372,27 @@
       /** 검증용 렌더 상태 — 벽면 힌트가 랜턴에 비쳐 보이는지 / 괴물 붉은 눈이 발광 레이어에 그려지는지 */
       __publicField(this, "hintWallLit", false);
       __publicField(this, "monsterEyesVisible", false);
+      /** 반사 유예 — 물에 비치는 반사상이 실제 주인공보다 늦게 따라오는 시간(초) */
+      __publicField(this, "puddleLagDelay", 0.33);
+      /** 반사 유예 검증 정보 — 실제로 늦게 따라온 반사상이 그려졌는지 */
+      __publicField(this, "puddleReflectionInfo", {
+        active: false,
+        lagSeconds: 0.33,
+        sampleAge: 0,
+        sampleX: 0,
+        sampleY: 0,
+        curX: 0,
+        curY: 0,
+        sampleDir: "down",
+        curDir: "down",
+        faceBlurred: false,
+        historyCount: 0
+      });
+      /** 제2장 진입 첫 프레임 모자 그림자가 이번 프레임 그려졌는지 */
+      __publicField(this, "ch2HatShadowActive", false);
+      /** 반사 유예 히스토리 링 버퍼 — (시간, 좌표, 방향, 걷기 프레임) */
+      __publicField(this, "poseHistory", []);
+      __publicField(this, "faceToneCache", /* @__PURE__ */ new Map());
       /** 제2장: 종소리 2초 필터 OFF 왜곡 오버레이가 이번 프레임에 그려졌는지 */
       __publicField(this, "filterFxActive", false);
       /** 검증용: 이번 프레임 물웅덩이 반사 왜곡 진폭(px) — 1장 '장부를 펼친다' 초반 소폭 상승 확인 */
@@ -5466,6 +5489,7 @@
     }
     snapCamera(player, map) {
       this.updateCamera(0, player, map, true);
+      this.poseHistory = [];
     }
     render(rs) {
       const ctx = this.ctx;
@@ -5482,7 +5506,22 @@
       this.lastNpcSprites = [];
       this.scareSilActive = false;
       this.scareShadowActive = false;
+      this.ch2HatShadowActive = false;
       this.lanternFlickerApplied = clamp(rs.lanternFlicker ?? 0, 0, 1);
+      {
+        const p0 = rs.player;
+        const sample = {
+          t: rs.time,
+          x: p0.x,
+          y: p0.y,
+          dir: p0.dir,
+          frame: p0.anim === "walk" ? p0.animFrame || 1 : 0,
+          moving: p0.anim === "walk"
+        };
+        const last = this.poseHistory[this.poseHistory.length - 1];
+        if (!last || Math.abs(last.t - rs.time) > 1e-4) this.poseHistory.push(sample);
+        while (this.poseHistory.length > 0 && rs.time - this.poseHistory[0].t > 1.2) this.poseHistory.shift();
+      }
       ctx.save();
       ctx.translate(-camX, -camY);
       this.drawGround(ctx, rs, camX, camY);
@@ -5602,6 +5641,8 @@
         const p = rs.player;
         const frame = p.anim === "walk" ? p.animFrame || 1 : 0;
         const outdoorBare = !!rs.outdoorNoLantern || !p.hasLantern;
+        const shakeK = clamp(rs.playerShake ?? 0, 0, 1);
+        const shakeDx = shakeK > 1e-3 ? Math.round(Math.sin(rs.time * 46) * 1.5 * shakeK) : 0;
         drawables.push({
           // 실내(경비실·종루)는 북쪽 벽걸이 소품(레버·근무표·액자)보다 항상 앞에 그려져 벽에 붙어도 캐릭터가 가리지 않는다
           y: rs.mapId === "village" ? p.y : Math.max(p.y, 30),
@@ -5619,7 +5660,7 @@
             }
             const shade = p.dir === "up" ? 0.24 : p.dir === "down" ? 0 : 0.06;
             const sheetKey = CHAR_SHEET_FOR[key] && this.assets.has(CHAR_SHEET_FOR[key]) ? CHAR_SHEET_FOR[key] : null;
-            let drawn = this.drawInspectorSheet(ctx, key, p.x, p.y, p.dir, frame, {
+            let drawn = this.drawInspectorSheet(ctx, key, p.x + shakeDx, p.y, p.dir, frame, {
               hasLantern: !outdoorBare,
               lanternOn: look.lanternOn,
               sway: p.cloakSway,
@@ -5628,11 +5669,12 @@
               lagX: p.cloakLagX,
               lagY: p.cloakLagY,
               lanternLagX: p.lanternLagX,
-              lanternLagY: p.lanternLagY
+              lanternLagY: p.lanternLagY,
+              shadowDepth: rs.story.shadowDepth ?? 0
             });
             if (!drawn) {
               const flipRight = p.dir === "right";
-              drawn = this.drawAnimatedInspector(ctx, key, p.x, p.y, variantIdx === 2 ? CHAR_H.inspectorMonster : CHAR_H.inspector, {
+              drawn = this.drawAnimatedInspector(ctx, key, p.x + shakeDx, p.y, variantIdx === 2 ? CHAR_H.inspectorMonster : CHAR_H.inspector, {
                 flip: flipRight,
                 shade,
                 frame,
@@ -5739,6 +5781,10 @@
       for (const d of drawables) d.fn();
       if (rs.mapId === "village" && this.assets.has("obj_bakery")) this.drawBakerySmoke(ctx, rs.time);
       if (rs.mapId === "village" && rs.gateShadow && rs.gateShadow > 0.01) this.drawGateShadow(ctx, rs.gateShadow);
+      if (rs.mapId === "belltower" && rs.ch2HatShadow && rs.ch2HatShadow.alpha > 0.01) {
+        this.ch2HatShadowActive = true;
+        this.drawCh2HatShadow(ctx, rs.ch2HatShadow.alpha, rs.time);
+      }
       if (rs.mapId === "village") this.drawVillageMistLow(ctx, rs, camX, camY);
       ctx.restore();
       if (rs.mapId === "village") {
@@ -5850,6 +5896,21 @@
       ctx.beginPath();
       ctx.ellipse(Math.round(x), Math.round(y) - 1, Math.max(4, Math.round(cw * 0.36)), Math.max(2, Math.round(cw * 0.13)), 0, 0, Math.PI * 2);
       ctx.fill();
+      const sd = Math.max(0, Math.min(6, Math.round(opts.shadowDepth ?? 0)));
+      if (sd > 0) {
+        ctx.fillStyle = `rgba(0,0,0,${(0.16 + Math.min(0.2, sd * 0.035)).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(
+          Math.round(x) + sd * 0.9,
+          Math.round(y) - 0.4 + sd * 0.5,
+          Math.max(4, Math.round(cw * 0.36)) + sd * 1.7,
+          Math.max(2, Math.round(cw * 0.13)) + sd * 0.55,
+          0.22,
+          0,
+          Math.PI * 2
+        );
+        ctx.fill();
+      }
       ctx.restore();
       this.assets.drawWalkCell(ctx, sheet, row, col, dx, dy);
       if (hemDx !== 0 || hemDy !== 0) {
@@ -8203,6 +8264,9 @@
     }
     drawPuddleCore(ctx, rs, p, isVillage, glass) {
       const player = rs.player;
+      if (isVillage) {
+        this.puddleReflectionInfo = { ...this.puddleReflectionInfo, active: false, faceBlurred: false, historyCount: this.poseHistory.length };
+      }
       const warpedBase = rs.story.appearance.reflectionWarp > 0 || rs.story.endingHookArmed;
       const warpLevel = isVillage ? warpedBase ? 2 : 0 : Math.max(rs.story.appearance.reflectionWarp > 0 ? 1 : 0, rs.filterOff ? 2 : 0);
       const t = rs.time;
@@ -8243,7 +8307,15 @@
       if (near) {
         const waterY = p.y + 6;
         const softWarp = !glass && warpLevel === 1 && rs.story.chapter === 2 && rs.story.ch1LedgerChoice === "open" && rs.story.playMs < CH2_LEDGER_OPEN_EARLY_MS;
-        this.drawMirrorReflection(ctx, rs, p, { puddleMask, glass, warp: warpLevel, softWarp });
+        const useLag = isVillage && !glass && warpLevel === 0;
+        this.drawMirrorReflection(ctx, rs, p, {
+          puddleMask,
+          glass,
+          warp: warpLevel,
+          softWarp,
+          useLag,
+          faceBlur: useLag
+        });
         this.drawPuddleLightStreaks(ctx, rs, p);
         for (let k = 0; k < 3; k++) {
           const ly = p.y + 4 + k * 7 + (Math.floor(t * 4) + k) % 2;
@@ -8350,8 +8422,9 @@
       return { headX: cx + lean * 0.22, headY: waterY + Math.round(h * (flipY ? 0.8 : 0.2)), width: w };
     }
     /* ─────────────────────────── 물웅덩이 거울 반사(flipY) ─────────────────────────── */
-    /** 현재 플레이어의 걷기 시트 셀(행=방향, 열=프레임) — 엔티티 드로잉과 같은 규칙 */
-    playerSheetState(rs) {
+    /** 현재 플레이어의 걷기 시트 셀(행=방향, 열=프레임) — 엔티티 드로잉과 같은 규칙.
+     *  pose(반사 유예 샘플)를 넘기면 현재가 아니라 그 시점의 방향·걷기 프레임을 쓴다. */
+    playerSheetState(rs, pose) {
       const p = rs.player;
       const outdoorBare = !!rs.outdoorNoLantern || !p.hasLantern;
       const variantIdx = rs.story.cloakStage >= 6 ? 2 : rs.story.appearance.cloakTear >= 1 || rs.story.appearance.waistGear >= 1 ? 1 : 0;
@@ -8359,17 +8432,49 @@
       if (outdoorBare && variantIdx === 0 && this.assets.has("inspector_ch1_nolantern")) key = "inspector_ch1_nolantern";
       const sheet = CHAR_SHEET_FOR[key];
       if (!sheet || !this.assets.has(sheet)) return null;
-      const col = p.anim === "walk" ? p.animFrame || 1 : 0;
-      return { sheet, row: WALK_ROW[p.dir], col };
+      const col = pose ? pose.moving ? pose.frame || 1 : 0 : p.anim === "walk" ? p.animFrame || 1 : 0;
+      return { sheet, row: WALK_ROW[pose ? pose.dir : p.dir], col };
     }
-    /** 반사상 색 보정(어둡고 채도 낮게 + 차가운 물빛) — 셀 단위 캐시 */
-    reflectionTone(sheet, row, col) {
-      const cell = this.assets.walkCell(sheet);
-      const img = this.assets.image(sheet);
-      if (!cell || !img) return null;
+    /** 반사상 색 보정(어둡고 채도 낮게 + 차가운 물빛) — 셀 단위 캐시.
+     *  faceBlur=true 면 얼굴 부분만 비에 번지고 어둡게 흐려지고 모자·망토 실루엣은 선명하게 남긴다. */
+    reflectionTone(sheet, row, col, faceBlur = false) {
+      if (faceBlur) {
+        const ck2 = `${sheet}|${row}|${col}|face`;
+        const hit = this.faceToneCache.get(ck2);
+        if (hit) return hit;
+        const base = this.reflectionTone(sheet, row, col, false);
+        if (!base) return null;
+        const cell = this.assets.walkCell(sheet);
+        if (!cell) return null;
+        const { cw, ch } = cell;
+        const cv2 = makeCanvas(cw, ch);
+        const c = cv2.getContext("2d");
+        c.imageSmoothingEnabled = false;
+        c.drawImage(base, 0, 0);
+        const fy = Math.round(ch * 0.24);
+        const fh = Math.round(ch * 0.28);
+        c.save();
+        c.beginPath();
+        c.rect(0, fy, cw, fh);
+        c.clip();
+        c.globalCompositeOperation = "source-atop";
+        c.filter = "blur(1.3px) brightness(0.6) saturate(0.18)";
+        c.drawImage(base, 0, 0);
+        c.filter = "none";
+        c.fillStyle = "rgba(8,18,28,0.52)";
+        c.fillRect(0, fy, cw, fh);
+        c.fillStyle = "rgba(130,160,180,0.14)";
+        for (let i = 0; i < 3; i++) c.fillRect(0, fy + 2 + i * 2, cw, 1);
+        c.restore();
+        this.faceToneCache.set(ck2, cv2);
+        return cv2;
+      }
       const ck = `${sheet}|${row}|${col}`;
       let cv = this.reflectionToneCache.get(ck);
       if (!cv) {
+        const cell = this.assets.walkCell(sheet);
+        const img = this.assets.image(sheet);
+        if (!cell || !img) return null;
         const { cw, ch } = cell;
         cv = makeCanvas(cw, ch);
         const c = cv.getContext("2d");
@@ -8397,11 +8502,40 @@
       const pl = rs.player;
       if (pl.hidden) return;
       if (pl.x < p.x - 44 || pl.x > p.x + p.w + 44 || pl.y < p.y - 64 || pl.y > p.y + p.h + 46) return;
-      const state = this.playerSheetState(rs);
+      let pose = null;
+      let sampleAge = 0;
+      if (opts.useLag && this.poseHistory.length > 0) {
+        const targetT = rs.time - this.puddleLagDelay;
+        let chosen = this.poseHistory[0];
+        for (const s of this.poseHistory) {
+          if (s.t <= targetT + 1e-6) chosen = s;
+          else break;
+        }
+        pose = { x: chosen.x, y: chosen.y, dir: chosen.dir, frame: chosen.frame, moving: chosen.moving };
+        sampleAge = Math.max(0, rs.time - chosen.t);
+      }
+      const poseX = pose ? pose.x : pl.x;
+      const poseY = pose ? pose.y : pl.y;
+      const state = this.playerSheetState(rs, pose ? { dir: pose.dir, frame: pose.frame, moving: pose.moving } : void 0);
       if (!state) return;
       const cell = this.assets.walkCell(state.sheet);
-      const tone = this.reflectionTone(state.sheet, state.row, state.col);
+      const tone = this.reflectionTone(state.sheet, state.row, state.col, !!opts.faceBlur);
       if (!cell || !tone) return;
+      if (opts.useLag) {
+        this.puddleReflectionInfo = {
+          active: true,
+          lagSeconds: this.puddleLagDelay,
+          sampleAge: Math.round(sampleAge * 1e3) / 1e3,
+          sampleX: Math.round(poseX * 10) / 10,
+          sampleY: Math.round(poseY * 10) / 10,
+          curX: Math.round(pl.x * 10) / 10,
+          curY: Math.round(pl.y * 10) / 10,
+          sampleDir: state.row === WALK_ROW.left ? "left" : state.row === WALK_ROW.right ? "right" : state.row === WALK_ROW.up ? "up" : "down",
+          curDir: pl.dir,
+          faceBlurred: !!opts.faceBlur,
+          historyCount: this.poseHistory.length
+        };
+      }
       const { cw, ch } = cell;
       if (!this.reflectionScratch) this.reflectionScratch = makeCanvas(VIEW_W, VIEW_H);
       const sctx = this.reflectionScratch.getContext("2d");
@@ -8410,8 +8544,8 @@
       sctx.globalCompositeOperation = "source-over";
       sctx.clearRect(0, 0, VIEW_W, VIEW_H);
       sctx.imageSmoothingEnabled = false;
-      const baseX = Math.round(pl.x - cw / 2) - camX;
-      const feetY = Math.round(pl.y) - camY;
+      const baseX = Math.round(poseX - cw / 2) - camX;
+      const feetY = Math.round(poseY) - camY;
       const deep = opts.warp >= 2;
       let amp = deep ? 2.4 : 1.25;
       let speed = deep ? 3 : 1.9;
@@ -8429,7 +8563,9 @@
         if (vy < -1 || vy > VIEW_H) continue;
         const u = r / ch;
         const shift = Math.sin(rs.time * speed + r * freq) * amp * (0.3 + 0.9 * u);
-        sctx.globalAlpha = Math.max(0.2, topAlpha * (1 - u * 0.46));
+        let rowAlpha = Math.max(0.2, topAlpha * (1 - u * 0.46));
+        if (opts.faceBlur && u > 0.46 && u < 0.78) rowAlpha *= 0.74;
+        sctx.globalAlpha = rowAlpha;
         sctx.drawImage(tone, 0, ch - 1 - r, cw, 1, baseX + Math.round(shift), vy, cw, 1);
       }
       sctx.globalAlpha = 1;
@@ -8981,6 +9117,48 @@
       ctx.fillRect(sx + 4, 522, 2, 12);
       ctx.restore();
     }
+    /**
+     * 제2장 진입 첫 프레임 — 종루 계단 난간에 감찰관 모자 그림자만 먼저 서 있다.
+     * (1장에서 장부를 펼쳐 열 번째 줄에 무게를 남긴 경우에만) 완전 무자막 시각 연출.
+     */
+    drawCh2HatShadow(ctx, alpha, time) {
+      const a = clamp(alpha, 0, 1);
+      if (a <= 0.01) return;
+      const cx = 296;
+      const baseY = 548;
+      const sway = Math.sin(time * 1.3) * 0.6;
+      ctx.save();
+      const g = ctx.createRadialGradient(cx, baseY - 12, 1, cx, baseY - 12, 22);
+      g.addColorStop(0, `rgba(104,128,164,${(0.2 * a).toFixed(3)})`);
+      g.addColorStop(1, "rgba(104,128,164,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(cx - 24, baseY - 36, 48, 44);
+      ctx.fillStyle = `rgba(5,6,12,${(0.82 * a).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx + sway, baseY - 4, 9.5, 6.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillRect(cx - 7 + sway, baseY - 6, 14, 8);
+      ctx.beginPath();
+      ctx.ellipse(cx + sway, baseY - 13, 12.5, 2.6, -0.05, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx - 6 + sway, baseY - 13);
+      ctx.lineTo(cx - 4.2 + sway, baseY - 22);
+      ctx.lineTo(cx + 4.2 + sway, baseY - 22);
+      ctx.lineTo(cx + 6 + sway, baseY - 13);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = `rgba(132,158,192,${(0.42 * a).toFixed(3)})`;
+      ctx.fillRect(Math.round(cx - 11 + sway), Math.round(baseY - 14), 6, 1);
+      ctx.fillRect(Math.round(cx - 4 + sway), Math.round(baseY - 22), 3, 1);
+      ctx.fillStyle = `rgba(132,158,192,${(0.22 * a).toFixed(3)})`;
+      ctx.fillRect(Math.round(cx - 8 + sway), Math.round(baseY - 20), 1, 6);
+      ctx.fillStyle = `rgba(3,4,8,${(0.5 * a).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(cx + sway, baseY, 11, 2.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
     drawInteractMarkers(ctx, rs) {
       const list = rs.interactMarkers;
       if (!list || list.length === 0) return;
@@ -9254,6 +9432,12 @@
 
   // client/src/story/chapter1.ts
   var CHAPTER_TITLE = "1\uC7A5 \uC548\uAC1C \uAD11\uC7A5";
+  var TITLE_ENGLISH_SUBTITLE = "The Ninth Ledger";
+  var RECORD_HOLD_SECONDS = 0.65;
+  var RECORD_CONFIRM_TOAST = "\uC218\uCCA9\uC5D0 \uD655\uC815\uD588\uB2E4.";
+  var RECORD_MISMATCH_LINE = "\uADFC\uBB34 \uC778\uC6D0\uC740 \uB458\uC778\uB370, \uADF8\uB9BC\uC790\uB294 \uC14B\uC774\uB2E4.";
+  var NOTEBOOK_FIRST_PAGE_LINE = "\uD30C\uACAC \uAE30\uB85D\uC740 \uC544\uD649 \uC904\uC5D0\uC11C \uB04A\uACBC\uACE0, \uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.";
+  var NOTEBOOK_LEDGER_INSIDE_NOTE = "\uC548\uCABD \uAC00\uC8FD\uC5D0 \uD654\uB355 \uBAA8\uC591\uC758 \uAE01\uD78C \uC790\uAD6D\uC774 \uC788\uB2E4. \uB204\uAC00 \uC0C8\uACBC\uB294\uC9C0\uB294 \uC801\uD600 \uC788\uC9C0 \uC54A\uB2E4.";
   var MARTA_STAGE_META = {
     initial: { label: "\uCD08\uAE30", range: "\uC81C1~3\uC7A5", note: "\uD770 \uB450\uAC74, \uD68C\uC0C9 \uC204, \uC55E\uCE58\uB9C8. \uC131\uBB38\uACFC \uAD11\uC7A5\uC744 \uC548\uB0B4\uD558\uB294 \uB178\uC778." },
     cracked: { label: "\uADE0\uC5F4", range: "\uC81C4~5\uC7A5", note: "\uC5BC\uAD74\uC5D0 \uAE08\uC774 \uAC04 \uB4EF\uD55C \uC5B4\uB460, \uD55C\uCABD \uB208\uC774 \uD750\uB824\uC9C4\uB2E4." },
@@ -9357,6 +9541,9 @@
       traces: { clawMarks: false, dragTrail: false, tornLog: false, crushedHelmet: false },
       scares: { slam: false, guardBreath: false, whisper: false },
       ch1LedgerChoice: null,
+      shadowDepth: 0,
+      recordedClues: { notice: false, roster: false, frame: false, wall: false },
+      ch1TenthLine: null,
       ch2: {
         filterRemaining: 0,
         filterDrops: 0,
@@ -9475,35 +9662,86 @@
       case "ledgerOpen":
         state.ch1LedgerChoice = "open";
         break;
+      case "recordNotice":
+        recordClue(state, "notice");
+        state.clues.A = true;
+        if (state.stage === "gate") state.stage = "explore";
+        break;
+      case "recordRoster":
+        recordClue(state, "roster");
+        break;
+      case "recordFrame":
+        recordClue(state, "frame");
+        break;
+      case "recordWall":
+        recordClue(state, "wall");
+        state.wallHintRevealed = true;
+        break;
+      case "tenthDate":
+        state.ch1TenthLine = "date";
+        break;
+      case "tenthWeight":
+        state.ch1TenthLine = "weight";
+        break;
       default:
         break;
     }
   }
+  function shadowDepthOf(state) {
+    return typeof state.shadowDepth === "number" && Number.isFinite(state.shadowDepth) && state.shadowDepth > 0 ? Math.floor(state.shadowDepth) : 0;
+  }
+  function recordedCluesOf(state) {
+    const r = state.recordedClues;
+    return {
+      notice: !!r?.notice,
+      roster: !!r?.roster,
+      frame: !!r?.frame,
+      wall: !!r?.wall
+    };
+  }
+  function isRecorded(state, key) {
+    return recordedCluesOf(state)[key];
+  }
+  function guardhouseRecordCount(state) {
+    const r = recordedCluesOf(state);
+    return (r.roster ? 1 : 0) + (r.frame ? 1 : 0) + (r.wall ? 1 : 0);
+  }
+  function guardMismatchRecorded(state) {
+    return guardhouseRecordCount(state) >= 2;
+  }
+  function recordClue(state, key) {
+    if (!state.recordedClues) state.recordedClues = { notice: false, roster: false, frame: false, wall: false };
+    if (state.recordedClues[key]) return false;
+    state.recordedClues[key] = true;
+    state.shadowDepth = shadowDepthOf(state) + 1;
+    return true;
+  }
   function getObjective(state) {
     if (state.mode === "settlement" || state.stage === "settlement") return "1\uC7A5 \uC815\uC0B0, \uC7A5\uBD80\uB97C \uB2EB\uB294\uB2E4";
-    if (state.stage === "gate") return "\uB0A8\uBB38 \uC55E\uC5D0\uC11C \uC548\uAC1C \uB108\uBA38\uB97C \uD655\uC778\uD55C\uB2E4";
+    if (state.stage === "gate") return "\uB0A8\uBB38 \uC55E\uC5D0\uC11C \uBD09\uC1C4 \uC0C1\uD0DC\uB97C \uD655\uC778\uD55C\uB2E4";
     if (state.stage === "revisit" && state.checkpointRecorded) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4";
-    if (state.stage === "bellstair") return "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C 1\uC7A5 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
+    if (state.stage === "bellstair") return "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
     if (state.stage === "chase" || state.chaseTriggered) {
       if (state.chaseEvaded) {
-        return state.checkpointRecorded ? "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4" : "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C 1\uC7A5 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
+        return state.checkpointRecorded ? "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4" : "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
       }
-      if (state.chaseTriggered) return "\uCCA0\uC81C \uCE90\uBE44\uB2DB [E]\uC5D0 \uC228\uAC70\uB098 \uB79C\uD134 \uC154\uD130 [F]\uB97C \uB048\uB2E4";
+      if (state.chaseTriggered) return "\uBC1C\uC18C\uB9AC\uAC00 \uBA48\uCD9C \uB54C\uAE4C\uC9C0 \uC228\uB294\uB2E4";
     }
     if (state.stage === "guardhouse" || state.stage === "puzzle") {
-      if (!state.leverPuzzleSolved) return "\uADFC\uBB34\uD45C, \uBE48 \uC561\uC790, \uBCBD\uBA74\uC744 \uBCF4\uACE0 \uB808\uBC84 3\uAC1C\uB97C \uB9DE\uCD98\uB2E4";
+      if (!state.leverPuzzleSolved) return "\uADFC\uBB34\uD45C\uC640 \uBE48 \uC561\uC790\uC758 \uBD88\uC77C\uCE58\uB97C \uAE30\uB85D\uD55C\uB2E4";
       return "\uACBD\uBE44\uC2E4\uC744 \uBE60\uC838\uB098\uC640 \uC885\uB8E8 \uACC4\uB2E8\uC73C\uB85C \uD5A5\uD55C\uB2E4";
     }
     if (state.stage === "evaded") {
-      return state.checkpointRecorded ? "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4" : "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C 1\uC7A5 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
+      return state.checkpointRecorded ? "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4" : "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
     }
-    if (state.martaTalkCount === 0) return "\uBE75\uC9D1, \uC57D\uC81C\uC18C\uC758 \uB9C8\uB974\uD0C0\uB97C \uB9CC\uB098 \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uB294\uB2E4";
+    if (!state.clues.A && state.martaTalkCount === 0) return "\uB0A8\uBB38 \uC55E\uC5D0\uC11C \uBD09\uC1C4 \uC0C1\uD0DC\uB97C \uD655\uC778\uD55C\uB2E4";
+    if (state.martaTalkCount === 0) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uB294\uB2E4";
     if (!state.keys.rustyGuardKey) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uB294\uB2E4";
-    if (!state.npcs.thomas) return "\uD1A0\uB9C8\uC2A4\uC5D0\uAC8C \uB4E4\uB7EC \uACBD\uBE44\uC2E4 \uC0AC\uC815\uC744 \uB4E3\uB294\uB2E4";
-    if (!state.npcs.agnes) return "\uC608\uBC30\uB2F9 \uC55E \uC544\uADF8\uB124\uC2A4\uC5D0\uAC8C \uC885\uB8E8 \uC774\uC57C\uAE30\uB97C \uB4E3\uB294\uB2E4";
-    if (!state.keys.bellBarKey) return "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC744 \uC5F0\uB2E4. \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0";
-    if (!state.chaseEvaded) return "\uACBD\uBE44\uC2E4\uC5D0\uC11C \uCD94\uACA9\uC744 \uD53C\uD574 \uC228\uB294\uB2E4";
-    if (!state.checkpointRecorded) return "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C 1\uC7A5 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
+    if (!state.npcs.thomas) return "\uD1A0\uB9C8\uC2A4\uC758 \uC99D\uC5B8\uC744 \uB4E3\uB294\uB2E4";
+    if (!state.npcs.agnes) return "\uC544\uADF8\uB124\uC2A4\uC5D0\uAC8C \uC885\uB8E8 \uAE30\uB85D\uC744 \uBB3B\uB294\uB2E4";
+    if (!state.keys.bellBarKey) return "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC744 \uC5F0\uB2E4";
+    if (!state.chaseEvaded) return "\uBC1C\uC18C\uB9AC\uAC00 \uBA48\uCD9C \uB54C\uAE4C\uC9C0 \uC228\uB294\uB2E4";
+    if (!state.checkpointRecorded) return "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
     return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4";
   }
   function cluesCollected(state) {
@@ -9650,11 +9888,14 @@
       id: "notice",
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
-      onEnter: "clueA",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC7A5\uBD80\uC5D0 \uC62E\uACA8 \uC801\uC740 \uBA85\uB839\uC11C\uB2E4."] : [
-        "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uAC00 \uBABB\uC5D0 \uBC15\uD600 \uC788\uB2E4.",
+      lines: alreadySeen ? [
+        "\uC774\uBBF8 \uC77D\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
+        "\uACA9\uB9AC \uB4F1\uAE09 \uAC11, \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778, \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958."
+      ] : [
+        "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uAC00 \uBABB\uC5D0 \uBC15\uD600 \uC788\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
+        "\uACA9\uB9AC \uB4F1\uAE09 \uAC11, \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778, \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958.",
         "\uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0\uB77C\uB294 \uBB38\uC7A5\uC5D0\uB9CC \uBD89\uC740 \uC904\uC774 \uADF8\uC5B4\uC838 \uC788\uB2E4.",
-        "[\uB2E8\uC11C A, \uBD09\uC1C4 \uBA85\uB839\uC11C]"
+        "\uAE38\uAC8C \uB20C\uB7EC \uC218\uCCA9\uC5D0 \uD655\uC815 \uAE30\uB85D\uC744 \uB0A8\uAE38 \uC218 \uC788\uB2E4."
       ]
     });
   }
@@ -9690,8 +9931,8 @@
         portrait: "marta",
         martaStage: "initial",
         lines: [
-          "\uB3D9\uCABD \uACBD\uBE44\uC2E4\uB85C \uAC00\uAE30 \uC804\uC5D0, \uD1A0\uB9C8\uC2A4\uD55C\uD14C \uB4E4\uB7EC \uBD10. \uADF8\uCABD \uC0AC\uC815\uC744 \uC880 \uC54C\uC544\uC694.",
-          "\uC608\uBC30\uB2F9 \uC55E \uC544\uADF8\uB124\uC2A4 \uB178\uC778\uD55C\uD14C \uAC00\uBA74 \uC885\uB8E8 \uCABD \uC774\uC57C\uAE30\uB3C4 \uB4E4\uC744 \uC218 \uC788\uC744 \uAC70\uC608\uC694."
+          "\uD1A0\uB9C8\uC2A4\uC5D0\uAC8C\uB294 \uBA3C\uC800 \uB4E4\uB974\uC138\uC694. \uADF8 \uC0AC\uB78C\uC740 \uBC1C\uC18C\uB9AC\uB97C \uC798 \uAE30\uC5B5\uD569\uB2C8\uB2E4.",
+          "\uC544\uADF8\uB124\uC2A4 \uB178\uC778\uC5D0\uAC8C\uB294 \uC885\uB8E8 \uC774\uC57C\uAE30\uB97C \uB4E4\uC73C\uC138\uC694. \uB2E4\uB9CC, \uC774\uB984\uC744 \uBB3B\uC9C0\uB294 \uB9C8\uC138\uC694."
         ]
       }
     };
@@ -9733,7 +9974,7 @@
         setMartaStage: "cracked",
         lines: [
           "\uB3CC\uC544\uC624\uC168\uB124\uC694. \uADF8\uB7F0\uB370 \uAC10\uCC30\uAD00\uB2D8, \uC544\uAE4C\uBCF4\uB2E4 \uADF8\uB9BC\uC790\uAC00 \uAE38\uC5B4\uC84C\uC5B4\uC694.",
-          "\uD654\uB355 \uBD88 \uD0D3\uC774\uACA0\uC8E0. \uC774\uC81C \uC7A5\uBD80\uB97C \uC5B4\uB5BB\uAC8C \uD558\uC2DC\uACA0\uC5B4\uC694?"
+          "\uD654\uB355 \uBD88 \uD0D3\uC774\uBA74 \uC88B\uACA0\uC2B5\uB2C8\uB2E4. \uC774\uC81C \uC7A5\uBD80\uB97C \uC5B4\uB5BB\uAC8C \uD558\uC2DC\uACA0\uC5B4\uC694?"
         ],
         options: [
           { id: "close", label: "\uC7A5\uBD80\uB97C \uB36E\uB294\uB2E4", next: "endClose", effect: "ledgerClose" },
@@ -9746,7 +9987,7 @@
         portrait: "marta",
         martaStage: "cracked",
         onEnter: "armEnding",
-        lines: ["\uADF8\uB7FC \uC5EC\uAE30\uC11C \uB05D\uC785\uB2C8\uB2E4. \uC131\uBB38 \uCABD\uC740 \uBCF4\uC9C0 \uB9D0\uACE0 \uAC00\uC138\uC694."],
+        lines: ["\uADF8\uB7FC \uC5EC\uAE30\uC11C \uB05D\uC785\uB2C8\uB2E4. \uC131\uBB38 \uCABD\uC740 \uBCF4\uC9C0 \uB9D0\uACE0 \uAC00\uC138\uC694. \uC81C\uBC1C, \uC774\uBC88\uC5D0\uB294\uC694."],
         next: () => allRead ? "sealed" : void 0
       },
       endOpen: {
@@ -9755,7 +9996,8 @@
         portrait: "marta",
         martaStage: "cracked",
         onEnter: "armEnding",
-        lines: ["\uAD73\uC774 \uD3BC\uCE58\uC2DC\uACA0\uB2E4\uBA74 \uB9D0\uB9AC\uC9C0 \uC54A\uC544\uC694. \uB2E4\uB9CC, \uB124 \uC774\uB984\uBD80\uD130 \uCC3E\uC9C0\uB294 \uB9C8\uC138\uC694."],
+        // 의도적인 호칭 붕괴 — 마르타가 감찰관이 아닌 아이에게 말하는 순간 (반말 복선 유지)
+        lines: ["\uAD73\uC774 \uD3BC\uCE58\uC2DC\uACA0\uB2E4\uBA74 \uB9D0\uB9AC\uC9C0 \uC54A\uACA0\uC2B5\uB2C8\uB2E4. \uB2E4\uB9CC, \uB124 \uC774\uB984\uBD80\uD130 \uCC3E\uC9C0\uB294 \uB9C8\uC138\uC694."],
         next: () => allRead ? "sealed" : void 0
       },
       // 단서를 모두 읽은 사람에게 남기는 작은 여운(정산 카드 대신 마지막 대사 한 줄)
@@ -9790,7 +10032,10 @@
         speaker: "\uAC10\uCC30\uAD00",
         portrait: "inspector",
         onEnter: "hintRoster",
-        lines: ["2\uAD50\uB300 \uC57C\uAC04, \uAC00\uC6B4\uB370\uB9CC \uC62C\uB9AC\uACE0 \uC88C\uC6B0\uB294 \uB0B4\uB9B0\uB2E4."]
+        lines: [
+          "\uADFC\uBB34\uD45C\uC5D0\uB294 \uB450 \uAD50\uB300\uC758 \uC774\uB984\uC774 \uC801\uD600 \uC788\uACE0, \uC138 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.",
+          "\uC5EC\uBC31\uC5D0 \uAD50\uB300 \uC778\uC6D0\uC774 \uD55C \uBA85\uC529 \uBAA8\uC790\uB780\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4."
+        ]
       });
     }
     if (kind === "frame") {
@@ -9799,7 +10044,10 @@
         speaker: "\uAC10\uCC30\uAD00",
         portrait: "inspector",
         onEnter: "hintFrame",
-        lines: ["\uADF8\uB9BC\uC740 \uB5BC\uC5B4\uC84C\uACE0 \uBABB \uC790\uAD6D \uC14B\uB9CC \uB0A8\uC558\uB2E4. \uB0AE\uC74C, \uB192\uC74C, \uB0AE\uC74C."]
+        lines: [
+          "\uBE48 \uC561\uC790\uC5D0\uB294 \uBABB \uC790\uAD6D \uC14B\uC774 \uB0A8\uC544 \uC788\uB2E4. \uB192\uC774\uAC00 \uC870\uAE08\uC529 \uB2E4\uB974\uB2E4.",
+          "\uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uBCF4\uB2E4 \uBE48\uC790\uB9AC\uAC00 \uB354 \uC815\uD655\uD574 \uBCF4\uC778\uB2E4."
+        ]
       });
     }
     const lanternOn = opts?.lanternOn !== false;
@@ -9851,7 +10099,7 @@
       id: "clueA",
       letter: "A",
       title: "\uBD09\uC1C4 \uBA85\uB839\uC11C",
-      summary: "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C. \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0\uC5D0 \uBD89\uC740 \uC904\uC774 \uADF8\uC5B4\uC838 \uC788\uB2E4."
+      summary: "\uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638. \uACA9\uB9AC \uB4F1\uAE09 \uAC11, \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778, \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958. \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0\uC5D0 \uBD89\uC740 \uC904."
     },
     {
       id: "clueB",
@@ -9973,8 +10221,10 @@
         portrait: "thomas",
         onEnter: "npcThomas",
         lines: () => firstTime ? [
-          "\uC0B4\uC544 \uC788\uB294 \uC0AC\uB78C\uC774 \uC544\uC9C1 \uC788\uAD70. \uB09C \uD1A0\uB9C8\uC2A4\uB2E4. \uC870\uC6A9\uD788 \uB9D0\uD574, \uBC14\uAE65 \uC18C\uB9AC\uAC00 \uB108\uBB34 \uC798 \uB4E4\uB824.",
-          "\uC5F4\uC1E0\uAC00 \uC788\uC73C\uBA74 \uB3D9\uCABD \uACBD\uBE44\uC2E4\uB85C \uAC00 \uBD10. \uBD81\uBCBD \uB808\uBC84\uB294 \uADFC\uBB34\uD45C \uAD50\uB300\uB791 \uC561\uC790 \uBABB \uC790\uAD6D\uC5D0 \uB9DE\uCDB0\uC57C \uBB38\uC774 \uC5F4\uB9B0\uB2E4."
+          "\uC0B4\uC544 \uC788\uB294 \uC0AC\uB78C\uC774 \uC544\uC9C1 \uC788\uAD70. \uB09C \uD1A0\uB9C8\uC2A4\uB2E4. \uC870\uC6A9\uD788 \uB9D0\uD574. \uBC14\uAE65 \uC18C\uB9AC\uAC00 \uB108\uBB34 \uC798 \uB4E4\uB824.",
+          "\uC5F4\uC1E0\uAC00 \uC788\uC73C\uBA74 \uB3D9\uCABD \uACBD\uBE44\uC2E4\uB85C \uAC00 \uBD10. \uADFC\uBB34\uD45C\uB294 \uBBFF\uC9C0 \uB9C8. \uAD50\uB300 \uC778\uC6D0\uC774 \uD55C \uBA85\uC529 \uBAA8\uC790\uB77C.",
+          "\uC561\uC790 \uBABB \uC790\uAD6D\uC744 \uBD10. \uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uBCF4\uB2E4 \uBE48\uC790\uB9AC\uAC00 \uB354 \uC815\uD655\uD574.",
+          "\uC544\uADF8\uB124\uC2A4\uD55C\uD14C\uB3C4 \uAC00 \uBD10. \uADF8 \uB178\uC778\uC740 \uC9C0\uC6B4 \uAE30\uB85D\uC744 \uC544\uC9C1 \uB4E4\uACE0 \uC788\uC5B4."
         ] : ["\uB610 \uC654\uAD70. \uBB38 \uCABD\uC5D0\uC11C \uAE30\uCC99\uC774 \uB4E4\uB824\uB3C4 \uD06C\uAC8C \uB300\uB2F5\uD558\uC9C0 \uB9C8.", "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uB85C \uC5F4\uBA74 \uB41C\uB2E4."],
         next: "guide"
       },
@@ -9982,7 +10232,7 @@
         id: "guide",
         speaker: "\uD1A0\uB9C8\uC2A4",
         portrait: "thomas",
-        lines: () => state.npcs.agnes ? ["\uB4A4\uB3CC\uC544\uBCF4\uC9C0 \uB9D0\uACE0 \uC6C0\uC9C1\uC5EC."] : ["\uC608\uBC30\uB2F9 \uC55E \uC544\uADF8\uB124\uC2A4 \uB178\uC778\uD55C\uD14C\uB3C4 \uAC00 \uBD10. \uC885\uB8E8 \uCABD \uC598\uAE38 \uB4E4\uC744 \uC218 \uC788\uC744 \uAC70\uC57C."]
+        lines: () => state.npcs.agnes ? ["\uB4A4\uB3CC\uC544\uBCF4\uC9C0 \uB9D0\uACE0 \uC6C0\uC9C1\uC5EC."] : ["\uC544\uADF8\uB124\uC2A4\uD55C\uD14C \uC885\uB8E8 \uAE30\uB85D\uC744 \uBB3C\uC5B4\uBD10."]
       }
     };
   }
@@ -9998,22 +10248,26 @@
         const out = firstTime ? [
           "\uBC1C\uC790\uAD6D\uC774 \uC816\uC5C8\uB124\uC694. \uC774 \uB9C8\uC744\uC740 \uAE30\uB85D\uBCF4\uB2E4 \uC0AC\uB78C\uC774 \uBA3C\uC800 \uC904\uC5C8\uC2B5\uB2C8\uB2E4.",
           "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC744 \uB9C8\uC2DC\uBA74 \uC5F4\uC740 \uAC00\uB77C\uC549\uC8E0. \uB300\uC2E0 \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9D1\uB2C8\uB2E4.",
-          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4 \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694."
+          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4 \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694.",
+          "\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694.",
+          "\uC5F4\uC1E0\uB294 \uCC59\uAE30\uC168\uC73C\uB2C8 \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694. \uB2E4\uB9CC, \uBE48\uCE78\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694."
         ] : [
           "\uC544\uC9C1 \uC885\uC18C\uB9AC\uB97C \uACF1\uC539\uACE0 \uACC4\uC2DC\uAD70\uC694. \uC624\uB798 \uC11C \uC788\uC9C0\uB294 \uB9C8\uC138\uC694.",
           "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC740 \uC5F4\uC744 \uAC00\uB77C\uC549\uD788\uC9C0\uB9CC, \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9C0\uAC8C \uD569\uB2C8\uB2E4."
         ];
         if (traceCount >= 2) out.push("\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694.");
         out.push(
-          state.keys.rustyGuardKey ? "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uCC59\uAE30\uC168\uC73C\uB2C8, \uC774\uC81C \uC548\uC73C\uB85C \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694."
+          state.keys.rustyGuardKey ? "\uBE48\uCE78\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694. \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694."
         );
         return out;
       }
     });
   }
   function silentNpcReply(id, alreadySeen) {
-    if (id === "wellVillager") return "\uBB3C\uB9CC \uB0B4\uB824\uB2E4\uBCF8\uB2E4. \uB300\uB2F5\uC774 \uC5C6\uB2E4.";
-    return "\uBBF8\uB3D9\uB3C4 \uC5C6\uB2E4. \uBE57\uBB3C\uB9CC \uC5B4\uAE68\uB97C \uC801\uC2E0\uB2E4.";
+    if (id === "wellVillager") {
+      return alreadySeen ? "\uC624\uB298\uB3C4 \uBB3C\uC5D0 \uBE44\uCE5C \uC5BC\uAD74\uC744 \uBCF4\uC9C0 \uC54A\uC73C\uB824\uACE0 \uAC19\uC740 \uC790\uB9AC\uC5D0 \uC11C \uC788\uB2E4." : "\uBB3C\uC5D0 \uBE44\uCE5C \uC5BC\uAD74\uC744 \uBCF4\uC9C0 \uC54A\uC73C\uB824\uACE0 \uAC19\uC740 \uC790\uB9AC\uC5D0 \uC11C \uC788\uB2E4. \uAE30\uB85D\uC5D0\uC11C \uC774\uB984\uC774 \uC9C0\uC6CC\uC9C4 \uB4A4 \uC77C\uC0C1\uC774 \uBA48\uCD98 \uC0AC\uB78C \uAC19\uB2E4.";
+    }
+    return alreadySeen ? "\uBE44\uAC00 \uADF8\uCCD0\uB3C4 \uC816\uC740 \uC5B4\uAE68\uB97C \uB9D0\uB9AC\uC9C0 \uC54A\uB294\uB2E4. \uC774\uB984\uC774 \uC9C0\uC6CC\uC9C4 \uB4A4 \uBA48\uCD98 \uC77C\uC0C1\uC774\uB2E4." : "\uBBF8\uB3D9\uB3C4 \uC5C6\uB2E4. \uBE44\uAC00 \uADF8\uCCD0\uB3C4 \uC816\uC740 \uC5B4\uAE68\uB97C \uB9D0\uB9AC\uC9C0 \uC54A\uB294, \uC774\uB984\uC774 \uC9C0\uC6CC\uC9C4 \uC0AC\uB78C \uAC19\uB2E4.";
   }
   function buildTraceTree(id, alreadySeen) {
     const defs = {
@@ -10138,6 +10392,7 @@
     endingMaxLines: 2
   };
   var PIXEL_FONT = '"Gowun Batang", "Noto Serif CJK KR", "Noto Serif KR", "Nanum Myeongjo", "Batang", serif';
+  var LOGO_FONT = '"Cinzel", "Cormorant Garamond", "Gowun Batang", "Noto Serif CJK KR", serif';
   var SANS = PIXEL_FONT;
   var SERIF = PIXEL_FONT;
   var GOLD = "#d6a557";
@@ -10500,12 +10755,14 @@
       ctx.restore();
       ctx.textAlign = "left";
     }
-    /** 짧은 사건 자막 — 오프닝 자막과 같은 얇은 반투명 바 양식, 상단 여백을 더 둔다 */
+    /** 짧은 사건 자막 — 오프닝 자막과 같은 얇은 반투명 바 양식, 상단 여백을 더 둔다.
+     *  slow(정상성 필터 흔들림 채널)는 자간을 조금 넓히고 글자가 느리게 드러난다 — 색·이펙트 과잉 금지 */
     drawNoteSubtitle(sub, s) {
       const ctx = this.ctx;
       const W = 320 * s;
       const H = 180 * s;
       const text = sub.text;
+      const slow = !!sub.slow;
       let fs = 4.8 * s;
       ctx.font = `600 ${fs}px ${SERIF}`;
       const maxW = W - 26 * s;
@@ -10536,7 +10793,21 @@
       ctx.textAlign = "center";
       hs(ctx);
       ctx.fillStyle = CREAM;
-      ctx.fillText(text, W / 2, y + 7.5 * s);
+      const prevSpacing = ctx.letterSpacing;
+      if (slow) {
+        try {
+          ctx.letterSpacing = `${0.35 * s}px`;
+        } catch {
+        }
+        const shown = sub.alpha >= 0.999 ? text : text.slice(0, Math.max(1, Math.ceil(text.length * Math.min(1, sub.alpha * 0.85))));
+        ctx.fillText(shown, W / 2, y + 7.5 * s);
+        try {
+          ctx.letterSpacing = prevSpacing ?? "0px";
+        } catch {
+        }
+      } else {
+        ctx.fillText(text, W / 2, y + 7.5 * s);
+      }
       ns(ctx);
       this.noteTexts = [text];
       ctx.restore();
@@ -10592,7 +10863,30 @@
       const tx = ix + 4.4 * s;
       ctx.fillText(text, tx, y + h / 2 + fs * 0.36);
       ns(ctx);
-      this.promptTexts = ["[E]", text];
+      if (st.interactRecordable) {
+        const hintText = "\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D";
+        ctx.textAlign = "center";
+        ctx.font = `500 ${2.7 * s}px ${SANS}`;
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillText(hintText, W / 2 + 0.15 * s, y - 1.1 * s + 0.2 * s);
+        ctx.fillStyle = "rgba(228,196,130,0.92)";
+        ctx.fillText(hintText, W / 2, y - 1.1 * s);
+        ctx.textAlign = "left";
+        const hold = Math.max(0, Math.min(1, st.interactHold ?? 0));
+        if (hold > 1e-3) {
+          const barX = x + 1.5 * s;
+          const barY = y + h + 1.5 * s;
+          const barW = w - 3 * s;
+          const barH = 1.5 * s;
+          ctx.fillStyle = "rgba(8,6,7,0.9)";
+          ctx.fillRect(barX, barY, barW, barH);
+          ctx.fillStyle = "rgba(240,205,138,0.95)";
+          ctx.fillRect(barX, barY, barW * hold, barH);
+          ctx.fillStyle = "rgba(255,246,220,0.85)";
+          ctx.fillRect(barX + Math.max(0, barW * hold - 1.2 * s), barY, 1.2 * s, barH);
+        }
+      }
+      this.promptTexts = ["[E]", text, ...st.interactRecordable ? ["\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D"] : []];
     }
     drawMonsterTag(st, s) {
       if (!st.monsterActive || st.hidden) return;
@@ -10957,6 +11251,22 @@
         ctx.closePath();
         ctx.fill();
         const ruleM = { x0: C - 56 * s, x1: C + 56 * s, y: ruleY, centerX: C };
+        const engBase = 21.8 * s;
+        ctx.font = `600 ${3.3 * s}px ${LOGO_FONT}`;
+        const prevSpacing = ctx.letterSpacing;
+        try {
+          ctx.letterSpacing = `${0.55 * s}px`;
+        } catch {
+        }
+        ctx.fillStyle = "rgba(0,0,0,0.72)";
+        ctx.fillText(TITLE_ENGLISH_SUBTITLE, C + 0.25 * s, engBase + 0.3 * s);
+        ctx.fillStyle = "rgba(216,188,138,0.86)";
+        ctx.fillText(TITLE_ENGLISH_SUBTITLE, C, engBase);
+        const englishSubtitleM = this.measureCenteredText(ctx, TITLE_ENGLISH_SUBTITLE, C, engBase);
+        try {
+          ctx.letterSpacing = prevSpacing ?? "0px";
+        } catch {
+        }
         let subtitleM = this.measureCenteredText(ctx, "", C, 45.6 * s);
         let story = null;
         let promptM = null;
@@ -10972,9 +11282,9 @@
           const QUOTE = '"\uAE30\uB85D\uB418\uC9C0 \uC54A\uC740 \uC5ED\uC0AC\uB294 \uAD34\uBB3C\uC774 \uB41C\uB2E4."';
           const BODY = [
             "\uAC10\uCC30\uAD00, \uBD09\uC1C4\uAC00 \uB05D\uB09C \uB9C8\uC744\uC758 \uB9C8\uC9C0\uB9C9 \uC7A5\uBD80\uB97C \uB2EB\uC73C\uB7EC \uC654\uB2E4.",
-            "\uC548\uAC1C \uB108\uBA38\uC5D0\uC11C \uB4E4\uB824\uC624\uB294 \uC1F3\uC18C\uB9AC, \uC5B4\uB460 \uC18D\uC5D0 \uC2A4\uBA70\uB4E0 \uAE30\uBB18\uD55C \uC815\uC801.",
-            "\uC8FC\uBBFC\uB4E4\uC740 \uBB34\uC5B8\uAC00\uB97C \uC228\uAE30\uBA70 \uC785\uC744 \uB2EB\uACE0, \uBCBD\uBA74\uC5D0\uB294 \uAE4A\uC740 \uD754\uC801\uC774 \uB0A8\uC558\uB2E4.",
-            "\uC228\uC744 \uC8FD\uC774\uACE0, \uD754\uC801\uC744 \uCC3E\uACE0, \uB05D\uAE4C\uC9C0 \uAE30\uB85D\uD558\uB77C.",
+            "\uD30C\uACAC \uAE30\uB85D\uC740 \uC544\uD649 \uC904\uC5D0\uC11C \uB04A\uACBC\uACE0, \uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.",
+            "\uC8FC\uBBFC\uB4E4\uC740 \uC774\uB984\uC744 \uBB3B\uC9C0 \uB9D0\uB77C\uACE0 \uD558\uBA70, \uBCBD\uC5D0\uB294 \uBE48 \uC561\uC790\uB9CC \uB0A8\uC558\uB2E4.",
+            "\uC228\uC744 \uC8FD\uC774\uACE0, \uD754\uC801\uC744 \uCC3E\uACE0, \uAE30\uB85D\uD560 \uAC83\uACFC \uBE44\uC6B8 \uAC83\uC744 \uC815\uD558\uB77C.",
             "\uB204\uAD6C\uB3C4 \uC774\uACF3\uC744 \uC628\uC804\uD788 \uBE60\uC838\uB098\uAC00\uC9C0 \uBABB\uD588\uC74C\uC744."
           ];
           const quoteBase = 38.1 * s;
@@ -11126,7 +11436,23 @@
           subtitleM = this.measureCenteredText(ctx, "", C, 45.3 * s);
         }
         ctx.textAlign = "left";
-        this.titleLayout = this.buildTitleLayout(ts, s, W, H, logoM, ruleM, zoneM, subtitleM, story, promptM, buttons, saveLine, hint, bg);
+        this.titleLayout = this.buildTitleLayout(
+          ts,
+          s,
+          W,
+          H,
+          logoM,
+          ruleM,
+          zoneM,
+          englishSubtitleM,
+          subtitleM,
+          story,
+          promptM,
+          buttons,
+          saveLine,
+          hint,
+          bg
+        );
       } finally {
         ctx.textAlign = "left";
         ctx.fillText = origFillText;
@@ -11362,13 +11688,14 @@
         fontSize: fm ? parseFloat(fm[1]) : 0
       };
     }
-    buildTitleLayout(ts, s, W, H, logo, rule, zoneTitle, subtitle, story, prompt, buttons, saveLine, hint, background) {
+    buildTitleLayout(ts, s, W, H, logo, rule, zoneTitle, englishSubtitle, subtitle, story, prompt, buttons, saveLine, hint, background) {
       const C = W / 2;
       const offsets = [
         Math.abs(rule.centerX - C),
         Math.abs(zoneTitle.centerX - C),
         Math.abs(subtitle.centerX - C)
       ];
+      if (englishSubtitle) offsets.push(Math.abs(englishSubtitle.centerX - C));
       if (logo) offsets.push(Math.abs(logo.centerX - C));
       if (story) {
         offsets.push(Math.abs(story.box.centerX - C));
@@ -11428,6 +11755,7 @@
         logo,
         rule,
         zoneTitle,
+        englishSubtitle,
         subtitle,
         story,
         prompt,
@@ -11732,6 +12060,45 @@
       for (const def of traceDefs) {
         drawRow(colX2, def, traceGot(def.id), ry);
         ry += 10.8 * s;
+      }
+      const pageY = py0 + 84.3 * s;
+      const pageH = 26.2 * s;
+      const pageX = colX1;
+      const pageW = colX2 + colW - colX1;
+      ctx.fillStyle = "rgba(20,16,13,0.72)";
+      ctx.fillRect(pageX, pageY, pageW, pageH);
+      ctx.strokeStyle = "rgba(138,106,53,0.55)";
+      ctx.lineWidth = Math.max(1, 0.24 * s);
+      ctx.strokeRect(pageX + 0.2 * s, pageY + 0.2 * s, pageW - 0.4 * s, pageH - 0.4 * s);
+      ctx.textAlign = "left";
+      ctx.font = `700 ${2.75 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(243,226,189,0.94)";
+      ctx.fillText("\uCCAB \uC7A5", pageX + 3.2 * s, pageY + 4.6 * s);
+      ctx.font = `500 ${2.35 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(228,214,184,0.88)";
+      ctx.fillText(NOTEBOOK_FIRST_PAGE_LINE, pageX + 12.5 * s, pageY + 4.6 * s, pageW - 15 * s);
+      const tenth = story.ch1TenthLine === "date" ? "\uC5F4 \uBC88\uC9F8 \uC904, \uC774\uB984\uC740 \uBE44\uC5B4 \uC788\uACE0 \uB0A0\uC9DC\uB9CC \uC801\uD600 \uC788\uB2E4." : story.ch1TenthLine === "weight" ? "\uC5F4 \uBC88\uC9F8 \uC904, \uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uAC00 \uC801\uD600 \uC788\uB2E4." : "\uC5F4 \uBC88\uC9F8 \uC904, \uC11C\uBA85\uB780\uB9CC \uC788\uACE0 \uC774\uB984\uC740 \uBE44\uC5B4 \uC788\uB2E4.";
+      ctx.fillStyle = "rgba(214,165,87,0.9)";
+      ctx.fillText(tenth, pageX + 3.2 * s, pageY + 9.4 * s, pageW - 6.4 * s);
+      ctx.fillStyle = "rgba(196,186,166,0.82)";
+      ctx.fillText(NOTEBOOK_LEDGER_INSIDE_NOTE, pageX + 3.2 * s, pageY + 14 * s, pageW - 6.4 * s);
+      const gRec = recordedCluesOf(story);
+      const recN = (gRec.notice ? 1 : 0) + (gRec.roster ? 1 : 0) + (gRec.frame ? 1 : 0) + (gRec.wall ? 1 : 0);
+      const sd = shadowDepthOf(story);
+      if (guardMismatchRecorded(story)) {
+        ctx.fillStyle = "rgba(240,205,138,0.96)";
+        ctx.font = `600 ${2.45 * s}px ${SANS}`;
+        ctx.fillText(RECORD_MISMATCH_LINE, pageX + 3.2 * s, pageY + 18.7 * s, pageW - 6.4 * s);
+      } else if (recN > 0) {
+        ctx.fillStyle = "rgba(200,190,170,0.76)";
+        ctx.fillText(`\uD655\uC815 \uAE30\uB85D ${recN}\uACF3. \uC544\uC9C1 \uBD88\uC77C\uCE58\uB294 \uBCF4\uC774\uC9C0 \uC54A\uB294\uB2E4.`, pageX + 3.2 * s, pageY + 18.7 * s, pageW - 6.4 * s);
+      } else {
+        ctx.fillStyle = "rgba(176,166,150,0.62)";
+        ctx.fillText("\uC544\uC9C1 \uD655\uC815\uD55C \uAE30\uB85D\uC774 \uC5C6\uB2E4. \uD604\uC7A5\uC5D0\uC11C \uAE38\uAC8C \uB20C\uB7EC \uAE30\uB85D\uD55C\uB2E4.", pageX + 3.2 * s, pageY + 18.7 * s, pageW - 6.4 * s);
+      }
+      if (sd > 0) {
+        ctx.fillStyle = "rgba(184,170,150,0.7)";
+        ctx.fillText(`\uAE30\uB85D\uC744 \uD655\uC815\uD560\uC218\uB85D \uBC1C\uBC11 \uADF8\uB9BC\uC790\uAC00 \uAE38\uC5B4\uC9C4\uB2E4. \uC9C0\uAE08 ${sd}\uB2E8\uACC4.`, pageX + 3.2 * s, pageY + 22.9 * s, pageW - 6.4 * s);
       }
       ctx.textAlign = "center";
       ctx.font = `400 ${2.45 * s}px ${SANS}`;
@@ -14497,6 +14864,9 @@
     if (out.martaStage !== "initial" && out.martaStage !== "cracked" && out.martaStage !== "fused") out.martaStage = "initial";
     if (out.openingChoice !== "move" && out.openingChoice !== "still") out.openingChoice = null;
     if (out.ch1LedgerChoice !== "close" && out.ch1LedgerChoice !== "open") out.ch1LedgerChoice = null;
+    if (out.ch1TenthLine !== "date" && out.ch1TenthLine !== "weight") out.ch1TenthLine = null;
+    if (typeof out.shadowDepth !== "number" || !Number.isFinite(out.shadowDepth) || out.shadowDepth < 0) out.shadowDepth = 0;
+    if (!isPlainObject(out.recordedClues)) out.recordedClues = { notice: false, roster: false, frame: false, wall: false };
     const ch2 = isPlainObject(out.ch2) ? out.ch2 : {};
     if (ch2.lastFilterDropSource !== null && typeof ch2.lastFilterDropSource !== "string") ch2.lastFilterDropSource = null;
     out.ch2 = ch2;
@@ -14799,10 +15169,10 @@
   var OPENING_LEAD_IN = 0.45;
   var OPENING_LINE_GAP = 0.15;
   var OPENING_LINES = [
-    { text: "\uC5ED\uBCD1 \uBCF4\uACE0\uAC00 \uB04A\uAE34 \uB4A4, \uC774 \uB9C8\uC744\uC5D0\uC11C \uB3CC\uC544\uC628 \uAC10\uCC30\uAD00\uC740 \uC5C6\uC5C8\uB2E4.", dur: 2.6 },
-    { text: "\uC7A5\uBD80\uB294 \uC544\uC9C1 \uC5F4\uB824 \uC788\uACE0, \uC131\uBB38 \uC548\uCABD\uC740 \uC774\uC0C1\uD560 \uB9CC\uD07C \uC870\uC6A9\uD558\uB2E4.", dur: 2.6 },
-    { text: "\uBD09\uC1C4 \uC0AC\uC720\uC640 \uB0A8\uC740 \uC778\uC6D0\uBD80\uD130 \uD655\uC778\uD574\uC57C \uD55C\uB2E4.", dur: 2.4 },
-    { text: "\uAD11\uC7A5\uC73C\uB85C \uB4E4\uC5B4\uAC00\uC790.", dur: 2.1 }
+    { text: "\uD30C\uACAC \uAE30\uB85D\uC740 \uC544\uD649 \uC904\uC5D0\uC11C \uB04A\uACBC\uB2E4.", dur: 2.5 },
+    { text: "\uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4. \uB0B4 \uC774\uB984\uC774 \uB4E4\uC5B4\uAC08 \uC790\uB9AC\uB2E4.", dur: 2.9 },
+    { text: "\uC7A5\uBD80\uB97C \uB2EB\uC73C\uBA74 \uBD09\uC1C4\uB3C4 \uB05D\uB09C\uB2E4\uACE0 \uD588\uB2E4.", dur: 2.5 },
+    { text: "\uADF8\uB7F0\uB370 \uC131\uBB38 \uC548\uCABD\uC5D0\uC11C \uBE75 \uAD7D\uB294 \uB0C4\uC0C8\uAC00 \uB09C\uB2E4.", dur: 2.8 }
   ];
   var OPENING_TOTAL = OPENING_LEAD_IN + OPENING_LINES.reduce((a, l) => a + l.dur + OPENING_LINE_GAP, 0);
   var CONTROL_STORAGE_KEY = "ordel.controls";
@@ -14889,6 +15259,21 @@
       __publicField(this, "wasInPuddle", false);
       __publicField(this, "puddleWarpShown", false);
       __publicField(this, "exitBlockToastAt", -10);
+      /* ── 「기록 확정」 홀드 · 반사 유예 · 전환 연출 ── */
+      /** 상호작용 키를 길게 누르는 동안의 홀드 상태 (0.65초 이상이면 수첩에 확정 기록) */
+      __publicField(this, "hold", null);
+      /** 기록 확정 직후 무자막 연출 — 광장 램프 1회 점멸 + 성문 그림자 스침 */
+      __publicField(this, "recordFx", null);
+      /** 물웅덩이에 길게 눌러 기록을 시도했을 때의 고개 젓는 흔들림(무자막) */
+      __publicField(this, "headShake", null);
+      /** 2장 진입 첫 프레임 — 종루 계단 난간에 먼저 서 있는 감찰관 모자 그림자 */
+      __publicField(this, "ch2HatShadow", null);
+      /** 장부 선택에 따른 전환 종소리 — 덮으면 1회, 펼치면 2회 */
+      __publicField(this, "transitionBell2", null);
+      __publicField(this, "tenthLineBellPlan", 0);
+      __publicField(this, "tenthLineBellsPlayed", 0);
+      /** 1장 종료 → 2장 전환 때 수첩 열 번째 줄에 남길 기록 (close → date · open → weight) */
+      __publicField(this, "pendingTenthLine", null);
       /* ── 제2장 「잠긴 종루」 ── */
       __publicField(this, "ch2Data", null);
       __publicField(this, "ch2DataPromise", Promise.resolve());
@@ -15026,6 +15411,7 @@
       __publicField(this, "onKeyUp", (e) => {
         this.keys.delete(e.code);
         this.syncMoveInput();
+        if (e.code === "KeyE" || e.code === "Enter" || e.code === "Space" || e.code === "KeyZ") this.onInteractUp(e.code);
       });
       const stage = document.getElementById("stage");
       const world = document.getElementById("world");
@@ -15159,6 +15545,10 @@
           if (id) this.performPoint(id);
           else this.onInteractPressed();
         },
+        /** 기록 확정 API — 길게 누르기 완료와 같은 효과 (id 생략 시 현재 상호작용 대상) */
+        confirmRecord: (id) => this.confirmRecord(id ?? this.currentInteract?.id ?? ""),
+        /** 확인용: 반사 유예(물웅덩이 지연 반사상) 현재 상태 */
+        puddleReflectionInfo: () => ({ ...this.renderer.puddleReflectionInfo, lagDelay: this.renderer.puddleLagDelay }),
         /** 순수 싱글 플레이: 원격/목 유저 캐릭터는 항상 0명 */
         debugPeers: () => [],
         debugStory: () => this.story,
@@ -15690,7 +16080,10 @@
           }
           this.pressKey(code);
         });
-        const release = () => el.classList.remove("active");
+        const release = () => {
+          el.classList.remove("active");
+          this.onInteractUp(code);
+        };
         el.addEventListener("pointerup", release);
         el.addEventListener("pointercancel", release);
         el.addEventListener("lostpointercapture", release);
@@ -15983,7 +16376,7 @@
         this.openNotebook(true);
         return;
       }
-      if (code === "Enter" || code === "KeyE" || code === "Space" || code === "KeyZ") this.onInteractPressed();
+      if (code === "Enter" || code === "KeyE" || code === "Space" || code === "KeyZ") this.onInteractDown(code);
       else if (code === "KeyF") this.toggleShutter();
       else if (code === "KeyM") this.toggleMute();
       else if (code === "Escape") this.openPause();
@@ -16081,6 +16474,11 @@
       this.pendingAfterDialogue = null;
       this.pendingCh2FilterMonologue = null;
       this.opening.active = false;
+      this.hold = null;
+      this.recordFx = null;
+      this.headShake = null;
+      this.ch2HatShadow = null;
+      this.transitionBell2 = null;
       this.currentHideSpot = null;
       this.currentInteract = null;
       this.interactMarkers = [];
@@ -16348,6 +16746,14 @@
       this.noteSubtitle = null;
       this.pendingScare = null;
       this.pendingChaseIntro = null;
+      this.hold = null;
+      this.recordFx = null;
+      this.headShake = null;
+      this.ch2HatShadow = null;
+      this.pendingTenthLine = null;
+      this.transitionBell2 = null;
+      this.tenthLineBellPlan = 0;
+      this.tenthLineBellsPlayed = 0;
       this.ch2LedgerEchoCount = 0;
       this.scare = { active: null, t: 0, dur: 0, silPos: null, breathPlayed: false };
       this.pendingCh2FilterMonologue = null;
@@ -16642,12 +17048,27 @@
           this.performEnterChapter2();
           this.transition = { phase: "title", t: 0, dur: 1.2 };
           this.chapterTitleCard = { alpha: 1, title: "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8", subtitle: "ORDEL CHAPTER 2" };
+          const plan = this.story.ch1TenthLine === "weight" ? 2 : 1;
+          this.tenthLineBellPlan = plan;
+          this.tenthLineBellsPlayed = 1;
+          this.transitionBell2 = plan >= 2 ? 0.42 : null;
           this.audio.play("titleBell");
         }
       } else if (tr.phase === "title") {
         this.fade = 1;
         this.chapterTitleCard = { alpha: 1, title: "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8", subtitle: "ORDEL CHAPTER 2" };
-        if (tr.t >= tr.dur) this.transition = { phase: "in", t: 0, dur: 0.5 };
+        if (this.transitionBell2 !== null) {
+          this.transitionBell2 -= dt;
+          if (this.transitionBell2 <= 0) {
+            this.transitionBell2 = null;
+            this.audio.play("titleBell");
+            this.tenthLineBellsPlayed = Math.min(this.tenthLineBellPlan, this.tenthLineBellsPlayed + 1);
+          }
+        }
+        if (tr.t >= tr.dur) {
+          this.transition = { phase: "in", t: 0, dur: 0.5 };
+          if (this.story.ch1TenthLine === "weight") this.ch2HatShadow = { t: 0, dur: 1.15 };
+        }
       } else {
         const u = Math.min(1, tr.t / tr.dur);
         this.fade = Math.max(0, 1 - u);
@@ -16682,6 +17103,18 @@
       if (this.noteSubtitle) {
         this.noteSubtitle.t += dt;
         if (this.noteSubtitle.t > this.noteSubtitle.dur) this.noteSubtitle = null;
+      }
+      if (this.recordFx) {
+        this.recordFx.t += dt;
+        if (this.recordFx.t >= this.recordFx.dur) this.recordFx = null;
+      }
+      if (this.headShake) {
+        this.headShake.t += dt;
+        if (this.headShake.t >= this.headShake.dur) this.headShake = null;
+      }
+      if (this.ch2HatShadow) {
+        this.ch2HatShadow.t += dt;
+        if (this.ch2HatShadow.t >= this.ch2HatShadow.dur) this.ch2HatShadow = null;
       }
       this.updateAnomaly(dt);
       this.updateScare(dt);
@@ -16744,6 +17177,7 @@
       if (canControl) {
         this.checkAutoTriggers();
         this.updateInteractTarget();
+        this.updateHold(dt);
         if (this.story.mode === "explore" && !this.dialogue.active) this.updateCheckpoints();
         if (this.monster.active) {
           this.monster.update(
@@ -16862,6 +17296,38 @@
     get anomalyShadow() {
       return 0;
     }
+    /** 기록 확정 직후 광장 램프 1회 점멸 강도(0..1) — 무자막 */
+    get recordLampOut() {
+      const f = this.recordFx;
+      if (!f) return 0;
+      const t = f.t;
+      if (t < 0.14) return t / 0.14;
+      if (t < 0.34) return 1;
+      if (t < 0.92) return Math.max(0, 1 - (t - 0.34) / 0.58);
+      return 0;
+    }
+    /** 기록 확정 직후 성문 아치를 스쳐 지나가는 그림자 진행도(0..1) — 무자막 */
+    get recordGateShadow() {
+      const f = this.recordFx;
+      if (!f) return 0;
+      const u = (f.t - 0.28) / 0.95;
+      return u > 0 && u < 1 ? u : 0;
+    }
+    /** 물웅덩이에 기록을 시도한 뒤 고개 젓는 흔들림 강도(0..1) — 무자막 */
+    get headShakeAmp() {
+      const h = this.headShake;
+      if (!h) return 0;
+      const k = clamp01(h.t / h.dur);
+      return Math.sin(k * Math.PI) * (1 - k * 0.25);
+    }
+    /** 2장 진입 첫 프레임 모자 그림자 알파(0..1) */
+    get ch2HatShadowAlpha() {
+      const h = this.ch2HatShadow;
+      if (!h) return 0;
+      const k = clamp01(h.t / h.dur);
+      if (k < 0.6) return 1;
+      return Math.max(0, 1 - (k - 0.6) / 0.4);
+    }
     buildInteractMarkers() {
       this.interactMarkers = [];
       if (this.story.mode !== "explore" || this.dialogue.active || this.player.hidden) return this.interactMarkers;
@@ -16901,19 +17367,6 @@
       if (this.mapId === "village" && this.currentScene.puddle) {
         const p = this.currentScene.puddle;
         const inPuddle = this.player.x > p.x + 2 && this.player.x < p.x + p.w - 2 && this.player.y > p.y + 4 && this.player.y < p.y + p.h + 2;
-        if (inPuddle && !this.wasInPuddle) {
-          if (!this.story.puddleSeen) {
-            this.openDialogue(buildPuddleTree(this.story), "puddle");
-            this.wasInPuddle = true;
-            return;
-          }
-          if (this.story.appearance.reflectionWarp > 0 && !this.puddleWarpShown) {
-            this.puddleWarpShown = true;
-            this.openDialogue(buildPuddleTree(this.story), "puddle");
-            this.wasInPuddle = true;
-            return;
-          }
-        }
         this.wasInPuddle = inPuddle;
       }
       if (this.mapId === "guardhouse" && this.player.y >= 176 && this.player.x > 136 && this.player.x < 184) {
@@ -17011,6 +17464,8 @@
       switch (id) {
         case "notice":
           return this.story.clues.A ? "\uBD09\uC1C4 \uBA85\uB839\uC11C\uB97C \uB2E4\uC2DC \uC0B4\uD540\uB2E4" : "\uBD09\uC1C4 \uBA85\uB839\uC11C\uB97C \uC0B4\uD540\uB2E4";
+        case "puddle":
+          return "\uBB3C\uC6C5\uB369\uC774\uB97C \uC0B4\uD3B4\uBCF8\uB2E4";
         case "clueCart":
           return this.story.clues.B ? "\uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80\uB97C \uB2E4\uC2DC \uC0B4\uD540\uB2E4" : "\uC218\uB808 \uC7A5\uBD80\uB97C \uC0B4\uD540\uB2E4";
         case "cluePrescription":
@@ -17060,6 +17515,87 @@
       }
     }
     /* ───────────────────────────── 상호작용 ───────────────────────────── */
+    /** 기록 확정 대상인가 — 봉쇄 명령서 · 근무표 · 빈 액자 · 벽면 자국, 그리고 물웅덩이(기록 불가) */
+    isRecordablePoint(id) {
+      if (this.mapId === "village") return id === "notice" || id === "puddle";
+      if (this.mapId === "guardhouse") return id === "roster" || id === "frame" || id === "hintWall";
+      return false;
+    }
+    /** 상호작용 키 눌림 — 기록 확정 대상이면 홀드를 시작하고, 아니면 바로 상호작용한다 */
+    onInteractDown(code) {
+      if (this.phase !== "playing" || this.paused || this.menuScreen) return;
+      if (this.player.hidden) {
+        this.onInteractPressed();
+        return;
+      }
+      const target = this.currentInteract;
+      if (target && target.kind === "point" && this.isRecordablePoint(target.id)) {
+        this.hold = { code, id: target.id, t: 0, dur: RECORD_HOLD_SECONDS, done: false };
+        return;
+      }
+      this.onInteractPressed();
+    }
+    /** 상호작용 키를 뗐을 때 — 아직 0.65초를 넘기지 않았으면 짧게 누른 것으로 보고 조사/읽기 */
+    onInteractUp(code) {
+      const h = this.hold;
+      if (!h || h.code !== code) return;
+      this.hold = null;
+      if (h.done) return;
+      this.onInteractPressed();
+    }
+    /** 홀드 진행 — 0.65초에 도달하면 기록 확정을 실행한다 */
+    updateHold(dt) {
+      const h = this.hold;
+      if (!h) return;
+      if (this.story.mode !== "explore" || this.dialogue.active || this.opening.active || this.transition || this.doorCutscene) {
+        this.hold = null;
+        return;
+      }
+      if (!this.currentInteract || this.currentInteract.id !== h.id || this.player.hidden) {
+        this.hold = null;
+        return;
+      }
+      if (h.done) return;
+      h.t += dt;
+      if (h.t >= h.dur) {
+        h.done = true;
+        this.confirmRecord(h.id);
+      }
+    }
+    /** 기록 확정 완료 — 수첩에 확정하고 shadowDepth 를 1 올린다. 물웅덩이는 기록할 수 없다(무자막). */
+    confirmRecord(id) {
+      if (this.story.chapter !== 1) return false;
+      if (id === "puddle") {
+        this.headShake = { t: 0, dur: 0.55 };
+        return false;
+      }
+      const keyMap = {
+        notice: { key: "notice", effect: "recordNotice" },
+        roster: { key: "roster", effect: "recordRoster" },
+        frame: { key: "frame", effect: "recordFrame" },
+        hintWall: { key: "wall", effect: "recordWall" }
+      };
+      const def = keyMap[id];
+      if (!def) return false;
+      if (isRecorded(this.story, def.key)) {
+        this.toast("\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uD655\uC815\uD55C \uAE30\uB85D\uC774\uB2E4.");
+        this.audio.play("ui");
+        return false;
+      }
+      const beforeMismatch = guardMismatchRecorded(this.story);
+      this.applyEffect(def.effect);
+      this.toast(RECORD_CONFIRM_TOAST);
+      if (def.key === "notice") {
+        this.recordFx = { t: 0, dur: 1.7 };
+        this.audio.play("windGust");
+        this.audio.play("distantStep");
+      }
+      if (def.key !== "notice" && !beforeMismatch && guardMismatchRecorded(this.story)) {
+        this.toast(RECORD_MISMATCH_LINE);
+        this.audio.play("chime");
+      }
+      return true;
+    }
     onInteractPressed() {
       if (this.phase !== "playing" || this.paused || this.menuScreen) return;
       if (!this.currentInteract) {
@@ -17104,6 +17640,9 @@
       switch (id) {
         case "notice":
           this.openDialogue(buildNoticeTree(this.story.clues.A), "notice");
+          break;
+        case "puddle":
+          this.openDialogue(buildPuddleTree(this.story), "puddle");
           break;
         case "clueCart":
           this.openDialogue(buildCartLedgerTree(this.story.clues.B), "cartLedger");
@@ -17269,6 +17808,7 @@
       this.pendingAfterDialogue = null;
       this.currentInteract = null;
       this.interactMarkers = [];
+      this.hold = null;
       this.transition = { phase: "out", t: 0, dur: 0.45 };
       this.audio.play("shutter");
     }
@@ -17284,7 +17824,11 @@
       base.appearance.reflectionWarp = Math.max(1, base.appearance.reflectionWarp);
       base.appearance.waistGear = Math.max(2, base.appearance.waistGear);
       base.cloakStage = Math.min(1, base.cloakStage);
+      const tenth = base.ch1TenthLine ?? this.pendingTenthLine ?? (base.ch1LedgerChoice === "open" ? "weight" : base.ch1LedgerChoice === "close" ? "date" : null);
+      base.ch1TenthLine = tenth;
+      this.pendingTenthLine = null;
       this.story = createChapter2State(base, performance.now());
+      this.ch2HatShadow = null;
       this.mapId = "belltower";
       this.zoneId = "ch2_belltower";
       this.ch2Area = "entrance";
@@ -17431,6 +17975,12 @@
       const st = this.story;
       if (st.leverPuzzleSolved) {
         this.toast("\uB808\uBC84\uB294 \uACE0\uC815\uB418\uC5B4 \uC788\uB2E4");
+        return;
+      }
+      if (!guardMismatchRecorded(st)) {
+        const n = guardhouseRecordCount(st);
+        this.toast(`\uB808\uBC84\uAC00 \uAC78\uB824 \uC788\uB2E4. \uADFC\uBB34\uD45C\uC640 \uBE48 \uC561\uC790, \uBCBD\uBA74 \uC911 \uB450 \uACF3\uC744 \uAE30\uB85D \uD655\uC815\uD574\uC57C \uD55C\uB2E4 (${n}/2)`);
+        this.audio.play("ui");
         return;
       }
       const up = st.levers[index] === 1;
@@ -17646,6 +18196,7 @@
     /* ───────────────────────────── 대화·효과 ───────────────────────────── */
     openDialogue(tree, startId, opts) {
       if (this.dialogue.active) return;
+      this.hold = null;
       this.story.mode = "dialogue";
       this.pendingAfterDialogue = opts?.pending ?? null;
       this.choiceIndex = 0;
@@ -17765,6 +18316,14 @@
           this.toast(choice === "open" ? "\uC7A5\uBD80\uB97C \uD3BC\uCCE4\uB2E4. \uBE48 \uC904\uC774 \uC544\uC9C1 \uB728\uAC81\uB2E4" : "\uC7A5\uBD80\uB97C \uB36E\uC5C8\uB2E4. \uBB34\uAC8C\uAC00 \uD488\uC5D0 \uB0A8\uB294\uB2E4");
           break;
         }
+        case "recordNotice":
+          this.audio.play("clue");
+          break;
+        case "recordRoster":
+        case "recordFrame":
+        case "recordWall":
+          this.audio.play("scratch");
+          break;
         default:
           break;
       }
@@ -17954,6 +18513,7 @@
     }
     enterSettlement() {
       if (this.story.chapter === 1) {
+        this.pendingTenthLine = this.story.ch1LedgerChoice === "open" ? "weight" : "date";
         this.enterChapter2(false);
         return;
       }
@@ -18010,16 +18570,20 @@
         filterOff,
         outdoorNoLantern: this.mapId === "village" || this.outdoorNoLantern,
         brightness: this.settings.brightness,
-        lampOut: this.anomalyLampOut,
-        gateShadow: this.anomalyShadow,
+        lampOut: Math.max(this.anomalyLampOut, this.recordLampOut),
+        gateShadow: Math.max(this.anomalyShadow, this.recordGateShadow),
         lanternFlicker: this.scareFlicker,
         scareShadow: this.scareSlamShadow,
+        playerShake: this.headShakeAmp,
+        ch2HatShadow: this.ch2HatShadow && this.ch2HatShadowAlpha > 0.01 ? { alpha: this.ch2HatShadowAlpha } : null,
         scareSil: this.scare.active === "whisper" && this.scare.silPos && this.scareSilAlpha > 0.01 ? { x: this.scare.silPos.x, y: this.scare.silPos.y, alpha: this.scareSilAlpha } : null,
         shakeX: shake.x,
         shakeY: shake.y,
         doorCutscene
       });
       const prompt = !inTitle && !this.menuScreen && st.mode === "explore" && !this.dialogue.active && !this.opening.active && this.currentInteract ? this.currentInteract.label : null;
+      const promptRecordable = !!(prompt && this.currentInteract && this.currentInteract.kind === "point" && this.isRecordablePoint(this.currentInteract.id));
+      const holdProgress = this.hold ? Math.min(1, this.hold.t / this.hold.dur) : 0;
       const btnInteract = document.getElementById("btn-interact");
       if (btnInteract) btnInteract.classList.toggle("ready", !!prompt);
       const zoneLabel = st.chapter === 2 ? ch2AreaLabel(this.ch2Area) : ZONE_LABELS[this.zoneId];
@@ -18062,6 +18626,8 @@
         objective: st.chapter === 2 ? getCh2Objective(st, this.ch2Data) : getObjective(st),
         zoneLabel,
         interactPrompt: prompt,
+        interactRecordable: promptRecordable,
+        interactHold: holdProgress,
         toasts: inTitle ? [] : this.toasts,
         hidden: this.player.hidden,
         monsterActive: this.monster.active && ch2MonsterNear,
@@ -18192,6 +18758,28 @@
         traces: { ...st.traces },
         scares: { ...st.scares },
         ch1LedgerChoice: st.ch1LedgerChoice ?? null,
+        shadowDepth: shadowDepthOf(st),
+        recordedClues: recordedCluesOf(st),
+        ch1TenthLine: st.ch1TenthLine ?? null,
+        guardMismatch: guardMismatchRecorded(st),
+        hold: this.hold ? {
+          id: this.hold.id,
+          code: this.hold.code,
+          t: Math.round(this.hold.t * 1e3) / 1e3,
+          dur: this.hold.dur,
+          progress: Math.round(Math.min(1, this.hold.t / this.hold.dur) * 1e3) / 1e3,
+          done: this.hold.done
+        } : null,
+        interactRecordable: !!(this.currentInteract && this.currentInteract.kind === "point" && this.isRecordablePoint(this.currentInteract.id)),
+        playerShake: Math.round(this.headShakeAmp * 1e3) / 1e3,
+        recordFx: this.recordFx ? { t: Math.round(this.recordFx.t * 1e3) / 1e3, dur: this.recordFx.dur, lampOut: Math.round(this.recordLampOut * 100) / 100, gateShadow: Math.round(this.recordGateShadow * 100) / 100 } : null,
+        ch2HatShadow: this.ch2HatShadow ? { active: this.renderer.ch2HatShadowActive, alpha: Math.round(this.ch2HatShadowAlpha * 100) / 100 } : null,
+        tenthLineBells: { plan: this.tenthLineBellPlan, played: this.tenthLineBellsPlayed },
+        puddleReflection: {
+          ...this.renderer.puddleReflectionInfo,
+          lagDelay: this.renderer.puddleLagDelay,
+          active: this.renderer.puddleReflectionInfo.active
+        },
         ch2LedgerEchoCount: this.ch2LedgerEchoCount,
         scare: { active: this.scare.active, t: Math.round(this.scare.t * 100) / 100, dur: this.scare.dur },
         dialogue: {
