@@ -14429,40 +14429,89 @@
     ch2_manual: { id: "ch2_manual", chapter: 2, label: "\uC7A0\uAE34 \uC885\uB8E8", mapId: "belltower" }
   };
   var SAVE_STORAGE_KEY = "ordel.save.v1";
-  var SAVE_VERSION = 1;
+  var SAVE_VERSION = 2;
+  function isPlainObject(v) {
+    return typeof v === "object" && v !== null && !Array.isArray(v);
+  }
+  function isSafeKey(k) {
+    return k !== "__proto__" && k !== "constructor" && k !== "prototype";
+  }
+  function cloneJson(v) {
+    return JSON.parse(JSON.stringify(v));
+  }
   function cloneStory(state) {
-    return JSON.parse(JSON.stringify(state));
+    return cloneJson(state);
+  }
+  function sanitizeNumberTuple(defaults, raw) {
+    if (!Array.isArray(raw)) return defaults.slice();
+    return defaults.map((d, i) => {
+      const v = raw[i];
+      return typeof v === "number" && Number.isFinite(v) ? v : d;
+    });
+  }
+  function fillDefaults(defaults, raw) {
+    if (Array.isArray(defaults)) {
+      const allNumbers = defaults.length > 0 && defaults.every((d) => typeof d === "number");
+      if (allNumbers) return sanitizeNumberTuple(defaults, raw);
+      return Array.isArray(raw) ? raw.slice() : cloneJson(defaults);
+    }
+    if (isPlainObject(defaults)) {
+      const rawObj = isPlainObject(raw) ? raw : null;
+      const out = {};
+      if (rawObj) {
+        for (const k of Object.keys(rawObj)) {
+          if (isSafeKey(k)) out[k] = rawObj[k];
+        }
+      }
+      for (const k of Object.keys(defaults)) {
+        if (!isSafeKey(k)) continue;
+        const dv = defaults[k];
+        const rv = rawObj ? rawObj[k] : void 0;
+        if (isPlainObject(dv)) {
+          out[k] = fillDefaults(dv, rv);
+        } else if (Array.isArray(dv)) {
+          out[k] = fillDefaults(dv, rv);
+        } else if (typeof dv === "number") {
+          out[k] = typeof rv === "number" && Number.isFinite(rv) ? rv : dv;
+        } else if (typeof dv === "boolean") {
+          if (typeof rv === "boolean") out[k] = rv;
+          else if (typeof rv === "number") out[k] = rv !== 0;
+          else out[k] = dv;
+        } else if (typeof dv === "string") {
+          out[k] = typeof rv === "string" ? rv : dv;
+        } else if (dv === null) {
+          out[k] = rv === void 0 ? null : rv;
+        } else {
+          out[k] = rv === void 0 ? dv : rv;
+        }
+      }
+      return out;
+    }
+    return raw === void 0 ? defaults : raw;
+  }
+  function normalizeStory(raw, chapter, now) {
+    const base = createInitialStory(now);
+    const out = fillDefaults(base, isPlainObject(raw) ? raw : {});
+    out.chapter = chapter;
+    out.mode = "explore";
+    if (out.martaStage !== "initial" && out.martaStage !== "cracked" && out.martaStage !== "fused") out.martaStage = "initial";
+    if (out.openingChoice !== "move" && out.openingChoice !== "still") out.openingChoice = null;
+    if (out.ch1LedgerChoice !== "close" && out.ch1LedgerChoice !== "open") out.ch1LedgerChoice = null;
+    const ch2 = isPlainObject(out.ch2) ? out.ch2 : {};
+    if (ch2.lastFilterDropSource !== null && typeof ch2.lastFilterDropSource !== "string") ch2.lastFilterDropSource = null;
+    out.ch2 = ch2;
+    if (chapter === 2) {
+      ch2.filterRemaining = 0;
+      ch2.noiseMasked = false;
+      ch2.ropeCooldown = 0;
+    }
+    return out;
   }
   function ensureCh1V4Fields(state) {
-    if (!state.npcs || typeof state.npcs !== "object") {
-      state.npcs = { thomas: false, agnes: false, wellVillager: false, eavesDweller: false };
-    } else {
-      state.npcs = {
-        thomas: !!state.npcs.thomas,
-        agnes: !!state.npcs.agnes,
-        wellVillager: !!state.npcs.wellVillager,
-        eavesDweller: !!state.npcs.eavesDweller
-      };
-    }
-    if (!state.traces || typeof state.traces !== "object") {
-      state.traces = { clawMarks: false, dragTrail: false, tornLog: false, crushedHelmet: false };
-    } else {
-      state.traces = {
-        clawMarks: !!state.traces.clawMarks,
-        dragTrail: !!state.traces.dragTrail,
-        tornLog: !!state.traces.tornLog,
-        crushedHelmet: !!state.traces.crushedHelmet
-      };
-    }
-    if (!state.scares || typeof state.scares !== "object") {
-      state.scares = { slam: false, guardBreath: false, whisper: false };
-    } else {
-      state.scares = { slam: !!state.scares.slam, guardBreath: !!state.scares.guardBreath, whisper: !!state.scares.whisper };
-    }
-    state.ch1LedgerChoice = state.ch1LedgerChoice === "close" || state.ch1LedgerChoice === "open" ? state.ch1LedgerChoice : null;
-    if (state.ch2 && typeof state.ch2 === "object") {
-      state.ch2.ledgerEchoPlayed = !!state.ch2.ledgerEchoPlayed;
-    }
+    if (!isPlainObject(state)) return createInitialStory(Date.now());
+    const chapter = state.chapter === 2 ? 2 : 1;
+    const normalized = normalizeStory(state, chapter, Date.now());
+    Object.assign(state, normalized);
     return state;
   }
   function makeSnapshot(zoneId, player, mapId, story, savedAt = Date.now()) {
@@ -14490,44 +14539,114 @@
   function isValidZone(v) {
     return typeof v === "string" && Object.prototype.hasOwnProperty.call(SAVE_ZONE_META, v);
   }
-  function parseSave(raw) {
-    if (!raw) return null;
-    try {
-      const obj = JSON.parse(raw);
-      if (!obj || typeof obj !== "object") return null;
-      if (obj.version !== SAVE_VERSION) return null;
-      if (!isValidZone(obj.zoneId)) return null;
-      const meta = SAVE_ZONE_META[obj.zoneId];
-      if (!obj.story || typeof obj.story !== "object") return null;
-      if (obj.story.chapter !== meta.chapter) return null;
-      if (typeof obj.x !== "number" || typeof obj.y !== "number" || !Number.isFinite(obj.x) || !Number.isFinite(obj.y)) {
+  var V0_NPCS = { thomas: false, agnes: false, wellVillager: false, eavesDweller: false };
+  var V0_TRACES = { clawMarks: false, dragTrail: false, tornLog: false, crushedHelmet: false };
+  var V0_SCARES = { slam: false, guardBreath: false, whisper: false };
+  var SAVE_MIGRATIONS = [
+    {
+      from: 0,
+      to: 1,
+      note: "\uC81C1\uC7A5 v4 \uC774\uC804(\uBC84\uC804 \uD544\uB4DC \uC5C6\uC74C) \u2014 npcs \xB7 traces \xB7 scares \uCEE8\uD14C\uC774\uB108 \uBCF4\uAC15",
+      up: (draft) => {
+        if (!isPlainObject(draft.story)) draft.story = {};
+        const story = draft.story;
+        if (!isPlainObject(story.npcs)) story.npcs = { ...V0_NPCS };
+        if (!isPlainObject(story.traces)) story.traces = { ...V0_TRACES };
+        if (!isPlainObject(story.scares)) story.scares = { ...V0_SCARES };
+        draft.version = 1;
+      }
+    },
+    {
+      from: 1,
+      to: 2,
+      note: "v1 \u2014 ch1LedgerChoice \xB7 \uC81C2\uC7A5(ch2) \uC0C1\uD0DC \uAE30\uBCF8\uAC12 \uBCF4\uAC15, \uB204\uB77D \uD544\uB4DC\uB294 \uAE30\uBCF8\uAC12\uB9CC \uCC44\uC6C0",
+      up: (draft) => {
+        const story = isPlainObject(draft.story) ? draft.story : null;
+        if (story) {
+          if (story.ch1LedgerChoice === void 0) story.ch1LedgerChoice = null;
+          if (!isPlainObject(story.ch2)) story.ch2 = {};
+        }
+        draft.version = 2;
+      }
+    }
+  ];
+  function normalizeMapId(raw, chapter, fallback) {
+    let mapId = raw === "village" || raw === "guardhouse" || raw === "belltower" ? raw : null;
+    if (!mapId) mapId = fallback ?? (chapter === 2 ? "belltower" : "village");
+    if (chapter === 2 && mapId !== "belltower") mapId = "belltower";
+    if (chapter === 1 && mapId === "belltower") mapId = "village";
+    return mapId;
+  }
+  function inferZoneId(chapter, mapId) {
+    if (chapter === 2) return "ch2_manual";
+    return mapId === "guardhouse" ? "ch1_guard_entry" : "ch1_manual";
+  }
+  function defaultPosition(chapter, mapId) {
+    if (chapter === 2) return { x: 200, y: 588 };
+    if (mapId === "guardhouse") return { x: 672, y: 312 };
+    return { x: 448, y: 578 };
+  }
+  function isValidDir(v) {
+    return v === "up" || v === "down" || v === "left" || v === "right";
+  }
+  function normalizeSnapshot(obj) {
+    const rawStory = isPlainObject(obj.story) ? obj.story : {};
+    const rawZone = isValidZone(obj.zoneId) ? obj.zoneId : null;
+    const storyChapter = rawStory.chapter === 2 ? 2 : rawStory.chapter === 1 ? 1 : null;
+    const snapChapter = obj.chapter === 2 ? 2 : obj.chapter === 1 ? 1 : null;
+    const zoneChapter = rawZone ? SAVE_ZONE_META[rawZone].chapter : null;
+    const chapter = storyChapter ?? snapChapter ?? zoneChapter ?? 1;
+    const zoneForChapter = rawZone && SAVE_ZONE_META[rawZone].chapter === chapter ? rawZone : null;
+    const mapId = normalizeMapId(obj.mapId, chapter, zoneForChapter ? SAVE_ZONE_META[zoneForChapter].mapId : null);
+    const zoneId = zoneForChapter ?? inferZoneId(chapter, mapId);
+    const meta = SAVE_ZONE_META[zoneId];
+    const defPos = defaultPosition(chapter, mapId);
+    const x = typeof obj.x === "number" && Number.isFinite(obj.x) ? obj.x : defPos.x;
+    const y = typeof obj.y === "number" && Number.isFinite(obj.y) ? obj.y : defPos.y;
+    const dir = isValidDir(obj.dir) ? obj.dir : "down";
+    const savedAt = typeof obj.savedAt === "number" && Number.isFinite(obj.savedAt) ? obj.savedAt : Date.now();
+    const story = normalizeStory(rawStory, chapter, savedAt);
+    const out = {};
+    for (const k of Object.keys(obj)) {
+      if (isSafeKey(k)) out[k] = obj[k];
+    }
+    out.version = SAVE_VERSION;
+    out.zoneId = zoneId;
+    out.label = meta.label;
+    out.chapter = chapter;
+    out.mapId = mapId;
+    out.x = x;
+    out.y = y;
+    out.dir = dir;
+    out.story = story;
+    out.savedAt = savedAt;
+    return out;
+  }
+  function migrateSave(input) {
+    let parsed = input;
+    if (typeof parsed === "string") {
+      try {
+        parsed = JSON.parse(parsed);
+      } catch {
         return null;
       }
-      if (obj.dir !== "up" && obj.dir !== "down" && obj.dir !== "left" && obj.dir !== "right") return null;
-      if (obj.mapId !== "village" && obj.mapId !== "guardhouse" && obj.mapId !== "belltower") return null;
-      const copy = cloneStory(obj.story);
-      ensureCh1V4Fields(copy);
-      copy.mode = "explore";
-      if (copy.chapter === 2 && copy.ch2) {
-        copy.ch2.filterRemaining = 0;
-        copy.ch2.noiseMasked = false;
-        copy.ch2.ropeCooldown = 0;
-      }
-      return {
-        version: SAVE_VERSION,
-        zoneId: obj.zoneId,
-        label: meta.label,
-        chapter: meta.chapter,
-        mapId: obj.mapId,
-        x: obj.x,
-        y: obj.y,
-        dir: obj.dir,
-        story: copy,
-        savedAt: typeof obj.savedAt === "number" ? obj.savedAt : Date.now()
-      };
-    } catch {
-      return null;
     }
+    if (!isPlainObject(parsed)) return null;
+    const working = cloneJson(parsed);
+    const rawVersion = typeof working.version === "number" && Number.isFinite(working.version) ? Math.floor(working.version) : 0;
+    let version = Math.max(0, Math.min(rawVersion, SAVE_VERSION));
+    for (const step of SAVE_MIGRATIONS) {
+      if (version >= SAVE_VERSION) break;
+      if (version >= step.from && version < step.to) {
+        step.up(working);
+        version = step.to;
+      }
+    }
+    return normalizeSnapshot(working);
+  }
+  function parseSave(raw) {
+    if (typeof raw !== "string" || raw.trim() === "") return null;
+    return migrateSave(raw);
   }
   function readSave() {
     try {
@@ -14542,7 +14661,23 @@
     try {
       const ls = window.localStorage;
       if (!ls) return false;
-      ls.setItem(SAVE_STORAGE_KEY, JSON.stringify(snap));
+      let out = snap;
+      try {
+        const prevRaw = ls.getItem(SAVE_STORAGE_KEY);
+        if (prevRaw) {
+          const prev = JSON.parse(prevRaw);
+          if (isPlainObject(prev)) {
+            const merged = {};
+            for (const k of Object.keys(prev)) if (isSafeKey(k)) merged[k] = prev[k];
+            for (const k of Object.keys(snap)) {
+              if (isSafeKey(k)) merged[k] = snap[k];
+            }
+            out = merged;
+          }
+        }
+      } catch {
+      }
+      ls.setItem(SAVE_STORAGE_KEY, JSON.stringify(out));
       return true;
     } catch {
       return false;
@@ -14584,7 +14719,23 @@
     try {
       const key = SLOT_STORAGE_KEYS[index];
       if (!key) return false;
-      window.localStorage.setItem(key, JSON.stringify(snap));
+      let out = snap;
+      try {
+        const prevRaw = window.localStorage.getItem(key);
+        if (prevRaw) {
+          const prev = JSON.parse(prevRaw);
+          if (isPlainObject(prev)) {
+            const merged = {};
+            for (const k of Object.keys(prev)) if (isSafeKey(k)) merged[k] = prev[k];
+            for (const k of Object.keys(snap)) {
+              if (isSafeKey(k)) merged[k] = snap[k];
+            }
+            out = merged;
+          }
+        }
+      } catch {
+      }
+      window.localStorage.setItem(key, JSON.stringify(out));
       return true;
     } catch {
       return false;
