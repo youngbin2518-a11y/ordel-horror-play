@@ -12155,7 +12155,8 @@
       if (!img) return false;
       const ctx = this.ctx;
       const prev = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = false;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       const s = Math.min(img.naturalWidth, img.naturalHeight);
       const sx = (img.naturalWidth - s) / 2;
       const sy = (img.naturalHeight - s) / 2;
