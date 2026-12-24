@@ -5545,7 +5545,7 @@
       __publicField(this, "ledgerPuddleAmp", 0);
       /** 검증용: 이번 프레임 필터 왜곡 강조 배율 — 1장 '장부를 펼친다' 초반 1.15 */
       __publicField(this, "filterDistortionBoost", 1);
-      /** 제2장: 종소리 2초 필터 OFF 동안 벽을 뚫고 지나는 스크립트 환영이 화면에 그려졌는지 */
+      /** 제2장: 스크립트 환영 제거됨 — 호환용 필드, 항상 false */
       __publicField(this, "ch2PhantomActive", false);
       /** 제1장 v4: 구역별 안개 톤(야외=차고 습한 푸른 안개 / 실내=답답한 따뜻한 먼지 기운) — 검증용 */
       __publicField(this, "fogTone", "outdoor_cold_blue");
@@ -5560,7 +5560,6 @@
       __publicField(this, "lastPlayerSprite", null);
       /** 검증용: 마지막으로 그린 경비 껍질 스프라이트 상태(방향·프레임·바운스·지연) */
       __publicField(this, "lastMonsterSprite", null);
-      __publicField(this, "filterScratch", null);
       /** 마을(제1장) 정적 디테일 레이어 — 습기·균열·이끼·젖은 자갈 광택·벽면/바닥 톤 분리(최초 1회 생성) */
       __publicField(this, "villageDetail", null);
       __publicField(this, "villageDetailBuilt", false);
@@ -5962,10 +5961,6 @@
       ctx.save();
       ctx.translate(-camX, -camY);
       if (rs.mapId === "guardhouse" && rs.scene.hintWall) this.drawHintWall(ctx, rs);
-      if (rs.mapId === "belltower" && rs.filterOff) {
-        this.drawCh2MonsterReveal(ctx, rs);
-        this.drawCh2Phantom(ctx, rs);
-      }
       if (rs.mapId === "village" && rs.scareShadow && rs.scareShadow > 0.01) {
         this.scareShadowActive = true;
         this.drawScareShadow(ctx, rs.scareShadow);
@@ -9608,141 +9603,21 @@
         px(ctx, cx - 1, cy - 1, 2, 2, `rgba(255,244,214,${Math.min(1, 0.7 + 0.3 * a)})`);
       }
     }
-    /**
-     * 제2장 종소리 2.0초 필터 OFF — 벽을 뚫고 스쳐 가는 보라/검은 스크립트 환영.
-     * 순수 싱글 플레이 연출 전용(충돌·피격·퍼즐 판정 없음, 닉네임·ID·다른 플레이어 표현 없음).
-     */
-    drawCh2Phantom(ctx, rs) {
-      const remain = rs.story.ch2.filterRemaining;
-      if (!(remain > 0)) return;
-      const p = clamp(1 - remain / 2, 0, 1);
-      const path = [
-        [112, 412],
-        [112, 350],
-        [160, 348],
-        [230, 344],
-        [300, 340],
-        [352, 320]
-      ];
-      const segs = [];
-      let total = 0;
-      for (let i = 0; i < path.length - 1; i++) {
-        const [ax, ay] = path[i];
-        const [bx, by] = path[i + 1];
-        const len = Math.hypot(bx - ax, by - ay);
-        segs.push({ ax, ay, bx, by, len, start: total });
-        total += len;
-      }
-      const sample = (d) => {
-        const dd = clamp(d, 0, total);
-        for (const s of segs) {
-          if (dd <= s.start + s.len) {
-            const t = s.len > 0 ? (dd - s.start) / s.len : 0;
-            const dx = s.bx - s.ax;
-            const dy = s.by - s.ay;
-            const dir = Math.abs(dx) >= Math.abs(dy) ? dx < 0 ? "left" : "right" : dy < 0 ? "up" : "down";
-            return { x: s.ax + dx * t, y: s.ay + dy * t, dir };
-          }
-        }
-        const last = segs[segs.length - 1];
-        return { x: last.bx, y: last.by, dir: "right" };
-      };
-      if (segs.length === 0 || total <= 0) return;
-      const headDist = p * total;
-      const head = sample(headDist);
-      if (!this.inView(head.x, head.y, this.cam.x, this.cam.y, 46)) return;
-      this.ch2PhantomActive = true;
-      const fade = Math.min(1, p * 5, (1 - p) * 5);
-      if (fade <= 0.01) return;
-      const extSil = this.assets.ghostSilhouette("guard_shell", 34, CHAR_H.monster, {
-        base: "#7b5fe0",
-        dark: "#120e24",
-        rim: "#cfc2ff",
-        threshold: 104
-      });
-      const sil = extSil ?? getGhostSilhouette("monster", head.dir, 0, 0, "#6a52c8");
-      const mw = extSil ? extSil.width : MON_W;
-      const mh = extSil ? extSil.height : MON_H;
-      ctx.save();
-      ctx.imageSmoothingEnabled = false;
-      for (let i = 2; i >= 1; i--) {
-        const tp = sample(headDist - i * 12);
-        ctx.globalAlpha = 0.16 * fade * (1 - i * 0.25);
-        ctx.drawImage(sil, Math.round(tp.x - mw / 2), Math.round(tp.y - mh), mw, mh);
-      }
-      const bob = Math.sin(rs.time * 3.2) * 1.2;
-      ctx.globalAlpha = 0.3 * fade;
-      ctx.drawImage(sil, Math.round(head.x - mw / 2), Math.round(head.y + bob - mh), mw, mh);
-      ctx.globalCompositeOperation = "lighter";
-      const g = ctx.createRadialGradient(head.x, head.y - 14, 2, head.x, head.y - 14, 26);
-      g.addColorStop(0, `rgba(120,90,230,${0.16 * fade})`);
-      g.addColorStop(1, "rgba(120,90,230,0)");
-      ctx.fillStyle = g;
-      ctx.fillRect(head.x - 28, head.y - 42, 56, 56);
-      ctx.restore();
-    }
-    /**
-     * 제2장 필터 OFF — 괴물이 지나온 자리의 흔적 실루엣만 남긴다.
-     * 순찰 경로 점선과 시야 원뿔(채움·경계선·스캔 호)은 표시하지 않는다(시야/추격 AI는 localMonster.ts에서 그대로 동작).
-     * 경계/추격 시엔 붉은색, 순찰 중엔 은은한 어두운 보라빛.
-     */
-    drawCh2MonsterReveal(ctx, rs) {
-      const m = rs.monster;
-      if (!m.active) return;
-      const t = rs.time;
-      const alerted = m.state === "chase" || m.state === "suspicious" || m.state === "search";
-      const pulse = 0.78 + 0.22 * Math.sin(t * 7.5);
-      const trail = m.trail;
-      if (trail.length > 0) {
-        const sil = getGhostSilhouette("monster", m.dir, 0, 0, alerted ? "#ff6a6a" : "#a98cf5");
-        ctx.save();
-        ctx.globalAlpha = 0.16 + 0.08 * pulse;
-        for (let i = Math.max(0, trail.length - 3); i < trail.length; i++) {
-          const tp = trail[i];
-          if (tp.x < this.cam.x - 40 || tp.x > this.cam.x + VIEW_W + 40) continue;
-          const w = 24;
-          const h = 32;
-          ctx.drawImage(sil, Math.round(tp.x - w / 2), Math.round(tp.y - h + 2), w, h);
-        }
-        ctx.restore();
-      }
-    }
-    /** 제2장 종소리 2.0초 — 미세 크로마틱/스캔라인/붉은 비네트 왜곡 */
+    /** 제2장 종소리 2.0초 — 어두운 붉은 비네트만 남긴다 */
     drawFilterDistortion(ctx, rs) {
-      if (!this.filterScratch) this.filterScratch = makeCanvas(VIEW_W, VIEW_H);
-      const sc = this.filterScratch.getContext("2d");
       this.filterFxActive = true;
       const boost = rs.story.chapter === 2 && rs.story.ch1LedgerChoice === "open" && rs.story.playMs < CH2_LEDGER_OPEN_EARLY_MS ? 1.15 : 1;
       this.filterDistortionBoost = boost;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
-      if (sc) {
-        sc.setTransform(1, 0, 0, 1, 0, 0);
-        sc.clearRect(0, 0, VIEW_W, VIEW_H);
-        sc.drawImage(this.canvas, 0, 0);
-        const pulse = 0.7 + 0.3 * Math.sin(rs.time * 22);
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        ctx.globalAlpha = 0.15 * pulse * boost;
-        ctx.drawImage(this.filterScratch, 2, 0);
-        ctx.globalAlpha = 0.12 * pulse * boost;
-        ctx.drawImage(this.filterScratch, -2, 1);
-        ctx.restore();
-        ctx.save();
-        for (let y = 0; y < VIEW_H; y += 3) {
-          ctx.fillStyle = `rgba(10,4,16,${0.13 * pulse * boost})`;
-          ctx.fillRect(0, y, VIEW_W, 1);
-        }
-        const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 48, VIEW_W / 2, VIEW_H / 2, 190);
-        g.addColorStop(0, "rgba(255,40,80,0)");
-        g.addColorStop(0.68, `rgba(180,30,90,${0.1 * pulse * boost})`);
-        g.addColorStop(1, `rgba(255,30,60,${0.34 * pulse * boost})`);
-        ctx.fillStyle = g;
-        ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-        ctx.fillStyle = `rgba(255,70,90,${0.07 * pulse * boost})`;
-        ctx.fillRect(0, 0, VIEW_W, 2);
-        ctx.fillRect(0, VIEW_H - 2, VIEW_W, 2);
-        ctx.restore();
-      }
+      ctx.save();
+      const pulse = 0.7 + 0.3 * Math.sin(rs.time * 22);
+      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 48, VIEW_W / 2, VIEW_H / 2, 190);
+      g.addColorStop(0, "rgba(110,12,24,0)");
+      g.addColorStop(0.68, `rgba(110,12,24,${0.14 * pulse * boost})`);
+      g.addColorStop(1, `rgba(150,16,30,${0.44 * pulse * boost})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      ctx.restore();
     }
     inView(x, y, camX, camY, margin = 40) {
       return x > camX - margin && x < camX + VIEW_W + margin && y > camY - margin && y < camY + VIEW_H + 30;
