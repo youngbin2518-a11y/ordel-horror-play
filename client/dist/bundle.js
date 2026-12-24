@@ -1745,6 +1745,67 @@
         this.wpIndex = (this.wpIndex + 1) % this.waypoints.length;
       }
     }
+    /**
+     * 제2장 「종소리 중 거꾸로 기록」 — 거꾸로 기록하면 울음꾼이 순찰 경로를 따라 플레이어 쪽으로
+     * 한 구역(웨이포인트 한 칸) 다가온다. 추격·의심 상태로 바꾸지 않고, 안전 거리(safeDist) 안으로는
+     * 들어오지 않으며, 도착한 뒤에는 이동 방향을 바라보게 해서 플레이어를 바로 정면에 두지 않는다.
+     * 순찰(patrol) 상태일 때만 동작한다.
+     */
+    advanceAlongPatrolToward(tx, ty, safeDist = 96) {
+      const r1 = (v) => Math.round(v * 10) / 10;
+      const from = { x: r1(this.x), y: r1(this.y) };
+      const distBefore = Math.hypot(tx - this.x, ty - this.y);
+      const none = { moved: false, from, to: { ...from }, distBefore: r1(distBefore), distAfter: r1(distBefore), wpIndex: this.wpIndex };
+      if (!this.active || this.waypoints.length === 0) return none;
+      if (this.state !== "patrol" && this.state !== "dormant") return none;
+      const n = this.waypoints.length;
+      let cur = this.wpIndex % n;
+      let bestD = Infinity;
+      for (let i = 0; i < n; i++) {
+        const d = Math.hypot(this.waypoints[i].x - this.x, this.waypoints[i].y - this.y);
+        if (d < bestD) {
+          bestD = d;
+          cur = i;
+        }
+      }
+      const cands = [];
+      for (const dir of [1, -1]) {
+        for (let step = 1; step < n; step++) {
+          const ci = (cur + dir * step + n) % n;
+          if (Math.hypot(this.waypoints[ci].x - this.x, this.waypoints[ci].y - this.y) > 12) {
+            cands.push(ci);
+            break;
+          }
+        }
+      }
+      let pick = -1;
+      let pickDist = Infinity;
+      for (const ci of cands) {
+        const d = Math.hypot(tx - this.waypoints[ci].x, ty - this.waypoints[ci].y);
+        if (d < distBefore - 8 && d < pickDist) {
+          pick = ci;
+          pickDist = d;
+        }
+      }
+      if (pick < 0) return none;
+      if (pickDist < safeDist) return none;
+      const wp = this.waypoints[pick];
+      this.x = wp.x;
+      this.y = wp.y;
+      this.wpIndex = (pick + 1) % n;
+      this.path = [];
+      this.pathIndex = 0;
+      this.pathGoal = null;
+      this.pathRepathIn = 0;
+      this.trail = [];
+      this.moveDist = 0;
+      this.stateTime = 0;
+      this.resetFollowThrough();
+      const dx = wp.x - from.x;
+      const dy = wp.y - from.y;
+      this.lookAt(wp.x + dx, wp.y + dy);
+      return { moved: true, from, to: { x: r1(wp.x), y: r1(wp.y) }, distBefore: r1(distBefore), distAfter: r1(pickDist), wpIndex: this.wpIndex };
+    }
     /** 디버그·테스트용 요약 */
     debugSnapshot() {
       return {
@@ -1777,8 +1838,8 @@
   var CH2_LEVER_ORDER = [1, 2, 0];
   var CH2_PERIODIC_BELL_SECONDS = 9;
   var CH2_LEDGER_CHOICE_LINES = {
-    close: "\uB36E\uC5B4 \uB454 \uC7A5\uBD80\uAC00 \uD488\uC18D\uC5D0\uC11C \uBB34\uAC81\uAC8C \uC2DD\uC5B4 \uAC04\uB2E4.",
-    open: "\uD3BC\uCCD0 \uB454 \uC7A5\uBD80 \uB05D\uC774 \uC816\uC5B4 \uB4E0\uB2E4. \uB204\uAD70\uAC00 \uB0B4 \uC774\uB984\uC744 \uB9C9 \uC801\uC5B4 \uB123\uC740 \uAC83 \uAC19\uB2E4."
+    close: "\uB36E\uC5B4 \uB454 \uC7A5\uBD80\uAC00 \uD488\uC18D\uC5D0\uC11C \uBB34\uAC81\uAC8C \uC2DD\uB294\uB2E4.",
+    open: "\uD3BC\uCCD0 \uB454 \uC7A5\uBD80 \uB05D\uC774 \uC816\uB294\uB2E4. \uB0B4 \uD544\uCCB4\uAC00 \uC544\uB2CC \uC774\uB984\uC774 \uC11E\uC5EC \uC788\uB2E4."
   };
   var CH2_LEDGER_ECHO_GAIN = 0.42;
   var CH2_LEDGER_OPEN_EARLY_MS = 9e4;
@@ -1917,9 +1978,74 @@
         waistGearStart: appearance.waistGear,
         reflectionWarpStart: appearance.reflectionWarp,
         noiseMasked: false,
-        ledgerEchoPlayed: false
+        ledgerEchoPlayed: false,
+        // 제2장 「종소리 중 거꾸로 기록」 — 새 실행은 빈 목록/0에서 시작한다.
+        reversedClues: [],
+        confirmedClues: [],
+        reversedRecordCount: 0,
+        monsterPulls: 0
       }
     };
+  }
+  var CH2_NOTEBOOK_CLUE_IDS = ["clueD", "clueE", "clueF"];
+  var CH2_RECORDABLE_POINTS = {
+    ch2ClueD: { clueId: "clueD", letter: "D", effect: "ch2ClueD" },
+    ch2ClueE: { clueId: "clueE", letter: "E", effect: "ch2ClueE" },
+    ch2ClueF: { clueId: "clueF", letter: "F", effect: "ch2ClueF" }
+  };
+  function isCh2NotebookClueId(v) {
+    return typeof v === "string" && CH2_NOTEBOOK_CLUE_IDS.includes(v);
+  }
+  function reversedCluesOf(state) {
+    const raw = state.ch2?.reversedClues;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(isCh2NotebookClueId);
+  }
+  function confirmedCluesOf(state) {
+    const raw = state.ch2?.confirmedClues;
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(isCh2NotebookClueId);
+  }
+  function recordCh2Clue(state, clueId, filterOff) {
+    const ch2 = state.ch2;
+    const reversed = Array.isArray(ch2.reversedClues) ? ch2.reversedClues.filter(isCh2NotebookClueId) : [];
+    const confirmed = Array.isArray(ch2.confirmedClues) ? ch2.confirmedClues.filter(isCh2NotebookClueId) : [];
+    const isRev = reversed.includes(clueId);
+    const wasConfirmed = confirmed.includes(clueId);
+    if (filterOff) {
+      if (isRev) {
+        ch2.reversedClues = reversed;
+        ch2.confirmedClues = confirmed;
+        return { changed: false, reversed: true, fixed: false, shadowRaised: false, already: false, pullMonster: false };
+      }
+      reversed.push(clueId);
+      ch2.reversedClues = reversed;
+      ch2.confirmedClues = confirmed;
+      ch2.reversedRecordCount = (typeof ch2.reversedRecordCount === "number" && Number.isFinite(ch2.reversedRecordCount) ? ch2.reversedRecordCount : 0) + 1;
+      return { changed: true, reversed: true, fixed: false, shadowRaised: false, already: false, pullMonster: true };
+    }
+    if (isRev) {
+      ch2.reversedClues = reversed.filter((id) => id !== clueId);
+      ch2.confirmedClues = confirmed;
+      let shadowRaised = false;
+      if (!wasConfirmed) {
+        confirmed.push(clueId);
+        ch2.confirmedClues = confirmed;
+        state.shadowDepth = (typeof state.shadowDepth === "number" && Number.isFinite(state.shadowDepth) && state.shadowDepth > 0 ? Math.floor(state.shadowDepth) : 0) + 1;
+        shadowRaised = true;
+      }
+      return { changed: true, reversed: false, fixed: true, shadowRaised, already: false, pullMonster: false };
+    }
+    if (wasConfirmed) {
+      ch2.reversedClues = reversed;
+      ch2.confirmedClues = confirmed;
+      return { changed: false, reversed: false, fixed: false, shadowRaised: false, already: true, pullMonster: false };
+    }
+    confirmed.push(clueId);
+    ch2.reversedClues = reversed;
+    ch2.confirmedClues = confirmed;
+    state.shadowDepth = (typeof state.shadowDepth === "number" && Number.isFinite(state.shadowDepth) && state.shadowDepth > 0 ? Math.floor(state.shadowDepth) : 0) + 1;
+    return { changed: true, reversed: false, fixed: false, shadowRaised: true, already: false, pullMonster: false };
   }
   function applyCh2Effect(state, effect) {
     switch (effect) {
@@ -2002,19 +2128,17 @@
     };
   }
   function getCh2Objective(state, data) {
-    if (state.mode === "settlement" || state.stage === "ch2_settlement") return "2\uC7A5 \uC815\uC0B0, \uC885\uB8E8 \uAE30\uB85D\uC744 \uB36E\uB294\uB2E4";
+    if (state.mode === "settlement" || state.stage === "ch2_settlement") return "\uC885\uB8E8 \uAE30\uB85D\uC744 \uB36E\uB294\uB2E4";
     if (state.stage === "ch2_entrance") {
       if (!state.ch2.martaNoteRead) return "\uBE57\uC7A5\uBB38 \uC548, \uB9C8\uB974\uD0C0 \uCABD\uC9C0\uC640 \uBC14\uB2E5 \uBB3C\uC6C5\uB369\uC774\uB97C \uC0B4\uD540\uB2E4";
       return "\uC678\uACFD \uD68C\uB791\uC73C\uB85C \uC62C\uB77C\uAC04\uB2E4";
     }
-    const dTitle = data?.clues.clue_d_schedule.title ?? "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C";
-    const eTitle = data?.clues.clue_e_warden_log.title ?? "\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0";
     const fTitle = data?.clues.clue_f_key_ledger.title ?? "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D";
-    if (!state.clues.D) return `\uC678\uACFD \uD68C\uB791, \u300C${dTitle}\u300D\uC744 \uCC3E\uB294\uB2E4`;
-    if (!state.clues.E && !state.ch2.leverSolved) return `\uC911\uC559 \uC885\uC2E4, \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \u300C${eTitle}\u300D\uC744 \uCC59\uAE34\uB2E4`;
-    if (!state.clues.E) return `\uC911\uC559 \uC885\uC2E4, \u300C${eTitle}\u300D\uC744 \uCC59\uAE34\uB2E4`;
-    if (!state.ch2.leverSolved) return "\uC911\uC559 \uC885\uC2E4, \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 3\uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
-    if (!state.clues.F) return `\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38, \u300C${fTitle}\u300D\uC744 \uC0B4\uD540\uB2E4`;
+    if (!state.clues.D) return "\uC678\uACFD \uD68C\uB791\uC5D0\uC11C \uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C\uB97C \uCC3E\uB294\uB2E4";
+    if (!state.clues.E && !state.ch2.leverSolved) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
+    if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
+    if (!state.ch2.leverSolved) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 \uC138 \uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
+    if (!state.clues.F) return `\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38\uC5D0\uC11C ${fTitle}\uC744 \uC0B4\uD540\uB2E4`;
     if (!state.ch2.keyBundleTaken) return "\uC885\uB8E8 \uC0C1\uB2E8, \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB97C \uCC59\uAE34\uB2E4";
     return "\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38\uC73C\uB85C \uB098\uAC04\uB2E4";
   }
@@ -2092,7 +2216,7 @@
       portrait: "marta",
       martaStage: "initial",
       onEnter: alreadySeen ? void 0 : "ch2MartaNote",
-      lines: alreadySeen ? [...note.lines, "   (\uCABD\uC9C0 \uB05D\uC5D0 \uB9C8\uB974\uD0C0\uC758 \uD544\uCCB4\uB85C \u300C\uB450 \uBC88 \uC6B8\uB9B4 \uB550 \uACE0\uAC1C \uC219\uC774\uACE0.\u300D)"] : ["\uBE57\uC7A5\uBB38 \uC606 \uAE30\uB465\uC5D0 \uB20C\uB7EC \uBD99\uC740 \uCABD\uC9C0. \uB9C8\uB974\uD0C0\uC758 \uD544\uCCB4\uB2E4.", ...note.lines]
+      lines: alreadySeen ? ["\uCABD\uC9C0\uB294 \uADF8\uB300\uB85C\uB2E4. \uB9C8\uC9C0\uB9C9 \uC904\uB9CC \uC720\uB09C\uD788 \uB20C\uB7EC \uC4F4 \uC790\uAD6D\uC774 \uB0A8\uC544 \uC788\uB2E4."] : ["\uBE57\uC7A5\uBB38 \uC606 \uAE30\uB465\uC5D0 \uCABD\uC9C0\uAC00 \uB20C\uB7EC \uBD99\uC5B4 \uC788\uB2E4. \uB9C8\uB974\uD0C0\uC758 \uD544\uCCB4\uB2E4.", ...note.lines]
     });
   }
   function buildCh2ExitTree(data) {
@@ -2111,8 +2235,8 @@
       portrait: "inspector",
       onEnter: alreadyTaken ? void 0 : "ch2KeyBundle",
       lines: alreadyTaken ? ["\uBE48 \uC5F4\uC1E0 \uAC78\uC774\uB9CC \uB0A8\uC544 \uC788\uB2E4. \uC774\uBBF8 \uAFB8\uB7EC\uBBF8\uB97C \uCC59\uACBC\uB2E4."] : [
-        "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8. \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uC640 \uAC19\uC740 \uAC01\uC778\uC778\uB370, \uD68C\uCC28 \uBC88\uD638\uB9CC \uAE01\uD600 \uC788\uB2E4.",
-        "\uD5C8\uB9AC \uACE0\uB9AC\uC5D0 \uCC28\uC790 \uBB35\uC9C1\uD574\uC9C4\uB2E4. \uBB34\uC5B8\uAC00 \uD558\uB098 \uB354 \uB298\uC5C8\uB2E4.",
+        "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB2E4. \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uC640 \uAC19\uC740 \uAC01\uC778\uC778\uB370, \uBC1C\uAE09 \uBC88\uD638\uB9CC \uAE01\uD600 \uC788\uB2E4.",
+        "\uD5C8\uB9AC \uACE0\uB9AC\uC5D0 \uCC28\uC790 \uBB34\uAC8C\uAC00 \uB298\uC5C8\uB2E4. \uC7A5\uBD80\uC5D0\uB3C4 \uAC19\uC740 \uBB34\uAC8C\uAC00 \uC801\uD600 \uC788\uC744 \uAC83\uC774\uB2E4.",
         "   [\uC5F4\uC1E0, \uC885\uB8E8 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8]"
       ]
     });
@@ -2122,7 +2246,7 @@
       id: "exit_locked",
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
-      lines: ["\uC804\uB9DD\uBB38\uC5D0 \uC190\uC744 \uB300\uC790, \uC544\uB798\uCABD \uC885\uC18C\uB9AC\uAC00 \uD55C \uBC15\uC790 \uB2A6\uAC8C \uB530\uB77C\uC628\uB2E4.", "\uC544\uC9C1 \uB098\uAC08 \uC900\uBE44\uAC00 \uB418\uC9C0 \uC54A\uC558\uB2E4. \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uBD80\uD130 \uCC59\uACA8\uC57C \uD55C\uB2E4."]
+      lines: ["\uC804\uB9DD\uBB38\uC5D0 \uC190\uC744 \uB300\uC790, \uC544\uB798\uCABD \uC885\uC18C\uB9AC\uAC00 \uD55C \uBC15\uC790 \uB2A6\uAC8C \uB530\uB77C\uC628\uB2E4.", "\uC544\uC9C1 \uB098\uAC08 \uC218 \uC5C6\uB2E4. \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uBD80\uD130 \uCC59\uACA8\uC57C \uD55C\uB2E4."]
     });
   }
   function buildCh2SolvedTree(data) {
@@ -9448,7 +9572,7 @@
       chapter: 2,
       title: "\uC7A0\uAE34 \uC885\uB8E8",
       zone: "\uC885\uB8E8 \uC9C0\uD558, \uC885\uD0D1",
-      gimmick: "\uD1B5\uC81C \uC2E0\uD638: \uC885\uC18C\uB9AC\uC5D0 \uAD34\uBB3C \uC2DC\uC57C \uC6D0\uBFD4\uC774 \uD480\uB9B0\uB2E4",
+      gimmick: "\uC885\uC18C\uB9AC \uC8FC\uAE30 \uB300\uC870: \uC885\uC18C\uB9AC \uC911 \uAE30\uB85D\uD558\uBA74 \uBB38\uC7A5\uC774 \uAC70\uAFB8\uB85C \uC801\uD788\uACE0 \uC794\uB958 \uAC1C\uCCB4\uAC00 \uB2E4\uAC00\uC628\uB2E4",
       monster: "\uC21C\uB840\uC790 \uAECD\uC9C8 \u300C\uC6B8\uC74C\uAFBC\u300D",
       martaStage: "initial",
       appearance: "waistGear +1, \uC885\uB8E8 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8",
@@ -9509,6 +9633,17 @@
       appearance: "monsterForm, \uAD34\uBB3C \uC190\uBC1C\uACFC \uC2E4\uB8E8\uC5E3",
       endingNote: "\uC9C4\uC5D4\uB529 \u300C\uAC70\uC6B8\uC758 \uC815\uC0B0\u300D, \uC5D4\uB529 \uBD84\uAE30 \uD655\uC815",
       state: "skeleton"
+    },
+    {
+      chapter: 8,
+      title: "\uB9C8\uC9C0\uB9C9 \uC7A5\uBD80",
+      zone: "\uB0A8\uBB38\uACFC \uAD11\uC7A5(\uC81C1\uC7A5 \uACF5\uAC04\uC758 \uBCC0\uD615 \uC7AC\uC0AC\uC6A9)",
+      gimmick: "\uD544\uD130 \uD574\uC81C \uC644\uACB0, \uCD5C\uC885 \uC11C\uBA85: \uAE30\uB85D \uD655\uC815 \uD558\uB098\uB85C \uC138 \uC5D4\uB529 \uC911 \uD558\uB098\uB97C \uD655\uC815\uD55C\uB2E4",
+      monster: "\uAC10\uCC30\uAD00\uC758 \uBC18\uC0AC\uC0C1, \uB9C8\uC9C0\uB9C9 \uC7A5\uBD80",
+      martaStage: "fused",
+      appearance: "cloakStage 6, \uCD5C\uC885 \uAE30\uB85D \uC778\uC7A5",
+      endingNote: "\uC9C4\uC5D4\uB529 \u300C\uAC70\uC6B8\uC758 \uC815\uC0B0\u300D, \uACF5\uBC94 \u300C\uBD09\uC778\uB41C \uC7A5\uBD80\u300D, \uBD95\uAD34 \u300C\uBAA9\uC18C\uB9AC\uB9CC \uB0A8\uC740 \uAC10\uCC30\uAD00\u300D, \uD788\uB4E0 \uC5D0\uD544\uB85C\uADF8",
+      state: "skeleton"
     }
   ];
   function createInitialStory(now) {
@@ -9568,7 +9703,12 @@
         waistGearStart: 0,
         reflectionWarpStart: 0,
         noiseMasked: false,
-        ledgerEchoPlayed: false
+        ledgerEchoPlayed: false,
+        // 제2장 「종소리 중 거꾸로 기록」 — 구세이브 기본값 빈 배열/0
+        reversedClues: [],
+        confirmedClues: [],
+        reversedRecordCount: 0,
+        monsterPulls: 0
       }
     };
   }
@@ -9717,7 +9857,7 @@
     return true;
   }
   function getObjective(state) {
-    if (state.mode === "settlement" || state.stage === "settlement") return "1\uC7A5 \uC815\uC0B0, \uC7A5\uBD80\uB97C \uB2EB\uB294\uB2E4";
+    if (state.mode === "settlement" || state.stage === "settlement") return "\uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4";
     if (state.stage === "gate") return "\uB0A8\uBB38 \uC55E\uC5D0\uC11C \uBD09\uC1C4 \uC0C1\uD0DC\uB97C \uD655\uC778\uD55C\uB2E4";
     if (state.stage === "revisit" && state.checkpointRecorded) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4";
     if (state.stage === "bellstair") return "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
@@ -9890,12 +10030,11 @@
       portrait: "inspector",
       lines: alreadySeen ? [
         "\uC774\uBBF8 \uC77D\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
-        "\uACA9\uB9AC \uB4F1\uAE09 \uAC11, \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778, \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958."
+        "\uACA9\uB9AC \uB4F1\uAE09 \uAC11. \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778. \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958."
       ] : [
-        "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uAC00 \uBABB\uC5D0 \uBC15\uD600 \uC788\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
-        "\uACA9\uB9AC \uB4F1\uAE09 \uAC11, \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778, \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958.",
-        "\uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0\uB77C\uB294 \uBB38\uC7A5\uC5D0\uB9CC \uBD89\uC740 \uC904\uC774 \uADF8\uC5B4\uC838 \uC788\uB2E4.",
-        "\uAE38\uAC8C \uB20C\uB7EC \uC218\uCCA9\uC5D0 \uD655\uC815 \uAE30\uB85D\uC744 \uB0A8\uAE38 \uC218 \uC788\uB2E4."
+        "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
+        "\uACA9\uB9AC \uB4F1\uAE09 \uAC11. \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778. \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958.",
+        "\uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0 \uC704\uC5D0\uB9CC \uBD89\uC740 \uC904\uC774 \uB0A8\uC558\uB2E4."
       ]
     });
   }
@@ -9943,9 +10082,9 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "clueB",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC7A5\uBD80\uC5D0 \uC62E\uACA8 \uC801\uC740 \uC218\uB808 \uC7A5\uBD80\uB2E4."] : [
-        "\uC218\uB808 \uC606\uC5D0 \uB193\uC778 \uC7A5\uBD80\uB2E4. \uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uB9CC \uB0A8\uC544 \uC788\uB2E4.",
-        "\uB9C8\uC9C0\uB9C9 \uC904\uC5D4 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uB294 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4.",
+      lines: alreadySeen ? ["\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uC62E\uACA8 \uC801\uC740 \uC218\uB808 \uC7A5\uBD80\uB2E4."] : [
+        "\uC218\uB808 \uC606\uC5D0 \uB193\uC778 \uC7A5\uBD80\uB2E4. \uC774\uB984\uC740 \uC5C6\uACE0 \uBB34\uAC8C\uB9CC \uB0A8\uC544 \uC788\uB2E4.",
+        "\uB9C8\uC9C0\uB9C9 \uC904\uC5D0\uB294 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uAC00 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4.",
         "[\uB2E8\uC11C B, \uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80]"
       ]
     });
@@ -9956,9 +10095,9 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "clueC",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC7A5\uBD80\uC5D0 \uC62E\uACA8 \uC801\uC740 \uCC98\uBC29\uC804\uC774\uB2E4."] : [
+      lines: alreadySeen ? ["\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uC62E\uACA8 \uC801\uC740 \uCC98\uBC29\uC804\uC774\uB2E4."] : [
         "\uC57D\uC81C\uC18C \uCC3D\uD131\uC5D0 \uCC98\uBC29\uC804\uC774 \uBD99\uC5B4 \uC788\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0.",
-        "\uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D\uC774 \uC544\uB2C8\uB77C, \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uBB36\uC5B4 \uB450\uB294 \uBC30\uD569\uC774\uB2E4.",
+        "\uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D\uC774 \uC544\uB2C8\uB2E4. \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uB204\uB974\uB294 \uCC98\uBC29\uC774\uB2E4.",
         "[\uB2E8\uC11C C, \uC57D\uC81C\uC18C \uCC98\uBC29\uC804]"
       ]
     });
@@ -9996,7 +10135,8 @@
         portrait: "marta",
         martaStage: "cracked",
         onEnter: "armEnding",
-        // 의도적인 호칭 붕괴 — 마르타가 감찰관이 아닌 아이에게 말하는 순간 (반말 복선 유지)
+        // 의도적인 호칭 붕괴 복선 — 수정 금지: 존댓말이 무너지며 감찰관이 아닌 아이에게 말하는 순간이다.
+        // 윤문·자동 교정 도구가 이 마지막 줄의 반말 호칭을 존댓말로 바꾸지 않도록 그대로 유지한다.
         lines: ["\uAD73\uC774 \uD3BC\uCE58\uC2DC\uACA0\uB2E4\uBA74 \uB9D0\uB9AC\uC9C0 \uC54A\uACA0\uC2B5\uB2C8\uB2E4. \uB2E4\uB9CC, \uB124 \uC774\uB984\uBD80\uD130 \uCC3E\uC9C0\uB294 \uB9C8\uC138\uC694."],
         next: () => allRead ? "sealed" : void 0
       },
@@ -10046,7 +10186,7 @@
         onEnter: "hintFrame",
         lines: [
           "\uBE48 \uC561\uC790\uC5D0\uB294 \uBABB \uC790\uAD6D \uC14B\uC774 \uB0A8\uC544 \uC788\uB2E4. \uB192\uC774\uAC00 \uC870\uAE08\uC529 \uB2E4\uB974\uB2E4.",
-          "\uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uBCF4\uB2E4 \uBE48\uC790\uB9AC\uAC00 \uB354 \uC815\uD655\uD574 \uBCF4\uC778\uB2E4."
+          "\uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uC5D0\uB294 \uBA3C\uC9C0\uAC00 \uC549\uC9C0 \uC54A\uC558\uB2E4."
         ]
       });
     }
@@ -10058,9 +10198,9 @@
       onEnter: lanternOn ? "hintWall" : void 0,
       lines: () => {
         if (!lanternOn) {
-          return ["\uBCBD\uBA74\uC774 \uC5B4\uB461\uB2E4. \uB79C\uD134 \uBD88\uBE5B\uC744 \uBE44\uCD94\uBA74 \uBB34\uC5B8\uAC00 \uB5A0\uC624\uB97C \uAC83 \uAC19\uB2E4."];
+          return ["\uBCBD\uBA74\uC774 \uC5B4\uB461\uB2E4. \uB79C\uD134 \uBD88\uBE5B\uC744 \uBE44\uCD94\uBA74 \uC790\uAD6D\uC774 \uB5A0\uC624\uB97C \uAC83 \uAC19\uB2E4."];
         }
-        return ["\uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uBCF4\uC778\uB2E4. \uB0AE\uAC8C, \uB192\uAC8C, \uB0AE\uAC8C."];
+        return ["\uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uBCF4\uC778\uB2E4. \uB0AE\uC740 \uACF3, \uB192\uC740 \uACF3, \uB2E4\uC2DC \uB0AE\uC740 \uACF3."];
       }
     });
   }
@@ -10082,7 +10222,7 @@
       id: "chaseWarning",
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
-      lines: ["\uBCF5\uB3C4 \uB05D\uC5D0\uC11C \uBB34\uAC70\uC6B4 \uBC1C\uAC78\uC74C\uC774 \uBA48\uCDC4\uB2E4.", "[E] \uCE90\uBE44\uB2DB\uC774\uB098 [F] \uC154\uD130\uB85C \uC228\uC5B4\uB77C."]
+      lines: ["\uBCF5\uB3C4 \uB05D\uC5D0\uC11C \uBB34\uAC70\uC6B4 \uBC1C\uAC78\uC74C\uC774 \uBA48\uCDC4\uB2E4."]
     });
   }
   function buildMartaWaitTree() {
@@ -10137,7 +10277,7 @@
       id: "crushedHelmet",
       letter: "4",
       title: "\uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C",
-      summary: "\uC548\uCABD\uC5D0\uC11C \uBC00\uB824 \uB098\uC628 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4."
+      summary: "\uC548\uC5D0\uC11C \uBC00\uC5B4\uB0B8 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4."
     }
   ];
   var CH2_NOTEBOOK_CLUES = [
@@ -10145,19 +10285,19 @@
       id: "clueD",
       letter: "D",
       title: "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C",
-      summary: "\uC885\uC774 \uC6B8\uB9B4 \uB54C\uC758 \uC2DC\uC57C \uACF5\uBC31\uACFC \uD68C\uB791 \uC21C\uC11C\uB97C \uC801\uC740 \uD45C\uB2E4."
+      summary: "1\uD0C0 \uAD6C\uC5ED \uAC1C\uBC29. 2\uD0C0 \uD68C\uC218\uBC18 \uC774\uB3D9. 3\uD0C0 \uC794\uB958 \uAC1C\uCCB4 \uC18C\uAC70."
     },
     {
       id: "clueE",
       letter: "E",
       title: "\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0",
-      summary: "\uC885\uC9C0\uAE30\uAC00 \uB0A8\uAE34 \uB9C8\uC9C0\uB9C9 \uAE30\uB85D. \uB4B7\uC7A5\uC740 \uCC22\uACA8 \uC788\uB2E4."
+      summary: "\uB450 \uBC88 \uC6B8\uB9AC\uBA74 \uC548\uCABD \uAE01\uB294 \uC18C\uB9AC\uAC00 \uBA48\uCD98\uB2E4. \uB300\uC2E0 \uBB38\uACE0\uB9AC\uAC00 \uCC28\uAC11\uAC8C \uC2DD\uB294\uB2E4."
     },
     {
       id: "clueF",
       letter: "F",
       title: "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D",
-      summary: "\uC0C1\uB2E8 \uBD09\uC778\uC744 \uC5EC\uB294 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uC5D0 \uBD99\uC740 \uAE30\uB85D\uC774\uB2E4."
+      summary: "\uC81C1\uC7A5 \uCD08\uC18C \uC5F4\uC1E0\uC640 \uAC19\uC740 \uAC01\uC778. \uBC1C\uAE09 \uBC88\uD638\uB9CC \uC9C0\uC6CC\uC838 \uC788\uB2E4."
     }
   ];
   function getBellStairStartId(state) {
@@ -10249,15 +10389,14 @@
           "\uBC1C\uC790\uAD6D\uC774 \uC816\uC5C8\uB124\uC694. \uC774 \uB9C8\uC744\uC740 \uAE30\uB85D\uBCF4\uB2E4 \uC0AC\uB78C\uC774 \uBA3C\uC800 \uC904\uC5C8\uC2B5\uB2C8\uB2E4.",
           "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC744 \uB9C8\uC2DC\uBA74 \uC5F4\uC740 \uAC00\uB77C\uC549\uC8E0. \uB300\uC2E0 \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9D1\uB2C8\uB2E4.",
           "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4 \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694.",
-          "\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694.",
-          "\uC5F4\uC1E0\uB294 \uCC59\uAE30\uC168\uC73C\uB2C8 \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694. \uB2E4\uB9CC, \uBE48\uCE78\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694."
+          "\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694."
         ] : [
           "\uC544\uC9C1 \uC885\uC18C\uB9AC\uB97C \uACF1\uC539\uACE0 \uACC4\uC2DC\uAD70\uC694. \uC624\uB798 \uC11C \uC788\uC9C0\uB294 \uB9C8\uC138\uC694.",
           "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC740 \uC5F4\uC744 \uAC00\uB77C\uC549\uD788\uC9C0\uB9CC, \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9C0\uAC8C \uD569\uB2C8\uB2E4."
         ];
-        if (traceCount >= 2) out.push("\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694.");
+        if (traceCount >= 2) out.push("\uD754\uC801\uC744 \uBC8C\uC368 \uC5EC\uB7FF \uBCF4\uC168\uAD70\uC694. \uC190\uC5D0 \uC7AC\uAC00 \uBB3B\uAE30 \uC804\uC5D0 \uBA48\uCD94\uC138\uC694.");
         out.push(
-          state.keys.rustyGuardKey ? "\uBE48\uCE78\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694. \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694."
+          state.keys.rustyGuardKey ? "\uC5F4\uC1E0\uB294 \uCC59\uAE30\uC168\uC73C\uB2C8 \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694. \uB2E4\uB9CC, \uBE48\uCE78\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694. \uBE48\uCE78\uC740 \uADF8\uB300\uB85C \uB450\uC138\uC694."
         );
         return out;
       }
@@ -10265,9 +10404,9 @@
   }
   function silentNpcReply(id, alreadySeen) {
     if (id === "wellVillager") {
-      return alreadySeen ? "\uC624\uB298\uB3C4 \uBB3C\uC5D0 \uBE44\uCE5C \uC5BC\uAD74\uC744 \uBCF4\uC9C0 \uC54A\uC73C\uB824\uACE0 \uAC19\uC740 \uC790\uB9AC\uC5D0 \uC11C \uC788\uB2E4." : "\uBB3C\uC5D0 \uBE44\uCE5C \uC5BC\uAD74\uC744 \uBCF4\uC9C0 \uC54A\uC73C\uB824\uACE0 \uAC19\uC740 \uC790\uB9AC\uC5D0 \uC11C \uC788\uB2E4. \uAE30\uB85D\uC5D0\uC11C \uC774\uB984\uC774 \uC9C0\uC6CC\uC9C4 \uB4A4 \uC77C\uC0C1\uC774 \uBA48\uCD98 \uC0AC\uB78C \uAC19\uB2E4.";
+      return alreadySeen ? "\uC624\uB298\uB3C4 \uAC19\uC740 \uC790\uB9AC\uB2E4. \uACE0\uAC1C\uB294 \uB4E4\uC9C0 \uC54A\uB294\uB2E4." : "\uC6B0\uBB3C\uAC00 \uC8FC\uBBFC\uC740 \uBB3C\uC5D0 \uBE44\uCE5C \uC5BC\uAD74\uC744 \uBCF4\uC9C0 \uC54A\uC73C\uB824\uACE0 \uAC19\uC740 \uC790\uB9AC\uC5D0 \uC11C \uC788\uB2E4.";
     }
-    return alreadySeen ? "\uBE44\uAC00 \uADF8\uCCD0\uB3C4 \uC816\uC740 \uC5B4\uAE68\uB97C \uB9D0\uB9AC\uC9C0 \uC54A\uB294\uB2E4. \uC774\uB984\uC774 \uC9C0\uC6CC\uC9C4 \uB4A4 \uBA48\uCD98 \uC77C\uC0C1\uC774\uB2E4." : "\uBBF8\uB3D9\uB3C4 \uC5C6\uB2E4. \uBE44\uAC00 \uADF8\uCCD0\uB3C4 \uC816\uC740 \uC5B4\uAE68\uB97C \uB9D0\uB9AC\uC9C0 \uC54A\uB294, \uC774\uB984\uC774 \uC9C0\uC6CC\uC9C4 \uC0AC\uB78C \uAC19\uB2E4.";
+    return alreadySeen ? "\uC816\uC740 \uC5B4\uAE68\uB294 \uADF8\uB300\uB85C\uB2E4. \uBE57\uBB3C\uB9CC \uCC9C\uCC9C\uD788 \uB5A8\uC5B4\uC9C4\uB2E4." : "\uBBF8\uB3D9\uB3C4 \uC5C6\uB2E4. \uBE44\uAC00 \uADF8\uCCD0\uB3C4 \uC816\uC740 \uC5B4\uAE68\uB97C \uB9D0\uB9AC\uC9C0 \uC54A\uB294\uB2E4.";
   }
   function buildTraceTree(id, alreadySeen) {
     const defs = {
@@ -10298,7 +10437,7 @@
       crushedHelmet: {
         effect: "traceHelmet",
         lines: [
-          "\uC548\uCABD\uC5D0\uC11C \uBC00\uB824 \uB098\uC628 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C\uB2E4. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4.",
+          "\uC548\uC5D0\uC11C \uBC00\uC5B4\uB0B8 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C\uB2E4. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4.",
           "[\uD754\uC801, \uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C]"
         ],
         again: ["\uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C\uB294 \uADF8\uB300\uB85C\uB2E4. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC5EC\uC804\uD788 \uC11C\uB298\uD558\uB2E4."]
@@ -10342,7 +10481,9 @@
     "\uBE75\uC9D1\uC758 \uC7AC",
     "\uACE0\uD574\uC18C\uC758 \uC785",
     "\uC57D\uC81C\uC18C \uC9C0\uD558",
-    "\uD654\uB355\uC758 \uC131\uCC2C"
+    "\uD654\uB355\uC758 \uC131\uCC2C",
+    "\uCC55\uD130 2~8",
+    "\uB9C8\uC9C0\uB9C9 \uC7A5\uBD80"
   ];
   var SETTLEMENT_SPOILER_PATTERNS_CH2 = [
     "\uC81C7\uC7A5 \uAD34\uBB3C\uD654",
@@ -10371,7 +10512,9 @@
     "\uBE75\uC9D1\uC758 \uC7AC",
     "\uACE0\uD574\uC18C\uC758 \uC785",
     "\uC57D\uC81C\uC18C \uC9C0\uD558",
-    "\uD654\uB355\uC758 \uC131\uCC2C"
+    "\uD654\uB355\uC758 \uC131\uCC2C",
+    "\uCC55\uD130 2~8",
+    "\uB9C8\uC9C0\uB9C9 \uC7A5\uBD80"
   ];
   var SETTLEMENT_CARD_FONT = {
     title: 2.85,
@@ -11285,7 +11428,7 @@
             "\uD30C\uACAC \uAE30\uB85D\uC740 \uC544\uD649 \uC904\uC5D0\uC11C \uB04A\uACBC\uACE0, \uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.",
             "\uC8FC\uBBFC\uB4E4\uC740 \uC774\uB984\uC744 \uBB3B\uC9C0 \uB9D0\uB77C\uACE0 \uD558\uBA70, \uBCBD\uC5D0\uB294 \uBE48 \uC561\uC790\uB9CC \uB0A8\uC558\uB2E4.",
             "\uC228\uC744 \uC8FD\uC774\uACE0, \uD754\uC801\uC744 \uCC3E\uACE0, \uAE30\uB85D\uD560 \uAC83\uACFC \uBE44\uC6B8 \uAC83\uC744 \uC815\uD558\uB77C.",
-            "\uB204\uAD6C\uB3C4 \uC774\uACF3\uC744 \uC628\uC804\uD788 \uBE60\uC838\uB098\uAC00\uC9C0 \uBABB\uD588\uC74C\uC744."
+            "\uC774\uACF3\uC744 \uBE60\uC838\uB098\uAC04 \uC0AC\uB78C\uC740 \uC544\uC9C1 \uC5C6\uB2E4."
           ];
           const quoteBase = 38.1 * s;
           ctx.font = `700 ${4.6 * s}px ${SANS}`;
@@ -12009,7 +12152,9 @@
       const colGap = 8 * s;
       const colX1 = px0 + margin;
       const colX2 = colX1 + colW + colGap;
+      const reversedClues = isCh2 ? reversedCluesOf(story) : [];
       const drawRow = (colX, def, got, y2) => {
+        const reversed = got && reversedClues.includes(def.id);
         const box = 5.8 * s;
         const by = y2 + 0.2 * s;
         if (got) {
@@ -12034,8 +12179,9 @@
         ctx.fillStyle = got ? CREAM : "rgba(170,162,148,0.62)";
         ctx.fillText(got ? def.title : "\uC544\uC9C1 \uAE30\uB85D\uD558\uC9C0 \uBABB\uD588\uB2E4", tx, y2 + 3.9 * s, maxW);
         ctx.font = `400 ${2.2 * s}px ${SANS}`;
-        ctx.fillStyle = got ? "rgba(214,206,190,0.86)" : "rgba(150,142,128,0.5)";
-        ctx.fillText(got ? def.summary : "\uD604\uC7A5\uC744 \uC0B4\uD3B4 \uD655\uC778\uD558\uBA74 \uC774\uACF3\uC5D0 \uB0A8\uB294\uB2E4.", tx, y2 + 7.9 * s, maxW);
+        ctx.fillStyle = got ? reversed ? "rgba(236,160,140,0.95)" : "rgba(214,206,190,0.86)" : "rgba(150,142,128,0.5)";
+        const shownSummary = reversed ? Array.from(def.summary).reverse().join("") : def.summary;
+        ctx.fillText(got ? shownSummary : "\uD604\uC7A5\uC744 \uC0B4\uD3B4 \uD655\uC778\uD558\uBA74 \uC774\uACF3\uC5D0 \uB0A8\uB294\uB2E4.", tx, y2 + 7.9 * s, maxW);
       };
       let y = py0 + 36.5 * s;
       ctx.font = `700 ${3.6 * s}px ${SERIF}`;
@@ -12799,7 +12945,7 @@
       ctx.fillText("ORDEL, CHAPTER 1 SETTLEMENT", 13 * s, 11.2 * s);
       ctx.font = `700 ${6.2 * s}px ${SERIF}`;
       ctx.fillStyle = CREAM;
-      ctx.fillText("1\uC7A5 \uC548\uAC1C \uAD11\uC7A5, \uC815\uC0B0", 13 * s, 19.4 * s);
+      ctx.fillText("1\uC7A5 \uC548\uAC1C \uAD11\uC7A5, \uAE30\uB85D \uD655\uC815", 13 * s, 19.4 * s);
       ns(ctx);
       ctx.strokeStyle = "rgba(138,106,53,0.7)";
       ctx.lineWidth = Math.max(1, 0.3 * s);
@@ -12904,7 +13050,7 @@
         if (isCurrent) {
           ctx.fillStyle = GOLD_HI;
           ctx.font = `700 ${2.2 * s}px ${SANS}`;
-          ctx.fillText("\u25B2 \uC774\uBC88 \uC815\uC0B0", cellX + cellW / 2, cellY - 1.2 * s);
+          ctx.fillText("\u25B2 \uC774\uBC88 \uAE30\uB85D", cellX + cellW / 2, cellY - 1.2 * s);
         }
       }
       ctx.textAlign = "left";
@@ -12940,7 +13086,7 @@
       ctx.fillStyle = "rgba(200,192,176,0.72)";
       const descLines = this.wrapTextWords(
         ctx,
-        "\uC815\uC0B0\uB9C8\uB2E4 \uB204\uC801\uB418\uC5B4 \uC2A4\uD504\uB77C\uC774\uD2B8, \uCD08\uC0C1\uD654, \uBB3C\uC6C5\uB369\uC774 \uBC18\uC0AC\uC0C1\uC5D0 \uBC18\uC601\uB41C\uB2E4. cloakTear, waistGear, handShadow, reflectionWarp.",
+        "\uAE30\uB85D \uD655\uC815\uB9C8\uB2E4 \uB204\uC801\uB418\uC5B4 \uC2A4\uD504\uB77C\uC774\uD2B8, \uCD08\uC0C1\uD654, \uBB3C\uC6C5\uB369\uC774 \uBC18\uC0AC\uC0C1\uC5D0 \uBC18\uC601\uB41C\uB2E4. cloakTear, waistGear, handShadow, reflectionWarp.",
         `400 ${2.45 * s}px ${SANS}`,
         90 * s
       );
@@ -13015,16 +13161,17 @@
       ctx.moveTo(12 * s, 123 * s);
       ctx.lineTo(308 * s, 123 * s);
       ctx.stroke();
-      this.sectionTitle("\uCC55\uD130 2~7 \uD655\uC7A5 \uACE8\uACA9", 12, 127.8, s);
+      this.sectionTitle("\uCC55\uD130 2~8 \uD655\uC7A5 \uACE8\uACA9", 12, 127.8, s);
       ctx.textAlign = "right";
       ctx.font = `400 ${2.5 * s}px ${SANS}`;
       ctx.fillStyle = "rgba(200,192,176,0.62)";
       ctx.fillText("\uC81C1\uC7A5 \uD50C\uB808\uC774 \uAC00\uB2A5, \uC774\uD6C4 \uCC55\uD130\uB294 \uB370\uC774\uD130 \uACE8\uACA9", 307 * s, 127.6 * s);
       ctx.textAlign = "left";
       const F = SETTLEMENT_CARD_FONT;
-      const cardW = 47.6;
       const cardGap = 2.08;
       const cardX0 = 12;
+      const cardCountUI = Math.max(1, CHAPTER_SKELETON.length);
+      const cardW = (296 - cardGap * (cardCountUI - 1)) / cardCountUI;
       const cardY = 129.4;
       const cardH = 37;
       const cardMetrics = [];
@@ -13602,7 +13749,7 @@
       ctx.fillText("ORDEL, CHAPTER 2 SETTLEMENT", 13 * s, 11.2 * s);
       ctx.font = `700 ${6.2 * s}px ${SERIF}`;
       ctx.fillStyle = CREAM;
-      ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8, \uC815\uC0B0", 13 * s, 19.4 * s);
+      ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8, \uAE30\uB85D \uD655\uC815", 13 * s, 19.4 * s);
       ns(ctx);
       ctx.strokeStyle = "rgba(138,106,53,0.7)";
       ctx.lineWidth = Math.max(1, 0.3 * s);
@@ -13736,7 +13883,7 @@
       ctx.fillText("ORDEL, CHAPTER 2 SETTLEMENT, DEV", 13 * s, 11.2 * s);
       ctx.font = `700 ${6 * s}px ${SERIF}`;
       ctx.fillStyle = CREAM;
-      ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8 \uC815\uC0B0 (\uAC1C\uBC1C\uC790 \uBDF0)", 13 * s, 19.4 * s);
+      ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8 \uAE30\uB85D \uD655\uC815 (\uAC1C\uBC1C\uC790 \uBDF0)", 13 * s, 19.4 * s);
       ns(ctx);
       ctx.font = `500 ${3.2 * s}px ${SANS}`;
       ctx.fillStyle = GOLD_HI;
@@ -13760,15 +13907,16 @@
         "Ch.4 \uACE0\uD574\uC18C\uC758 \uC785, \uBD84\uB958\uD45C, \uACE0\uD574\uC2E4 \uCE78\uB9C9\uC774\uB85C \uC2DC\uC120\uC744 \uB04A\uB294\uB2E4, handShadow +1",
         "Ch.5 \uC57D\uC81C\uC18C \uC9C0\uD558, \uCD09\uC9C4\uC81C \uBC30\uD569\uD45C, \uCC98\uBC29 \uC870\uD569, waistGear +1",
         "Ch.6 \uD654\uB355\uC758 \uC131\uCC2C, \uB9C8\uB974\uD0C0 \uC735\uD569\uACFC \uD638\uCE6D \uBD95\uAD34, fused, cloakTear +1",
-        "Ch.7 \uC5B4\uAE0B\uB09C \uBC18\uC0AC, \uBC18\uC0AC\uC0C1 \uBC18\uC804, \uD754\uC801\uACFC \uBCF4\uD3ED \uC77C\uCE58, monsterForm, \uC9C4\uC5D4\uB529 \u300C\uAC70\uC6B8\uC758 \uC815\uC0B0\u300D"
+        "Ch.7 \uC5B4\uAE0B\uB09C \uBC18\uC0AC, \uBC18\uC0AC\uC0C1 \uBC18\uC804, \uD754\uC801\uACFC \uBCF4\uD3ED \uC77C\uCE58, monsterForm, \uC9C4\uC5D4\uB529 \u300C\uAC70\uC6B8\uC758 \uC815\uC0B0\u300D",
+        "Ch.8 \uB9C8\uC9C0\uB9C9 \uC7A5\uBD80, \uB0A8\uBB38\uACFC \uAD11\uC7A5 \uC7AC\uC0AC\uC6A9, \uD544\uD130 \uD574\uC81C \uC644\uACB0\uACFC \uCD5C\uC885 \uC11C\uBA85, \uC138 \uC5D4\uB529 \uD655\uC815"
       ];
       ctx.font = `500 ${3 * s}px ${SANS}`;
       for (let i = 0; i < lines.length; i++) {
-        ctx.fillStyle = i === 4 ? "#ffb0a0" : CREAM;
-        ctx.fillText(lines[i], 13 * s, 56.5 * s + i * 7.2 * s);
+        ctx.fillStyle = i >= 4 ? "#ffb0a0" : CREAM;
+        ctx.fillText(lines[i], 13 * s, 56.5 * s + i * 6.4 * s);
       }
       ctx.fillStyle = "rgba(200,192,176,0.75)";
-      ctx.fillText("\uCC55\uD130 2~7 \uD655\uC7A5 \uACE8\uACA9 \uCE74\uB4DC, Ch.2 \uC7A0\uAE34 \uC885\uB8E8\uB294 \uD50C\uB808\uC774 \uAC00\uB2A5", 13 * s, 100 * s);
+      ctx.fillText("\uCC55\uD130 2~8 \uD655\uC7A5 \uACE8\uACA9 \uCE74\uB4DC, Ch.2 \uC7A0\uAE34 \uC885\uB8E8\uB294 \uD50C\uB808\uC774 \uAC00\uB2A5", 13 * s, 100 * s);
       ctx.textAlign = "center";
       const btnW = 72 * s;
       const btnH = 8.2 * s;
@@ -14869,6 +15017,16 @@
     if (!isPlainObject(out.recordedClues)) out.recordedClues = { notice: false, roster: false, frame: false, wall: false };
     const ch2 = isPlainObject(out.ch2) ? out.ch2 : {};
     if (ch2.lastFilterDropSource !== null && typeof ch2.lastFilterDropSource !== "string") ch2.lastFilterDropSource = null;
+    const clueIds = ["clueD", "clueE", "clueF"];
+    const cleanClueList = (raw2) => Array.isArray(raw2) ? raw2.filter((v) => typeof v === "string" && clueIds.includes(v)) : [];
+    ch2.reversedClues = cleanClueList(ch2.reversedClues);
+    ch2.confirmedClues = cleanClueList(ch2.confirmedClues);
+    if (typeof ch2.reversedRecordCount !== "number" || !Number.isFinite(ch2.reversedRecordCount) || ch2.reversedRecordCount < 0) {
+      ch2.reversedRecordCount = 0;
+    }
+    if (typeof ch2.monsterPulls !== "number" || !Number.isFinite(ch2.monsterPulls) || ch2.monsterPulls < 0) {
+      ch2.monsterPulls = 0;
+    }
     out.ch2 = ch2;
     if (chapter === 2) {
       ch2.filterRemaining = 0;
@@ -15262,6 +15420,10 @@
       /* ── 「기록 확정」 홀드 · 반사 유예 · 전환 연출 ── */
       /** 상호작용 키를 길게 누르는 동안의 홀드 상태 (0.65초 이상이면 수첩에 확정 기록) */
       __publicField(this, "hold", null);
+      /** 봉쇄 명령서 조작 안내 토스트("길게 눌러 수첩에 확정 기록을 남긴다") 최초 1회 표시 여부 */
+      __publicField(this, "noticeRecordHintShown", false);
+      /** 제2장 「거꾸로 기록」으로 추적 개체를 당긴 마지막 결과(검증용) */
+      __publicField(this, "lastCh2Pull", null);
       /** 기록 확정 직후 무자막 연출 — 광장 램프 1회 점멸 + 성문 그림자 스침 */
       __publicField(this, "recordFx", null);
       /** 물웅덩이에 길게 눌러 기록을 시도했을 때의 고개 젓는 흔들림(무자막) */
@@ -15655,6 +15817,9 @@
           ledgerPuddleBoost: this.renderer.ledgerPuddleAmp === 1.55,
           ledgerPuddleAmp: Math.round(this.renderer.ledgerPuddleAmp * 100) / 100,
           filterDistortionBoost: Math.round(this.renderer.filterDistortionBoost * 100) / 100,
+          reversedClues: reversedCluesOf(this.story),
+          confirmedClues: confirmedCluesOf(this.story),
+          lastMonsterPull: this.lastCh2Pull ? { ...this.lastCh2Pull } : null,
           hideSpots: this.currentScene.hideSpots.map((h) => ({ id: h.id, label: h.label, x: h.interact.x, y: h.interact.y })),
           interactPoints: this.currentScene.interactPoints.map((p) => ({ id: p.id, x: p.x, y: p.y, radius: p.radius }))
         }),
@@ -16757,6 +16922,8 @@
       this.ch2LedgerEchoCount = 0;
       this.scare = { active: null, t: 0, dur: 0, silPos: null, breathPlayed: false };
       this.pendingCh2FilterMonologue = null;
+      this.noticeRecordHintShown = false;
+      this.lastCh2Pull = null;
       this.transition = null;
       this.chapterTitleCard = null;
       this.toasts = [];
@@ -17386,7 +17553,7 @@
         if (d < 100 && !this.story.wallHintRevealed) {
           this.applyEffect("hintWall");
           this.audio.play("chime");
-          this.toast("\uBCBD\uBA74\uC5D0 \uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uBCF4\uC778\uB2E4. \uB0AE\uAC8C, \uB192\uAC8C, \uB0AE\uAC8C.");
+          this.toast("\uBCBD\uBA74\uC5D0 \uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uBCF4\uC778\uB2E4. \uB0AE\uC740 \uACF3, \uB192\uC740 \uACF3, \uB2E4\uC2DC \uB0AE\uC740 \uACF3.");
         }
       }
     }
@@ -17397,7 +17564,7 @@
       if (inEntrancePuddle && !ch2.tutorialPuddleTriggered) {
         ch2.tutorialPuddleTriggered = true;
         this.triggerBell("puddle");
-        this.toast("\uBB3C\uC6C5\uB369\uC774\uB97C \uB514\uB514\uC790 \uC704\uCABD \uC885\uC774 \uC6B8\uB9B0\uB2E4. 2\uCD08\uAC04 \uC2DC\uC57C\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
+        this.toast("\uBB3C\uC6C5\uB369\uC774\uB97C \uB514\uB514\uC790 \uC704\uCABD \uC885\uC774 \uC6B8\uB9B0\uB2E4. \uC2DC\uC57C\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
       }
     }
     updateInteractTarget() {
@@ -17515,10 +17682,11 @@
       }
     }
     /* ───────────────────────────── 상호작용 ───────────────────────────── */
-    /** 기록 확정 대상인가 — 봉쇄 명령서 · 근무표 · 빈 액자 · 벽면 자국, 그리고 물웅덩이(기록 불가) */
+    /** 기록 확정 대상인가 — 봉쇄 명령서 · 근무표 · 빈 액자 · 벽면 자국, 물웅덩이(기록 불가), 제2장 단서 D/E/F */
     isRecordablePoint(id) {
       if (this.mapId === "village") return id === "notice" || id === "puddle";
       if (this.mapId === "guardhouse") return id === "roster" || id === "frame" || id === "hintWall";
+      if (this.mapId === "belltower" && this.story.chapter === 2) return Object.prototype.hasOwnProperty.call(CH2_RECORDABLE_POINTS, id);
       return false;
     }
     /** 상호작용 키 눌림 — 기록 확정 대상이면 홀드를 시작하고, 아니면 바로 상호작용한다 */
@@ -17564,6 +17732,7 @@
     }
     /** 기록 확정 완료 — 수첩에 확정하고 shadowDepth 를 1 올린다. 물웅덩이는 기록할 수 없다(무자막). */
     confirmRecord(id) {
+      if (this.story.chapter === 2) return this.confirmCh2Record(id);
       if (this.story.chapter !== 1) return false;
       if (id === "puddle") {
         this.headShake = { t: 0, dur: 0.55 };
@@ -17595,6 +17764,46 @@
         this.audio.play("chime");
       }
       return true;
+    }
+    /**
+     * 제2장 기록 확정 — 「종소리 중 거꾸로 기록」.
+     * - 종소리로 정상성 필터가 풀린 동안 기록하면 수첩 문장이 거꾸로 적힌다(독백·자막 없음).
+     *   이때는 shadowDepth 가 오르지 않고 잔류 개체를 한 구역 가깝게 당긴다.
+     * - 종소리가 멎은 뒤 다시 기록하면 정상 문장으로 바로잡히고 shadowDepth 가 1 오른다(단서당 1회).
+     */
+    confirmCh2Record(id) {
+      if (this.story.chapter !== 2) return false;
+      const def = CH2_RECORDABLE_POINTS[id];
+      if (!def) return false;
+      const st = this.story;
+      const filterOff = st.ch2.filterRemaining > 0;
+      const res = recordCh2Clue(st, def.clueId, filterOff);
+      if (res.already) {
+        this.toast("\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uD655\uC815\uD55C \uAE30\uB85D\uC774\uB2E4.");
+        this.audio.play("ui");
+        return false;
+      }
+      if (res.changed && !st.clues[def.letter]) {
+        this.applyEffect(def.effect);
+      }
+      this.toast(RECORD_CONFIRM_TOAST);
+      if (res.reversed && res.pullMonster) {
+        this.audio.play("distantStep");
+        this.approachCh2MonsterOneZone();
+      } else if (res.changed) {
+        this.audio.play("chime");
+      }
+      return res.changed;
+    }
+    /** 제2장 「거꾸로 기록」 — 잔류 개체를 순찰 경로 한 구역 플레이어 쪽으로 안전하게 당긴다(추격 전환 없음). */
+    approachCh2MonsterOneZone() {
+      if (this.story.chapter !== 2) return;
+      const res = this.monster.advanceAlongPatrolToward(this.player.x, this.player.y, 96);
+      this.lastCh2Pull = res;
+      if (res.moved) {
+        const prev = typeof this.story.ch2.monsterPulls === "number" && Number.isFinite(this.story.ch2.monsterPulls) ? this.story.ch2.monsterPulls : 0;
+        this.story.ch2.monsterPulls = prev + 1;
+      }
     }
     onInteractPressed() {
       if (this.phase !== "playing" || this.paused || this.menuScreen) return;
@@ -17639,6 +17848,10 @@
       if (this.dialogue.active) return;
       switch (id) {
         case "notice":
+          if (!this.noticeRecordHintShown && !isRecorded(this.story, "notice")) {
+            this.noticeRecordHintShown = true;
+            this.toast("\uAE38\uAC8C \uB20C\uB7EC \uC218\uCCA9\uC5D0 \uD655\uC815 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4");
+          }
           this.openDialogue(buildNoticeTree(this.story.clues.A), "notice");
           break;
         case "puddle":
@@ -17859,7 +18072,7 @@
         pending: () => {
           this.story.ch2.enterMonologueShown = true;
           this.triggerBell("tutorial");
-          this.toast("\uC885\uC774 \uC6B8\uB9B0\uB2E4. 2\uCD08\uAC04 \uC815\uC0C1\uC131 \uD544\uD130\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
+          this.toast("\uC885\uC774 \uC6B8\uB9B0\uB2E4. \uC815\uC0C1\uC131 \uD544\uD130\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
           if (ledgerChoice === "open" && !this.story.ch2.ledgerEchoPlayed) {
             this.pendingScare = { kind: "whisper", delay: 1.5, ch2Echo: true, gain: CH2_LEDGER_ECHO_GAIN };
           }
@@ -18103,6 +18316,7 @@
       };
     }
     openChaseWarning() {
+      this.toast("\uCE90\uBE44\uB2DB\uC5D0 \uC228\uAC70\uB098 \uB79C\uD134 \uC154\uD130\uB97C \uB048\uB2E4");
       this.openDialogue(buildChaseWarningTree(), "chaseWarning", { pending: () => this.spawnChase() });
     }
     spawnChase() {
@@ -18762,6 +18976,10 @@
         recordedClues: recordedCluesOf(st),
         ch1TenthLine: st.ch1TenthLine ?? null,
         guardMismatch: guardMismatchRecorded(st),
+        noticeRecordHintShown: this.noticeRecordHintShown,
+        ch2ReversedClues: st.chapter === 2 ? reversedCluesOf(st) : [],
+        ch2ConfirmedClues: st.chapter === 2 ? confirmedCluesOf(st) : [],
+        lastCh2Pull: this.lastCh2Pull ? { ...this.lastCh2Pull } : null,
         hold: this.hold ? {
           id: this.hold.id,
           code: this.hold.code,
