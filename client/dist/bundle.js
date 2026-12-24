@@ -509,7 +509,10 @@
       { id: "traceClaw", x: 270, y: 514, radius: 48 },
       { id: "traceDrag", x: 702, y: 313, radius: 46 },
       { id: "traceLog", x: 608, y: 250, radius: 50 },
-      { id: "traceHelmet", x: 196, y: 458, radius: 38 }
+      { id: "traceHelmet", x: 196, y: 458, radius: 38 },
+      // 선택 조사 오브젝트(단서 B·C) — 읽지 않아도 진행 가능, 읽으면 감찰 수첩에 기록된다
+      { id: "clueCart", x: 164, y: 422, radius: 24 },
+      { id: "cluePrescription", x: 206, y: 214, radius: 24 }
     ];
     return {
       mapId: "village",
@@ -9407,7 +9410,7 @@
         state.stage = "explore";
         break;
       case "martaFarewell":
-        if (state.clues.B && state.clues.C && !state.keys.rustyGuardKey) {
+        if (!state.keys.rustyGuardKey) {
           state.keys.rustyGuardKey = true;
           state.appearance.waistGear = Math.max(state.appearance.waistGear, 1);
         }
@@ -9476,15 +9479,6 @@
         break;
     }
   }
-  function finalizeChapter(state) {
-    state.appearance.cloakTear = Math.max(1, state.appearance.cloakTear);
-    state.appearance.handShadow = Math.max(1, state.appearance.handShadow);
-    state.appearance.reflectionWarp = Math.max(1, state.appearance.reflectionWarp);
-    state.appearance.waistGear = Math.max(state.appearance.waistGear, state.keys.rustyGuardKey || state.keys.bellBarKey ? 2 : 0);
-    state.cloakStage = 1;
-    state.mode = "settlement";
-    state.stage = "settlement";
-  }
   function getObjective(state) {
     if (state.mode === "settlement" || state.stage === "settlement") return "1\uC7A5 \uC815\uC0B0, \uC7A5\uBD80\uB97C \uB2EB\uB294\uB2E4";
     if (state.stage === "gate") return "\uB0A8\uBB38 \uC55E\uC5D0\uC11C \uC548\uAC1C \uB108\uBA38\uB97C \uD655\uC778\uD55C\uB2E4";
@@ -9503,14 +9497,10 @@
     if (state.stage === "evaded") {
       return state.checkpointRecorded ? "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00 \uC7A5\uBD80\uB97C \uC815\uB9AC\uD55C\uB2E4" : "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C 1\uC7A5 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
     }
-    if (state.martaTalkCount === 0) {
-      if (!state.clues.A) return "\uC131\uBB38 \uC606 \uAC8C\uC2DC\uD310\uC744 \uD655\uC778\uD574 \uBD09\uC1C4 \uC0AC\uC720\uB97C \uC801\uB294\uB2E4";
-      return "\uBE75\uC9D1, \uC57D\uC81C\uC18C\uC758 \uB9C8\uB974\uD0C0\uB97C \uB9CC\uB098 \uCD9C\uC785 \uAE30\uB85D\uC744 \uBB3B\uB294\uB2E4";
-    }
-    if (!(state.clues.B && state.clues.C)) {
-      return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uC218\uB808 \uC7A5\uBD80\uC640 \uCC98\uBC29\uC804 \uB0B4\uC6A9\uC744 \uBAA8\uB450 \uB4E3\uB294\uB2E4";
-    }
-    if (!state.keys.rustyGuardKey) return "\uB9C8\uB974\uD0C0\uC640 \uC778\uC0AC\uB97C \uB9C8\uCE58\uACE0 \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uB294\uB2E4";
+    if (state.martaTalkCount === 0) return "\uBE75\uC9D1, \uC57D\uC81C\uC18C\uC758 \uB9C8\uB974\uD0C0\uB97C \uB9CC\uB098 \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uB294\uB2E4";
+    if (!state.keys.rustyGuardKey) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uB294\uB2E4";
+    if (!state.npcs.thomas) return "\uD1A0\uB9C8\uC2A4\uC5D0\uAC8C \uB4E4\uB7EC \uACBD\uBE44\uC2E4 \uC0AC\uC815\uC744 \uB4E3\uB294\uB2E4";
+    if (!state.npcs.agnes) return "\uC608\uBC30\uB2F9 \uC55E \uC544\uADF8\uB124\uC2A4\uC5D0\uAC8C \uC885\uB8E8 \uC774\uC57C\uAE30\uB97C \uB4E3\uB294\uB2E4";
     if (!state.keys.bellBarKey) return "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC744 \uC5F0\uB2E4. \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0";
     if (!state.chaseEvaded) return "\uACBD\uBE44\uC2E4\uC5D0\uC11C \uCD94\uACA9\uC744 \uD53C\uD574 \uC228\uB294\uB2E4";
     if (!state.checkpointRecorded) return "\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0\uC11C 1\uC7A5 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4";
@@ -9518,39 +9508,6 @@
   }
   function cluesCollected(state) {
     return (state.clues.A ? 1 : 0) + (state.clues.B ? 1 : 0) + (state.clues.C ? 1 : 0);
-  }
-  function keysCollected(state) {
-    return (state.keys.rustyGuardKey ? 1 : 0) + (state.keys.bellBarKey ? 1 : 0);
-  }
-  function buildSettlement(state) {
-    const c = cluesCollected(state);
-    const k = keysCollected(state);
-    const totalSec = Math.max(0, Math.round(state.playMs / 1e3));
-    const mm = Math.floor(totalSec / 60);
-    const ss = totalSec % 60;
-    const elapsedText = `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-    let ledgerLine = "\uCD08\uC18C\uB85C \uAC00\uAE30 \uC804, \uAE30\uB85D\uBD80\uD130 \uB9DE\uCDB0\uC57C \uD55C\uB2E4.";
-    if (c === 3 && k === 2 && state.caughtCount === 0) {
-      ledgerLine = "\uBE48\uCE78 \uC5C6\uC774 \uC7A5\uBD80\uB97C \uB2EB\uC558\uB2E4.";
-    } else if (c === 3 && k === 2) {
-      ledgerLine = "\uAE30\uB85D\uC740 \uCC44\uC6E0\uC9C0\uB9CC, \uB9DD\uD1A0 \uB05D\uC5D0 \uC11C\uB298\uD55C \uAC83\uC774 \uB0A8\uC558\uB2E4.";
-    } else if (c >= 2 && k >= 1) {
-      ledgerLine = "\uC7A5\uBD80\uC5D0 \uC544\uC9C1 \uD655\uC778\uD558\uC9C0 \uBABB\uD55C \uC904\uC774 \uC788\uB2E4.";
-    }
-    return {
-      chapter: 1,
-      clueCount: c,
-      clueTotal: 3,
-      keyCount: k,
-      keyTotal: 2,
-      hideSuccesses: state.hideSuccesses,
-      caughtCount: state.caughtCount,
-      elapsedText,
-      martaStage: state.martaStage,
-      appearance: { ...state.appearance },
-      cloakStage: state.cloakStage,
-      ledgerLine
-    };
   }
   var CHARS_PER_SEC = 34;
   var DialogueController = class {
@@ -9677,36 +9634,16 @@
     return { [node.id]: node };
   }
   function buildOpeningTree() {
-    return {
-      start: {
-        id: "start",
-        speaker: "\uAC10\uCC30\uAD00",
-        portrait: "inspector",
-        lines: [
-          "\uBD09\uC1C4\uB41C \uC624\uB974\uB378\uC758 \uB0A8\uBB38 \uC55E\uC774\uB2E4. \uC548\uAC1C\uB294 \uC9D9\uC9C0\uB9CC \uC778\uAE30\uCC99\uC740 \uC5C6\uB2E4.",
-          "\uC131\uBB38 \uC548\uCABD\uC5D0\uC11C \uAE30\uB85D\uC744 \uB9DE\uCDB0\uC57C \uD55C\uB2E4. \uB4E4\uC5B4\uAC08\uAE4C?"
-        ],
-        options: [
-          { id: "move", label: "\uB4E4\uC5B4\uAC04\uB2E4", next: "move", effect: "openingMove" },
-          { id: "stay", label: "\uC7A0\uC2DC \uAE30\uB2E4\uB9B0\uB2E4", next: "stay", effect: "openingStill" }
-        ]
-      },
-      move: {
-        id: "move",
-        speaker: "\uAC10\uCC30\uAD00",
-        portrait: "inspector",
-        lines: ["\uC790\uAC08\uC744 \uBC1F\uACE0 \uC544\uCE58\uB97C \uC9C0\uB09C\uB2E4. \uCCAB \uBC88\uC9F8 \uD655\uC778\uC740 \uAC8C\uC2DC\uD310\uC774\uB2E4."]
-      },
-      stay: {
-        id: "stay",
-        speaker: "\uAC10\uCC30\uAD00",
-        portrait: "inspector",
-        lines: [
-          "\uC228\uC744 \uACE0\uB978\uB2E4. \uC548\uAC1C \uC18D\uC5D0\uC11C \uC816\uC740 \uC228\uC774 \uD55C \uBC88 \uC2A4\uCE5C \uAC83 \uAC19\uC9C0\uB9CC \uC544\uBB34\uAC83\uB3C4 \uBCF4\uC774\uC9C0 \uC54A\uB294\uB2E4.",
-          "\uB354 \uC9C0\uCCB4\uD560 \uC774\uC720\uB294 \uC5C6\uB2E4. \uC548\uC73C\uB85C \uB4E0\uB2E4."
-        ]
-      }
-    };
+    return simpleTree2({
+      id: "start",
+      speaker: "\uAC10\uCC30\uAD00",
+      portrait: "inspector",
+      onEnter: "openingMove",
+      lines: [
+        "\uBD09\uC1C4\uB41C \uC624\uB974\uB378\uC758 \uB0A8\uBB38 \uC55E\uC774\uB2E4. \uC548\uAC1C\uB294 \uC9D9\uC9C0\uB9CC \uC778\uAE30\uCC99\uC740 \uC5C6\uB2E4.",
+        "\uC790\uAC08\uC744 \uBC1F\uACE0 \uC544\uCE58\uB97C \uC9C0\uB09C\uB2E4. \uC131\uBB38 \uC548\uCABD\uC5D0\uC11C \uAE30\uB85D\uC744 \uB9DE\uCDB0\uC57C \uD55C\uB2E4."
+      ]
+    });
   }
   function buildNoticeTree(alreadySeen) {
     return simpleTree2({
@@ -9721,14 +9658,7 @@
       ]
     });
   }
-  function buildMartaFirstTree(state) {
-    const buildHubOptions = () => {
-      const opts = [];
-      if (!state.clues.B) opts.push({ id: "askB", label: "\uC218\uB808 \uC7A5\uBD80\uB97C \uBB3B\uB294\uB2E4", next: "clueB" });
-      if (!state.clues.C) opts.push({ id: "askC", label: "\uCC98\uBC29\uC804\uC744 \uBB3B\uB294\uB2E4", next: "clueC" });
-      opts.push({ id: "farewell", label: "\uC791\uBCC4\uD55C\uB2E4", next: "farewell" });
-      return opts;
-    };
+  function buildMartaFirstTree(_state) {
     return {
       start: {
         id: "start",
@@ -9740,62 +9670,60 @@
           "\uC624\uC168\uAD70\uC694, \uAC10\uCC30\uAD00\uB2D8. \uBB38\uC774 \uC7A0\uAE34 \uB4A4\uB85C\uB294 \uBC14\uB78C\uB9CC \uB4DC\uB098\uB4ED\uB2C8\uB2E4.",
           "\uBE75\uB3C4 \uC57D\uB3C4 \uB2E4 \uC2DD\uC5C8\uC73C\uB2C8, \uBCFC\uC77C\uB9CC \uC9E7\uAC8C \uBCF4\uC2DC\uC8E0."
         ],
-        next: "hub"
+        next: "key"
       },
-      hub: {
-        id: "hub",
-        speaker: "\uB9C8\uB974\uD0C0",
-        portrait: "marta",
-        martaStage: "initial",
-        lines: () => state.clues.B && state.clues.C ? ["\uB458 \uB2E4 \uB4E4\uC5C8\uAD70\uC694. \uC774\uC81C \uB0B4\uAC00 \uB4DC\uB9B4 \uC218 \uC788\uB294 \uAC74 \uD558\uB098\uBFD0\uC774\uC5D0\uC694."] : ["\uBB50\uAC00 \uAD81\uAE08\uD574\uC694? \uB0A8\uC740 \uC598\uAE30\uAC00 \uC5BC\uB9C8 \uC5C6\uB294\uB370, \uB2F9\uC2E0 \uBAAB\uAE4C\uC9C0 \uC138\uACE0 \uB098\uBA74 \uB354 \uC904\uC5B4\uB4E4\uACA0\uC8E0."],
-        options: buildHubOptions
-      },
-      clueB: {
-        id: "clueB",
-        speaker: "\uB9C8\uB974\uD0C0",
-        portrait: "marta",
-        martaStage: "initial",
-        onEnter: "clueB",
-        next: "hub",
-        lines: [
-          "\uC11C\uCABD \uACE8\uBAA9 \uC218\uB808 \uC7A5\uBD80\uC5D4 \uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uB9CC \uB0A8\uC558\uC5B4\uC694. \uB098\uAC08 \uB54C\uBCF4\uB2E4 \uB4E4\uC5B4\uC62C \uB54C\uAC00 \uB298 \uBB34\uAC70\uC6E0\uC8E0.",
-          "\uB9C8\uC9C0\uB9C9 \uC904\uC5D4 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uB294 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uC5B4\uC694.",
-          "[\uB2E8\uC11C B, \uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80]"
-        ]
-      },
-      clueC: {
-        id: "clueC",
-        speaker: "\uB9C8\uB974\uD0C0",
-        portrait: "marta",
-        martaStage: "initial",
-        onEnter: "clueC",
-        next: "hub",
-        lines: [
-          "\uCC98\uBC29\uC804\uC5D4 \uB298 \uAC19\uC740 \uC904\uC774 \uBD99\uC5B4\uC694. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0.",
-          "\uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D\uC774 \uC544\uB2C8\uB77C, \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uBB36\uC5B4 \uB450\uB294 \uBC30\uD569\uC774\uC5C8\uC5B4\uC694.",
-          "[\uB2E8\uC11C C, \uC57D\uC81C\uC18C \uCC98\uBC29\uC804]"
-        ]
-      },
-      farewell: {
-        id: "farewell",
+      key: {
+        id: "key",
         speaker: "\uB9C8\uB974\uD0C0",
         portrait: "marta",
         martaStage: "initial",
         onEnter: "martaFarewell",
-        lines: () => {
-          if (state.keys.rustyGuardKey && state.clues.B && state.clues.C) {
-            return [
-              "\uB450 \uAE30\uB85D\uC744 \uB2E4 \uBCF4\uC168\uAD70\uC694. \uCD08\uC18C \uC5F4\uC1E0\uB294 \uC5EC\uAE30 \uC788\uC2B5\uB2C8\uB2E4.",
-              "\uC548\uCABD\uC5D0\uC120 \uBD88\uBE5B\uC744 \uC544\uB07C\uC138\uC694.",
-              "[\uC5F4\uC1E0 1, \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0]"
-            ];
-          }
-          return ["\uC218\uB808 \uC7A5\uBD80\uC640 \uCC98\uBC29\uC804, \uB458 \uB2E4 \uD655\uC778\uD55C \uB4A4\uC5D0 \uB118\uACA8\uB4DC\uB9B4 \uC218 \uC788\uC5B4\uC694."];
-        }
+        next: "guide",
+        lines: [
+          "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uC81C\uAC00 \uC7A0\uAC00 \uB450\uC5C8\uC5B4\uC694. \uC774 \uC5F4\uC1E0\uB97C \uCC59\uAE30\uC138\uC694.",
+          "[\uC5F4\uC1E0 1, \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0]"
+        ]
+      },
+      guide: {
+        id: "guide",
+        speaker: "\uB9C8\uB974\uD0C0",
+        portrait: "marta",
+        martaStage: "initial",
+        lines: [
+          "\uB3D9\uCABD \uACBD\uBE44\uC2E4\uB85C \uAC00\uAE30 \uC804\uC5D0, \uD1A0\uB9C8\uC2A4\uD55C\uD14C \uB4E4\uB7EC \uBD10. \uADF8\uCABD \uC0AC\uC815\uC744 \uC880 \uC54C\uC544\uC694.",
+          "\uC608\uBC30\uB2F9 \uC55E \uC544\uADF8\uB124\uC2A4 \uB178\uC778\uD55C\uD14C \uAC00\uBA74 \uC885\uB8E8 \uCABD \uC774\uC57C\uAE30\uB3C4 \uB4E4\uC744 \uC218 \uC788\uC744 \uAC70\uC608\uC694."
+        ]
       }
     };
   }
+  function buildCartLedgerTree(alreadySeen) {
+    return simpleTree2({
+      id: "cartLedger",
+      speaker: "\uAC10\uCC30\uAD00",
+      portrait: "inspector",
+      onEnter: "clueB",
+      lines: alreadySeen ? ["\uC774\uBBF8 \uC7A5\uBD80\uC5D0 \uC62E\uACA8 \uC801\uC740 \uC218\uB808 \uC7A5\uBD80\uB2E4."] : [
+        "\uC218\uB808 \uC606\uC5D0 \uB193\uC778 \uC7A5\uBD80\uB2E4. \uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uB9CC \uB0A8\uC544 \uC788\uB2E4.",
+        "\uB9C8\uC9C0\uB9C9 \uC904\uC5D4 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uB294 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4.",
+        "[\uB2E8\uC11C B, \uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80]"
+      ]
+    });
+  }
+  function buildPrescriptionTree(alreadySeen) {
+    return simpleTree2({
+      id: "prescription",
+      speaker: "\uAC10\uCC30\uAD00",
+      portrait: "inspector",
+      onEnter: "clueC",
+      lines: alreadySeen ? ["\uC774\uBBF8 \uC7A5\uBD80\uC5D0 \uC62E\uACA8 \uC801\uC740 \uCC98\uBC29\uC804\uC774\uB2E4."] : [
+        "\uC57D\uC81C\uC18C \uCC3D\uD131\uC5D0 \uCC98\uBC29\uC804\uC774 \uBD99\uC5B4 \uC788\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0.",
+        "\uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D\uC774 \uC544\uB2C8\uB77C, \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uBB36\uC5B4 \uB450\uB294 \uBC30\uD569\uC774\uB2E4.",
+        "[\uB2E8\uC11C C, \uC57D\uC81C\uC18C \uCC98\uBC29\uC804]"
+      ]
+    });
+  }
   function buildMartaRevisitTree(state) {
+    const allRead = cluesCollected(state) === 3;
     return {
       start: {
         id: "start",
@@ -9818,7 +9746,8 @@
         portrait: "marta",
         martaStage: "cracked",
         onEnter: "armEnding",
-        lines: ["\uADF8\uB7FC \uC5EC\uAE30\uC11C \uB05D\uC785\uB2C8\uB2E4. \uC131\uBB38 \uCABD\uC740 \uBCF4\uC9C0 \uB9D0\uACE0 \uAC00\uC138\uC694."]
+        lines: ["\uADF8\uB7FC \uC5EC\uAE30\uC11C \uB05D\uC785\uB2C8\uB2E4. \uC131\uBB38 \uCABD\uC740 \uBCF4\uC9C0 \uB9D0\uACE0 \uAC00\uC138\uC694."],
+        next: () => allRead ? "sealed" : void 0
       },
       endOpen: {
         id: "endOpen",
@@ -9826,7 +9755,15 @@
         portrait: "marta",
         martaStage: "cracked",
         onEnter: "armEnding",
-        lines: ["\uAD73\uC774 \uD3BC\uCE58\uC2DC\uACA0\uB2E4\uBA74 \uB9D0\uB9AC\uC9C0 \uC54A\uC544\uC694. \uB2E4\uB9CC, \uB124 \uC774\uB984\uBD80\uD130 \uCC3E\uC9C0\uB294 \uB9C8\uC138\uC694."]
+        lines: ["\uAD73\uC774 \uD3BC\uCE58\uC2DC\uACA0\uB2E4\uBA74 \uB9D0\uB9AC\uC9C0 \uC54A\uC544\uC694. \uB2E4\uB9CC, \uB124 \uC774\uB984\uBD80\uD130 \uCC3E\uC9C0\uB294 \uB9C8\uC138\uC694."],
+        next: () => allRead ? "sealed" : void 0
+      },
+      // 단서를 모두 읽은 사람에게 남기는 작은 여운(정산 카드 대신 마지막 대사 한 줄)
+      sealed: {
+        id: "sealed",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uBE48\uCE78 \uC5C6\uC774 \uC7A5\uBD80\uB97C \uB2EB\uC558\uB2E4."]
       }
     };
   }
@@ -9909,6 +9846,72 @@
       lines: ["\uC544\uC9C1 \uC885\uB8E8 \uACC4\uB2E8 \uAE30\uB85D\uC774 \uB0A8\uC558\uC5B4\uC694. \uB2E4\uB140\uC628 \uB4A4\uC5D0 \uB2E4\uC2DC \uC624\uC138\uC694."]
     });
   }
+  var CH1_NOTEBOOK_CLUES = [
+    {
+      id: "clueA",
+      letter: "A",
+      title: "\uBD09\uC1C4 \uBA85\uB839\uC11C",
+      summary: "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C. \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0\uC5D0 \uBD89\uC740 \uC904\uC774 \uADF8\uC5B4\uC838 \uC788\uB2E4."
+    },
+    {
+      id: "clueB",
+      letter: "B",
+      title: "\uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80",
+      summary: "\uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uB9CC \uB0A8\uC740 \uC218\uB808 \uC7A5\uBD80. \uB098\uAC04 \uC790\uB294 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4."
+    },
+    {
+      id: "clueC",
+      letter: "C",
+      title: "\uC57D\uC81C\uC18C \uCC98\uBC29\uC804",
+      summary: "\uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0. \uBB36\uC5B4 \uB450\uB294 \uBC30\uD569\uC774\uB2E4."
+    }
+  ];
+  var CH1_NOTEBOOK_TRACES = [
+    {
+      id: "clawMarks",
+      letter: "1",
+      title: "\uCC22\uC5B4\uC9C4 \uACBD\uACE0\uC7A5",
+      summary: "\uC57C\uAC04 \uC131\uBCBD \uC811\uADFC \uAE08\uC9C0. \uCC22\uAE34 \uC790\uB9AC\uC5D0 \uB9C8\uB978 \uD54F\uC790\uAD6D\uC774 \uB0A8\uC558\uB2E4."
+    },
+    {
+      id: "dragTrail",
+      letter: "2",
+      title: "\uACBD\uBE44\uC2E4 \uBB38 \uC55E\uC758 \uD53C \uC6C5\uB369\uC774",
+      summary: "\uB3CC\uBC14\uB2E5\uC5D0 \uC9D9\uC740 \uD53C\uAC00 \uACE0\uC600\uB2E4. \uD55C \uC0AC\uB78C \uBAAB\uC778\uB370 \uBC1C\uC790\uAD6D\uC774 \uACB9\uCCD0 \uC788\uB2E4."
+    },
+    {
+      id: "tornLog",
+      letter: "3",
+      title: "\uCC22\uC5B4\uC9C4 \uC21C\uCC30 \uC77C\uC9C0",
+      summary: "\uAD50\uB300 \uC778\uC6D0 \uBD88\uC77C\uCE58. \uB300\uB2F5\uD558\uC9C0 \uB9D0 \uAC83. \uB4B7\uC7A5\uC740 \uC816\uC5B4 \uC9C0\uC6CC\uC84C\uB2E4."
+    },
+    {
+      id: "crushedHelmet",
+      letter: "4",
+      title: "\uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C",
+      summary: "\uC548\uCABD\uC5D0\uC11C \uBC00\uB824 \uB098\uC628 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4."
+    }
+  ];
+  var CH2_NOTEBOOK_CLUES = [
+    {
+      id: "clueD",
+      letter: "D",
+      title: "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C",
+      summary: "\uC885\uC774 \uC6B8\uB9B4 \uB54C\uC758 \uC2DC\uC57C \uACF5\uBC31\uACFC \uD68C\uB791 \uC21C\uC11C\uB97C \uC801\uC740 \uD45C\uB2E4."
+    },
+    {
+      id: "clueE",
+      letter: "E",
+      title: "\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0",
+      summary: "\uC885\uC9C0\uAE30\uAC00 \uB0A8\uAE34 \uB9C8\uC9C0\uB9C9 \uAE30\uB85D. \uB4B7\uC7A5\uC740 \uCC22\uACA8 \uC788\uB2E4."
+    },
+    {
+      id: "clueF",
+      letter: "F",
+      title: "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D",
+      summary: "\uC0C1\uB2E8 \uBD09\uC778\uC744 \uC5EC\uB294 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uC5D0 \uBD99\uC740 \uAE30\uB85D\uC774\uB2E4."
+    }
+  ];
   function getBellStairStartId(state) {
     if (!state.keys.bellBarKey) return "bellLocked";
     if (!state.chaseEvaded) return "bellWait";
@@ -9969,89 +9972,44 @@
         speaker: "\uD1A0\uB9C8\uC2A4",
         portrait: "thomas",
         onEnter: "npcThomas",
-        lines: () => firstTime ? ["\uC0B4\uC544 \uC788\uB294 \uC0AC\uB78C\uC774 \uC544\uC9C1 \uC788\uAD70. \uB09C \uD1A0\uB9C8\uC2A4\uB2E4. \uC870\uC6A9\uD788 \uB9D0\uD574, \uBC14\uAE65 \uC18C\uB9AC\uAC00 \uB108\uBB34 \uC798 \uB4E4\uB824."] : ["\uB610 \uC654\uAD70. \uBB38 \uCABD\uC5D0\uC11C \uAE30\uCC99\uC774 \uB4E4\uB824\uB3C4 \uD06C\uAC8C \uB300\uB2F5\uD558\uC9C0 \uB9C8."],
-        next: "hub"
+        lines: () => firstTime ? [
+          "\uC0B4\uC544 \uC788\uB294 \uC0AC\uB78C\uC774 \uC544\uC9C1 \uC788\uAD70. \uB09C \uD1A0\uB9C8\uC2A4\uB2E4. \uC870\uC6A9\uD788 \uB9D0\uD574, \uBC14\uAE65 \uC18C\uB9AC\uAC00 \uB108\uBB34 \uC798 \uB4E4\uB824.",
+          "\uC5F4\uC1E0\uAC00 \uC788\uC73C\uBA74 \uB3D9\uCABD \uACBD\uBE44\uC2E4\uB85C \uAC00 \uBD10. \uBD81\uBCBD \uB808\uBC84\uB294 \uADFC\uBB34\uD45C \uAD50\uB300\uB791 \uC561\uC790 \uBABB \uC790\uAD6D\uC5D0 \uB9DE\uCDB0\uC57C \uBB38\uC774 \uC5F4\uB9B0\uB2E4."
+        ] : ["\uB610 \uC654\uAD70. \uBB38 \uCABD\uC5D0\uC11C \uAE30\uCC99\uC774 \uB4E4\uB824\uB3C4 \uD06C\uAC8C \uB300\uB2F5\uD558\uC9C0 \uB9C8.", "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uB85C \uC5F4\uBA74 \uB41C\uB2E4."],
+        next: "guide"
       },
-      hub: {
-        id: "hub",
+      guide: {
+        id: "guide",
         speaker: "\uD1A0\uB9C8\uC2A4",
         portrait: "thomas",
-        lines: ["\uBB34\uC5C7\uC774 \uAD81\uAE08\uD55C\uAC00. \uC9E7\uAC8C \uB9D0\uD574."],
-        options: () => [
-          { id: "guard", label: "\uACBD\uBE44\uC2E4 \uC774\uC57C\uAE30", next: "guard" },
-          { id: "chapel", label: "\uC608\uBC30\uB2F9 \uCABD \uC774\uC57C\uAE30", next: "chapel" },
-          { id: "bye", label: "\uC774\uB9CC \uAC04\uB2E4", next: "bye" }
-        ]
-      },
-      guard: {
-        id: "guard",
-        speaker: "\uD1A0\uB9C8\uC2A4",
-        portrait: "thomas",
-        next: "hub",
-        lines: ["\uC5F4\uC1E0\uAC00 \uC788\uC73C\uBA74 \uBD81\uBCBD \uB808\uBC84\uB97C \uBD10. \uADFC\uBB34\uD45C \uAD50\uB300\uB791 \uC561\uC790 \uBABB \uC790\uAD6D\uC744 \uB9DE\uCDB0\uC57C \uBB38\uC774 \uC5F4\uB9B0\uB2E4."]
-      },
-      chapel: {
-        id: "chapel",
-        speaker: "\uD1A0\uB9C8\uC2A4",
-        portrait: "thomas",
-        next: "hub",
-        lines: ["\uC544\uADF8\uB124\uC2A4 \uB178\uC778\uC740 \uC544\uC9C1 \uAC70\uAE30 \uC788\uC5B4. \uB2E4\uB9CC \uADF8\uCABD \uC598\uAE30\uB294 \uC808\uBC18\uB9CC \uAC78\uB7EC \uB4E4\uC5B4."]
-      },
-      bye: {
-        id: "bye",
-        speaker: "\uD1A0\uB9C8\uC2A4",
-        portrait: "thomas",
-        lines: ["\uB4A4\uB3CC\uC544\uBCF4\uC9C0 \uB9D0\uACE0 \uC6C0\uC9C1\uC5EC."]
+        lines: () => state.npcs.agnes ? ["\uB4A4\uB3CC\uC544\uBCF4\uC9C0 \uB9D0\uACE0 \uC6C0\uC9C1\uC5EC."] : ["\uC608\uBC30\uB2F9 \uC55E \uC544\uADF8\uB124\uC2A4 \uB178\uC778\uD55C\uD14C\uB3C4 \uAC00 \uBD10. \uC885\uB8E8 \uCABD \uC598\uAE38 \uB4E4\uC744 \uC218 \uC788\uC744 \uAC70\uC57C."]
       }
     };
   }
   function buildAgnesTree(state) {
     const firstTime = !state.npcs.agnes;
     const traceCount = ["clawMarks", "dragTrail", "tornLog", "crushedHelmet"].filter((id) => state.traces[id]).length;
-    return {
-      start: {
-        id: "start",
-        speaker: "\uC544\uADF8\uB124\uC2A4",
-        portrait: "agnes",
-        onEnter: "npcAgnes",
-        lines: () => firstTime ? ["\uBC1C\uC790\uAD6D\uC774 \uC816\uC5C8\uB124\uC694. \uC774 \uB9C8\uC744\uC740 \uAE30\uB85D\uBCF4\uB2E4 \uC0AC\uB78C\uC774 \uBA3C\uC800 \uC904\uC5C8\uC2B5\uB2C8\uB2E4."] : ["\uC544\uC9C1 \uC885\uC18C\uB9AC\uB97C \uACF1\uC539\uACE0 \uACC4\uC2DC\uAD70\uC694. \uC624\uB798 \uC11C \uC788\uC9C0\uB294 \uB9C8\uC138\uC694."],
-        next: "hub"
-      },
-      hub: {
-        id: "hub",
-        speaker: "\uC544\uADF8\uB124\uC2A4",
-        portrait: "agnes",
-        lines: () => traceCount >= 2 ? [
-          "\uBB34\uC5C7\uC744 \uC54C\uACE0 \uC2F6\uC73C\uC2E0\uAC00\uC694. \uC774 \uB9C8\uC744\uC5D0 \uB0A8\uC740 \uC774\uC57C\uAE30\uB294 \uC5BC\uB9C8 \uC5C6\uC2B5\uB2C8\uB2E4.",
-          "\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694."
-        ] : ["\uBB34\uC5C7\uC744 \uC54C\uACE0 \uC2F6\uC73C\uC2E0\uAC00\uC694. \uC774 \uB9C8\uC744\uC5D0 \uB0A8\uC740 \uC774\uC57C\uAE30\uB294 \uC5BC\uB9C8 \uC5C6\uC2B5\uB2C8\uB2E4."],
-        options: () => [
-          { id: "fever", label: "\uC5ED\uBCD1\uC5D0 \uB300\uD574 \uBB3B\uB294\uB2E4", next: "fever" },
-          { id: "bell", label: "\uC885\uC18C\uB9AC\uC5D0 \uB300\uD574 \uBB3B\uB294\uB2E4", next: "bell" },
-          { id: "bye", label: "\uBB3C\uB7EC\uB09C\uB2E4", next: "bye" }
-        ]
-      },
-      fever: {
-        id: "fever",
-        speaker: "\uC544\uADF8\uB124\uC2A4",
-        portrait: "agnes",
-        next: "hub",
-        lines: ["\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC744 \uB9C8\uC2DC\uBA74 \uC5F4\uC740 \uAC00\uB77C\uC549\uC8E0. \uB300\uC2E0 \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9D1\uB2C8\uB2E4."]
-      },
-      bell: {
-        id: "bell",
-        speaker: "\uC544\uADF8\uB124\uC2A4",
-        portrait: "agnes",
-        next: "hub",
-        lines: ["\uC608\uC804\uC5D4 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4 \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694."]
-      },
-      bye: {
-        id: "bye",
-        speaker: "\uC544\uADF8\uB124\uC2A4",
-        portrait: "agnes",
-        lines: ["\uC870\uC2EC\uD788 \uAC00\uC138\uC694."]
+    return simpleTree2({
+      id: "start",
+      speaker: "\uC544\uADF8\uB124\uC2A4",
+      portrait: "agnes",
+      onEnter: "npcAgnes",
+      lines: () => {
+        const out = firstTime ? [
+          "\uBC1C\uC790\uAD6D\uC774 \uC816\uC5C8\uB124\uC694. \uC774 \uB9C8\uC744\uC740 \uAE30\uB85D\uBCF4\uB2E4 \uC0AC\uB78C\uC774 \uBA3C\uC800 \uC904\uC5C8\uC2B5\uB2C8\uB2E4.",
+          "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC744 \uB9C8\uC2DC\uBA74 \uC5F4\uC740 \uAC00\uB77C\uC549\uC8E0. \uB300\uC2E0 \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9D1\uB2C8\uB2E4.",
+          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4 \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694."
+        ] : [
+          "\uC544\uC9C1 \uC885\uC18C\uB9AC\uB97C \uACF1\uC539\uACE0 \uACC4\uC2DC\uAD70\uC694. \uC624\uB798 \uC11C \uC788\uC9C0\uB294 \uB9C8\uC138\uC694.",
+          "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC740 \uC5F4\uC744 \uAC00\uB77C\uC549\uD788\uC9C0\uB9CC, \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9C0\uAC8C \uD569\uB2C8\uB2E4."
+        ];
+        if (traceCount >= 2) out.push("\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694.");
+        out.push(
+          state.keys.rustyGuardKey ? "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uCC59\uAE30\uC168\uC73C\uB2C8, \uC774\uC81C \uC548\uC73C\uB85C \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694."
+        );
+        return out;
       }
-    };
+    });
   }
   function silentNpcReply(id, alreadySeen) {
     if (id === "wellVillager") return "\uBB3C\uB9CC \uB0B4\uB824\uB2E4\uBCF8\uB2E4. \uB300\uB2F5\uC774 \uC5C6\uB2E4.";
@@ -10410,43 +10368,29 @@
       xr = this.drawHudItem(ctx, lanternTxt, xr, baseY, fs, !lanternAvail ? DIM : off ? DIM : GOLD_HI, 4.4 * s);
       const keyCount = chapter === 2 ? story.keys.bellKeyBundle ? 1 : 0 : (story.keys.rustyGuardKey ? 1 : 0) + (story.keys.bellBarKey ? 1 : 0);
       xr = this.drawHudItem(ctx, `\uC5F4\uC1E0 ${keyCount}/${chapter === 2 ? 1 : 2}`, xr, baseY, fs, CREAM, 4.8 * s);
-      const boxSize = 5.4 * s;
-      const boxGap = 0.9 * s;
-      const boxesX = xr - (3 * boxSize + 2 * boxGap);
-      const letterState = chapter === 2 ? [
-        ["D", story.clues.D],
-        ["E", story.clues.E],
-        ["F", story.clues.F]
-      ] : [
-        ["A", story.clues.A],
-        ["B", story.clues.B],
-        ["C", story.clues.C]
-      ];
-      letterState.forEach(([ch, got], i) => {
-        const bx = boxesX + i * (boxSize + boxGap);
-        const by = baseY - boxSize + 0.2 * s;
-        if (got) {
-          ctx.fillStyle = GOLD;
-          ctx.fillRect(bx, by, boxSize, boxSize);
-          ctx.strokeStyle = GOLD_HI;
-        } else {
-          ctx.fillStyle = "rgba(12,10,13,0.66)";
-          ctx.fillRect(bx, by, boxSize, boxSize);
-          ctx.strokeStyle = "rgba(138,106,53,0.72)";
-        }
-        ctx.lineWidth = Math.max(1, 0.26 * s);
-        ctx.strokeRect(bx + 0.2 * s, by + 0.2 * s, boxSize - 0.4 * s, boxSize - 0.4 * s);
-        ctx.font = `700 ${3.4 * s}px ${SANS}`;
-        ctx.fillStyle = got ? "#1a130c" : "rgba(214,204,184,0.68)";
-        ctx.textAlign = "center";
-        ctx.fillText(ch, bx + boxSize / 2, by + boxSize - 1.2 * s);
+      const iconSize = 6.2 * s;
+      const iconX = xr - iconSize - 0.6 * s;
+      const iconY = baseY - iconSize + 0.1 * s;
+      ctx.fillStyle = "rgba(12,10,13,0.72)";
+      ctx.fillRect(iconX, iconY, iconSize, iconSize);
+      ctx.strokeStyle = "rgba(214,165,87,0.72)";
+      ctx.lineWidth = Math.max(1, 0.26 * s);
+      ctx.strokeRect(iconX + 0.13 * s, iconY + 0.13 * s, iconSize - 0.26 * s, iconSize - 0.26 * s);
+      ctx.fillStyle = "rgba(214,165,87,0.78)";
+      ctx.fillRect(iconX + 1.1 * s, iconY + 0.13 * s, 0.5 * s, iconSize - 0.26 * s);
+      ctx.fillStyle = "rgba(243,239,228,0.72)";
+      ctx.fillRect(iconX + 2.2 * s, iconY + 1.6 * s, 2.8 * s, 0.42 * s);
+      ctx.fillRect(iconX + 2.2 * s, iconY + 2.75 * s, 2.8 * s, 0.42 * s);
+      ctx.fillRect(iconX + 2.2 * s, iconY + 3.9 * s, 1.9 * s, 0.42 * s);
+      ctx.fillStyle = "rgba(214,165,87,0.9)";
+      ctx.fillRect(iconX + 4.5 * s, iconY - 0.2 * s, 0.9 * s, 1.9 * s);
+      this.hitboxes.push({
+        id: "openNotebook",
+        x: iconX - 1.4 * s,
+        y: iconY - 1.4 * s,
+        w: iconSize + 2.8 * s,
+        h: iconSize + 2.8 * s
       });
-      ctx.font = `500 ${fs}px ${SANS}`;
-      ctx.fillStyle = CREAM;
-      ctx.textAlign = "right";
-      hs(ctx);
-      ctx.fillText("\uB2E8\uC11C", boxesX - 1.8 * s, baseY);
-      ns(ctx);
       ctx.textAlign = "left";
       ctx.textAlign = "right";
       ctx.font = `400 ${3.2 * s}px ${SANS}`;
@@ -11581,7 +11525,9 @@
         ctx.fillStyle = GOLD;
         ctx.fillText(`ORDEL, ${st.story.chapter === 2 ? "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8" : "1\uC7A5 \uC548\uAC1C \uAD11\uC7A5"}`, W / 2, py0 + 11 * s);
         ns(ctx);
-        if (pm.screen === "root") {
+        if (pm.screen === "notebook") {
+          this.drawNotebookScreen(st, pm.selected, s, px0, py0, pw, ph);
+        } else if (pm.screen === "root") {
           ctx.font = `800 ${8.2 * s}px ${SERIF}`;
           ctx.fillStyle = CREAM;
           ctx.fillText("\uC77C\uC2DC\uC815\uC9C0", W / 2, py0 + 25 * s);
@@ -11590,18 +11536,19 @@
           ctx.fillText(`\uD604\uC7AC \uC704\uCE58, ${pm.zoneLabel}`, W / 2, py0 + 35 * s);
           ctx.textAlign = "left";
           const bw = 116 * s;
-          const bh = 14 * s;
+          const bh = 12.4 * s;
           const bx = W / 2 - bw / 2;
           const items = [
             { id: "pauseResume", label: "\uACC4\uC18D\uD558\uAE30" },
+            { id: "pauseNotebook", label: "\uAC10\uCC30 \uC218\uCCA9" },
             { id: "pauseSave", label: "\uC800\uC7A5\uACFC \uBD88\uB7EC\uC624\uAE30" },
             { id: "pauseSettings", label: "\uC124\uC815" },
             { id: "pauseTitle", label: "\uD0C0\uC774\uD2C0\uB85C" }
           ];
           for (let i = 0; i < items.length; i++) {
-            const by = (62 + i * 19) * s;
+            const by = (55 + i * 15.2) * s;
             const hi = this.menuSeq;
-            this.drawMenuButton(ctx, bx, by, bw, bh, s, items[i].label, { selected: pm.selected === hi, fsUnits: 4.3 });
+            this.drawMenuButton(ctx, bx, by, bw, bh, s, items[i].label, { selected: pm.selected === hi, fsUnits: 4 });
             this.pushMenuHit({ id: items[i].id, row: hi, x: bx, y: by, w: bw, h: bh });
           }
           const ps = st.story;
@@ -11688,6 +11635,116 @@
         ctx.fillText = origFillText;
         this.pauseTexts = texts;
       }
+    }
+    /** 감찰 수첩 화면 — 수집한 단서(선택 기록)와 흔적의 제목·짧은 원문 요약 */
+    drawNotebookScreen(st, selected, s, px0, py0, pw, ph) {
+      const ctx = this.ctx;
+      const W = 320 * s;
+      const story = st.story;
+      const isCh2 = story.chapter === 2;
+      const clueDefs = isCh2 ? CH2_NOTEBOOK_CLUES : CH1_NOTEBOOK_CLUES;
+      const clueGot = (id) => {
+        if (id === "clueA") return story.clues.A;
+        if (id === "clueB") return story.clues.B;
+        if (id === "clueC") return story.clues.C;
+        if (id === "clueD") return story.clues.D;
+        if (id === "clueE") return story.clues.E;
+        if (id === "clueF") return story.clues.F;
+        return false;
+      };
+      const traceDefs = CH1_NOTEBOOK_TRACES;
+      const traceGot = (id) => story.traces[id] === true;
+      const clueN = clueDefs.filter((d) => clueGot(d.id)).length;
+      const traceN = traceDefs.filter((d) => traceGot(d.id)).length;
+      ctx.textAlign = "center";
+      hs(ctx);
+      ctx.font = `800 ${6 * s}px ${SERIF}`;
+      ctx.fillStyle = CREAM;
+      ctx.fillText("\uAC10\uCC30 \uC218\uCCA9", W / 2, py0 + 17 * s);
+      ns(ctx);
+      ctx.font = `500 ${2.7 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(214,165,87,0.9)";
+      ctx.fillText(
+        `\uAE30\uB85D\uD55C \uB2E8\uC11C ${clueN} / ${clueDefs.length}    \uD655\uC778\uD55C \uD754\uC801 ${traceN} / ${traceDefs.length}`,
+        W / 2,
+        py0 + 24.6 * s
+      );
+      ctx.strokeStyle = "rgba(214,165,87,0.35)";
+      ctx.lineWidth = Math.max(1, 0.22 * s);
+      ctx.beginPath();
+      ctx.moveTo(px0 + 10 * s, py0 + 28.6 * s);
+      ctx.lineTo(px0 + pw - 10 * s, py0 + 28.6 * s);
+      ctx.stroke();
+      ctx.textAlign = "left";
+      const margin = 10 * s;
+      const colW = 102 * s;
+      const colGap = 8 * s;
+      const colX1 = px0 + margin;
+      const colX2 = colX1 + colW + colGap;
+      const drawRow = (colX, def, got, y2) => {
+        const box = 5.8 * s;
+        const by = y2 + 0.2 * s;
+        if (got) {
+          ctx.fillStyle = GOLD;
+          ctx.fillRect(colX, by, box, box);
+          ctx.strokeStyle = GOLD_HI;
+        } else {
+          ctx.fillStyle = "rgba(12,10,13,0.7)";
+          ctx.fillRect(colX, by, box, box);
+          ctx.strokeStyle = "rgba(138,106,53,0.6)";
+        }
+        ctx.lineWidth = Math.max(1, 0.26 * s);
+        ctx.strokeRect(colX + 0.15 * s, by + 0.15 * s, box - 0.3 * s, box - 0.3 * s);
+        ctx.font = `700 ${3.2 * s}px ${SANS}`;
+        ctx.fillStyle = got ? "#1a130c" : "rgba(214,204,184,0.6)";
+        ctx.textAlign = "center";
+        ctx.fillText(def.letter, colX + box / 2, by + box - 1.25 * s);
+        ctx.textAlign = "left";
+        const tx = colX + 8.2 * s;
+        const maxW = colW - 8.2 * s;
+        ctx.font = `700 ${3 * s}px ${SANS}`;
+        ctx.fillStyle = got ? CREAM : "rgba(170,162,148,0.62)";
+        ctx.fillText(got ? def.title : "\uC544\uC9C1 \uAE30\uB85D\uD558\uC9C0 \uBABB\uD588\uB2E4", tx, y2 + 3.9 * s, maxW);
+        ctx.font = `400 ${2.2 * s}px ${SANS}`;
+        ctx.fillStyle = got ? "rgba(214,206,190,0.86)" : "rgba(150,142,128,0.5)";
+        ctx.fillText(got ? def.summary : "\uD604\uC7A5\uC744 \uC0B4\uD3B4 \uD655\uC778\uD558\uBA74 \uC774\uACF3\uC5D0 \uB0A8\uB294\uB2E4.", tx, y2 + 7.9 * s, maxW);
+      };
+      let y = py0 + 36.5 * s;
+      ctx.font = `700 ${3.6 * s}px ${SERIF}`;
+      ctx.fillStyle = GOLD;
+      ctx.fillText("\uB2E8\uC11C", colX1, y);
+      ctx.font = `400 ${2.3 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(190,180,160,0.62)";
+      ctx.fillText("\uC120\uD0DD \uAE30\uB85D", colX1 + 27 * s, y);
+      y += 4.6 * s;
+      for (const def of clueDefs) {
+        drawRow(colX1, def, clueGot(def.id), y);
+        y += 12 * s;
+      }
+      let ry = py0 + 36.5 * s;
+      ctx.font = `700 ${3.6 * s}px ${SERIF}`;
+      ctx.fillStyle = GOLD;
+      ctx.fillText("\uD754\uC801", colX2, ry);
+      ctx.font = `400 ${2.3 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(190,180,160,0.62)";
+      ctx.fillText("\uD604\uC7A5\uC5D0 \uB0A8\uC544 \uC788\uB358 \uAC83", colX2 + 27 * s, ry);
+      ry += 4.6 * s;
+      for (const def of traceDefs) {
+        drawRow(colX2, def, traceGot(def.id), ry);
+        ry += 10.8 * s;
+      }
+      ctx.textAlign = "center";
+      ctx.font = `400 ${2.45 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(190,180,160,0.6)";
+      ctx.fillText("Tab / I \uB610\uB294 \uC6B0\uC0C1\uB2E8 \uC218\uCCA9 \uC544\uC774\uCF58\uC73C\uB85C \uC5F4\uACE0 \uB2EB\uB294\uB2E4", W / 2, py0 + 113.6 * s);
+      const bbw = 92 * s;
+      const bbh = 11.4 * s;
+      const bbx = W / 2 - bbw / 2;
+      const bby = py0 + 118.5 * s;
+      const iBack = this.menuSeq;
+      this.drawMenuButton(ctx, bbx, bby, bbw, bbh, s, "\uB3CC\uC544\uAC00\uAE30", { selected: selected === iBack, fsUnits: 3.8 });
+      this.pushMenuHit({ id: "menuBack", row: iBack, x: bbx, y: bby, w: bbw, h: bbh });
+      ctx.textAlign = "left";
     }
     drawDialogue(st, s) {
       const ctx = this.ctx;
@@ -12098,8 +12155,7 @@
       if (!img) return false;
       const ctx = this.ctx;
       const prev = ctx.imageSmoothingEnabled;
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
+      ctx.imageSmoothingEnabled = false;
       const s = Math.min(img.naturalWidth, img.naturalHeight);
       const sx = (img.naturalWidth - s) / 2;
       const sy = (img.naturalHeight - s) / 2;
@@ -14607,6 +14663,7 @@
     "titleContinue",
     "titleSettings",
     "pauseResume",
+    "pauseNotebook",
     "pauseSave",
     "pauseSettings",
     "pauseTitle",
@@ -14705,6 +14762,8 @@
       __publicField(this, "slots", [null, null, null]);
       /** 일시정지 중에는 게임 진행(이동·괴물·타이머)을 멈춘다 */
       __publicField(this, "paused", false);
+      /** 감찰 수첩을 탐색 중(Tab/I/아이콘) 직접 열었는지 — 닫을 때 일시정지가 아니라 바로 게임으로 돌아간다 */
+      __publicField(this, "notebookFromGameplay", false);
       /** 실제 터치 입력이 한 번이라도 들어왔는지(데스크톱에서 모바일 UI를 숨기기 위한 감지) */
       __publicField(this, "touchDetected", false);
       /* ── 첫 5분: 작은 이상 현상(가로등 꺼짐 + 문 틈 그림자, 점프스케어 아님) ── */
@@ -14794,6 +14853,7 @@
           "KeyD",
           "Enter",
           "Tab",
+          "KeyI",
           "Escape",
           "KeyZ",
           "Digit1",
@@ -15152,6 +15212,15 @@
         activateMenu: (id) => this.activateMenu(id),
         debugOpenPause: () => this.openPause(),
         debugClosePause: () => this.closePause(),
+        debugOpenNotebook: () => this.openNotebook(true),
+        debugCloseNotebook: () => this.closeNotebook(),
+        notebookInfo: () => ({
+          open: this.menuScreen === "notebook",
+          fromGameplay: this.notebookFromGameplay,
+          hudTexts: [...this.ui.hudTexts],
+          texts: [...this.ui.pauseTexts],
+          hitboxes: this.ui.hitboxes.map((h) => ({ ...h }))
+        }),
         debugSaveSlot: (i) => this.saveToSlot(i),
         debugLoadSlot: (i) => this.loadSlot(i),
         debugSetSetting: (key, value) => this.changeSetting(key, value),
@@ -15409,6 +15478,10 @@
           return;
         }
         if (this.transition) return;
+        if (hit && hit.id === "openNotebook") {
+          this.openNotebook(true);
+          return;
+        }
         if (this.story.mode === "dead") {
           if (hit?.id === "retry") this.retryFromCheckpoint();
           return;
@@ -15685,6 +15758,14 @@
       this.dialogue.advance();
     }
     pressKey(code) {
+      if (this.menuScreen === "notebook") {
+        if (code === "Escape" || code === "Tab" || code === "KeyI") this.closeNotebook();
+        else if (code === "KeyM") this.toggleMute();
+        else if (code === "ArrowUp" || code === "KeyW") this.menuNav(-1);
+        else if (code === "ArrowDown" || code === "KeyS") this.menuNav(1);
+        else if (code === "Enter" || code === "Space" || code === "KeyE" || code === "KeyZ") this.menuActivate();
+        return;
+      }
       if (this.phase === "title" || this.menuScreen) {
         if (code === "ArrowUp" || code === "KeyW") this.menuNav(-1);
         else if (code === "ArrowDown" || code === "KeyS" || code === "Tab") this.menuNav(1);
@@ -15746,6 +15827,10 @@
         return;
       }
       if (this.story.mode !== "explore") return;
+      if (code === "Tab" || code === "KeyI") {
+        this.openNotebook(true);
+        return;
+      }
       if (code === "Enter" || code === "KeyE" || code === "Space" || code === "KeyZ") this.onInteractPressed();
       else if (code === "KeyF") this.toggleShutter();
       else if (code === "KeyM") this.toggleMute();
@@ -15991,6 +16076,10 @@
       if (h) this.activateMenu(h.id);
     }
     menuBack() {
+      if (this.menuScreen === "notebook") {
+        this.closeNotebook();
+        return;
+      }
       if (this.phase === "title") {
         if (this.menuScreen === "titleSettings") {
           this.menuScreen = "title";
@@ -16031,6 +16120,12 @@
           break;
         case "pauseResume":
           this.closePause();
+          break;
+        case "pauseNotebook":
+          this.notebookFromGameplay = false;
+          this.menuScreen = "notebook";
+          this.menuIndex = 0;
+          this.audio.play("ui");
           break;
         case "pauseSave":
           this.refreshTitleData();
@@ -16111,6 +16206,7 @@
       this.paused = false;
       this.menuScreen = null;
       this.menuIndex = 0;
+      this.notebookFromGameplay = false;
       this.overlayDismissed = true;
       this.refreshViewModeUi();
       this.audio.play("ui");
@@ -16135,6 +16231,7 @@
       this.paused = false;
       this.menuScreen = null;
       this.menuIndex = 0;
+      this.notebookFromGameplay = false;
       this.overlayDismissed = true;
       this.refreshViewModeUi();
       this.restoreCheckpoint(snap);
@@ -16157,6 +16254,40 @@
       this.paused = false;
       this.menuScreen = null;
       this.menuIndex = 0;
+      this.notebookFromGameplay = false;
+      this.audio.play("ui");
+    }
+    /** 감찰 수첩 열기 — 탐색 중(Tab/I/우상단 아이콘)이면 게임을 멈추고, 일시정지 메뉴에서도 같은 수첩을 연다 */
+    openNotebook(fromGameplay) {
+      if (this.phase !== "playing" || this.transition) return;
+      if (this.opening.active) return;
+      if (fromGameplay) {
+        if (this.paused || this.menuScreen || this.dialogue.active || this.story.mode !== "explore") return;
+        this.paused = true;
+        this.notebookFromGameplay = true;
+        this.keys.clear();
+        this.syncMoveInput();
+        this.joystickRelease?.();
+        this.setTouchDirs({ up: false, down: false, left: false, right: false });
+      } else {
+        this.notebookFromGameplay = false;
+      }
+      this.menuScreen = "notebook";
+      this.menuIndex = 0;
+      this.audio.play("ui");
+    }
+    /** 감찰 수첩 닫기 — 탐색 중 열었으면 바로 복귀, 일시정지에서 열었으면 일시정지 루트로 */
+    closeNotebook() {
+      if (this.menuScreen !== "notebook") return;
+      if (this.notebookFromGameplay) {
+        this.menuScreen = null;
+        this.paused = false;
+        this.menuIndex = 0;
+      } else {
+        this.menuScreen = "pause";
+        this.menuIndex = 0;
+      }
+      this.notebookFromGameplay = false;
       this.audio.play("ui");
     }
     /** 일시정지 → 타이틀로: 현재 진행을 자동 저장(가능하면) 후 타이틀 화면으로 돌아간다 */
@@ -16164,6 +16295,7 @@
       this.paused = false;
       this.menuScreen = "title";
       this.menuIndex = 0;
+      this.notebookFromGameplay = false;
       this.phase = "title";
       this.overlayDismissed = false;
       this.keys.clear();
@@ -16559,7 +16691,6 @@
         a.announced = true;
         this.audio.play("windGust");
         this.audio.play("distantStep");
-        this.noteSubtitle = { text: "\uAC00\uB85C\uB4F1 \uD558\uB098\uAC00 \uB0AE\uAC8C \uAE5C\uBE61\uC778\uB2E4. \uACE8\uBAA9 \uB05D\uC740 \uBE44\uC5B4 \uC788\uB2E4.", t: 0, dur: 2.8 };
       }
       if (a.t >= 2.6) {
         a.state = "done";
@@ -16728,6 +16859,10 @@
       switch (id) {
         case "notice":
           return this.story.clues.A ? "\uBD09\uC1C4 \uBA85\uB839\uC11C\uB97C \uB2E4\uC2DC \uC0B4\uD540\uB2E4" : "\uBD09\uC1C4 \uBA85\uB839\uC11C\uB97C \uC0B4\uD540\uB2E4";
+        case "clueCart":
+          return this.story.clues.B ? "\uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80\uB97C \uB2E4\uC2DC \uC0B4\uD540\uB2E4" : "\uC218\uB808 \uC7A5\uBD80\uB97C \uC0B4\uD540\uB2E4";
+        case "cluePrescription":
+          return this.story.clues.C ? "\uC57D\uC81C\uC18C \uCC98\uBC29\uC804\uC744 \uB2E4\uC2DC \uC0B4\uD540\uB2E4" : "\uC57D\uC81C\uC18C \uCC98\uBC29\uC804\uC744 \uC0B4\uD540\uB2E4";
         case "marta":
           if (this.story.martaTalkCount === 0) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB9D0\uC744 \uAC74\uB2E4";
           if (this.story.checkpointRecorded && !this.story.endingHookArmed) return "\uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC04\uB2E4";
@@ -16817,6 +16952,12 @@
       switch (id) {
         case "notice":
           this.openDialogue(buildNoticeTree(this.story.clues.A), "notice");
+          break;
+        case "clueCart":
+          this.openDialogue(buildCartLedgerTree(this.story.clues.B), "cartLedger");
+          break;
+        case "cluePrescription":
+          this.openDialogue(buildPrescriptionTree(this.story.clues.C), "prescription");
           break;
         case "marta":
           this.talkToMarta();
@@ -17124,7 +17265,7 @@
         this.openDialogue(buildMartaRevisitTree(st), "start", { pending: () => this.enterSettlement() });
         return;
       }
-      if (st.martaTalkCount === 0 || !(st.clues.B && st.clues.C)) {
+      if (st.martaTalkCount === 0) {
         this.openDialogue(buildMartaFirstTree(st), "start");
         return;
       }
@@ -17520,21 +17661,13 @@
         sc.slam = true;
         this.scare = { active: "slam", t: 0, dur: 1.7, silPos: null, breathPlayed: true };
         this.audio.playMonsterSfx("scare_slam", { gain: 0.95, scare: true });
-        this.noteSubtitle = { text: "\uC5B4\uB460 \uC18D\uC5D0\uC11C \uCCA0\uBB38\uC774 \uCF85, \uC6B8\uB9B0\uB2E4. \uC131\uBB38 \uD2C8\uC73C\uB85C \uADF8\uB9BC\uC790\uAC00 \uC2A4\uCCE4\uB2E4", t: 0, dur: 2.6 };
       } else if (kind === "guardBreath") {
         sc.guardBreath = true;
         this.scare = { active: "guardBreath", t: 0, dur: 2.1, silPos: null, breathPlayed: false };
-        this.noteSubtitle = { text: "\uB79C\uD134\uC774 \uB450 \uBC88 \uD754\uB4E4\uB9B0\uB2E4. \uBB38 \uB4A4\uC5D0\uC11C \uC1E0\uAC00 \uBD80\uB52A\uD788\uB294 \uC228\uC18C\uB9AC\uAC00 \uB09C\uB2E4.", t: 0, dur: 2.8 };
       } else {
         sc.whisper = true;
         this.scare = { active: "whisper", t: 0, dur: 1.6, silPos: silPos ?? { x: 152, y: 366 }, breathPlayed: true };
         this.audio.playMonsterSfx("scare_whisper", { gain: 0.85, scare: true });
-        const atChapel = (silPos ?? { x: 152, y: 366 }).x < 200;
-        this.noteSubtitle = {
-          text: atChapel ? "\uC608\uBC30\uB2F9 \uADF8\uB298\uC5D0 \uD615\uCCB4\uAC00 \uC2A4\uCCE4\uB2E4. \uB3CC\uC544\uBCF4\uB2C8 \uBE48 \uACE8\uBAA9\uBFD0\uC774\uB2E4" : "\uC6B0\uBB3C\uAC00 \uC5B4\uB460\uC5D0 \uD615\uCCB4\uAC00 \uC2A4\uCCE4\uB2E4. \uB3CC\uC544\uBCF4\uB2C8 \uBE48 \uC790\uB9AC\uBFD0\uC774\uB2E4",
-          t: 0,
-          dur: 2.6
-        };
       }
     }
     /** 이번 프레임 성문 틈 그림자 진행도(0..1) — 철문 쾅 연출 */
@@ -17668,13 +17801,12 @@
       }
     }
     enterSettlement() {
-      if (this.story.chapter === 2) {
-        finalizeChapter2(this.story);
-        this.settlement = buildCh2Settlement(this.story);
-      } else {
-        finalizeChapter(this.story);
-        this.settlement = buildSettlement(this.story);
+      if (this.story.chapter === 1) {
+        this.enterChapter2(false);
+        return;
       }
+      finalizeChapter2(this.story);
+      this.settlement = buildCh2Settlement(this.story);
       this.currentInteract = null;
       this.audio.play("settle");
     }
@@ -17760,7 +17892,7 @@
         settings: settingsView
       } : null;
       const pauseMenu = !inTitle && this.menuScreen ? {
-        screen: this.menuScreen === "slots" ? "slots" : this.menuScreen === "pauseSettings" ? "settings" : "root",
+        screen: this.menuScreen === "slots" ? "slots" : this.menuScreen === "pauseSettings" ? "settings" : this.menuScreen === "notebook" ? "notebook" : "root",
         selected: this.menuIndex,
         slots: this.slots.map(
           (sl) => sl ? { chapter: sl.chapter, label: sl.label, summary: saveSummaryText(sl), time: formatSavedAt(sl.savedAt) } : null
@@ -17812,6 +17944,8 @@
         menuScreen: this.menuScreen,
         menuIndex: this.menuIndex,
         paused: this.paused,
+        notebookOpen: this.menuScreen === "notebook",
+        notebookFromGameplay: this.notebookFromGameplay,
         settings: { ...this.settings },
         anomaly: { state: this.anomaly.state, t: Math.round(this.anomaly.t * 100) / 100, seen: st.anomalySeen, lampOut: Math.round(this.anomalyLampOut * 100) / 100, shadow: Math.round(this.anomalyShadow * 100) / 100 },
         openingChoice: st.openingChoice,
