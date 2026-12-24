@@ -186,7 +186,6 @@
     m.fill(4, 24, 11, 8, 3 /* Mud */);
     m.fill(10, 22, 2, 4, 7 /* Dirt */);
     m.fill(12, 12, 4, 12, 7 /* Dirt */);
-    m.fill(30, 16, 4, 2, 4 /* Puddle */);
     m.fill(26, VILLAGE_ROWS - 1, 4, 1, 2 /* Road */);
     const wallH = SOUTH_WALL.solidBottomY - SOUTH_WALL.solidTopY;
     const wallW = VILLAGE_COLS * TILE;
@@ -235,8 +234,6 @@
     carve(37, 2, 49, 6);
     carve(42, 7, 43, 7, 9 /* WoodFloor */);
     for (const [gx, gy] of BELL_GATE_TILES) m.setTile(gx, gy, 9 /* WoodFloor */, true);
-    m.fill(6, 34, 4, 2, 4 /* Puddle */, false);
-    m.fill(32, 34, 4, 2, 4 /* Puddle */, false);
     const pillars = [
       [5, 16],
       [8, 20],
@@ -255,6 +252,17 @@
     for (const [px2, py] of pillars) m.setTile(px2, py, 5 /* WallStone */, true);
     return m;
   }
+  var CH2_ENTRANCE_WALL = {
+    x0: 48,
+    x1: 320,
+    capTopY: 614,
+    faceTopY: 626,
+    baseY: 672,
+    /** 나무 빗장문 중심 x 와 아치 개구부 반폭 */
+    doorCx: 168,
+    doorHalfW: 22,
+    doorTopY: 626
+  };
 
   // client/src/world/localObjects.ts
   var VILLAGE_NPCS = [
@@ -512,7 +520,7 @@
       { id: "traceDrag", x: 702, y: 313, radius: 46 },
       { id: "traceLog", x: 608, y: 250, radius: 50 },
       { id: "traceHelmet", x: 196, y: 458, radius: 38 },
-      // 선택 조사 오브젝트(단서 B·C) — 읽지 않아도 진행 가능, 읽으면 감찰 수첩에 기록된다
+      // 선택 조사 오브젝트(단서 B·C) — 읽지 않아도 진행 가능, 읽으면 단서 B·C로 기록된다
       { id: "clueCart", x: 164, y: 422, radius: 24 },
       { id: "cluePrescription", x: 206, y: 214, radius: 24 }
     ];
@@ -606,7 +614,7 @@
     CH2_PILLAR_TILES.forEach(([tx, ty], i) => {
       props.push({ id: `p_ch2_pillar_${i}`, kind: "pillar", x: tx * 16, y: ty * 16 - 14, w: 16, h: 30 });
     });
-    props.push({ id: "p_ch2_bardoor", kind: "barDoor", x: 146, y: 610, w: 44, h: 30 });
+    props.push({ id: "p_ch2_bardoor", kind: "barDoor", x: 146, y: 642, w: 44, h: 30 });
     props.push({ id: "p_ch2_marta_note", kind: "clueSheet", x: 208, y: 446, w: 18, h: 18, variant: 3 });
     props.push({
       id: "p_ch2_confessional",
@@ -703,6 +711,15 @@
         { x: 512, y: 544, w: 64, h: 32 },
         { x: 272, y: 448, w: 48, h: 32, glass: true },
         { x: 604, y: 76, w: 40, h: 28, glass: true }
+      ],
+      // 지하 입구 남쪽 석조 벽체 — 문이 벽에 박혀 보이도록 벽 앞면(614..672)을 통과하지 못하게 막는다
+      extraSolids: [
+        {
+          x: CH2_ENTRANCE_WALL.x0,
+          y: CH2_ENTRANCE_WALL.capTopY,
+          w: CH2_ENTRANCE_WALL.x1 - CH2_ENTRANCE_WALL.x0,
+          h: CH2_ENTRANCE_WALL.baseY - CH2_ENTRANCE_WALL.capTopY
+        }
       ]
     };
   }
@@ -2006,6 +2023,9 @@
     if (!Array.isArray(raw)) return [];
     return raw.filter(isCh2NotebookClueId);
   }
+  function isCh2ClueReversed(state, clueId) {
+    return CH2_NOTEBOOK_CLUE_IDS.includes(clueId) && reversedCluesOf(state).includes(clueId);
+  }
   function recordCh2Clue(state, clueId, filterOff) {
     const ch2 = state.ch2;
     const reversed = Array.isArray(ch2.reversedClues) ? ch2.reversedClues.filter(isCh2NotebookClueId) : [];
@@ -2196,16 +2216,18 @@
       lines
     });
   }
-  function buildCh2ClueTree(data, key, effect, letter, alreadySeen) {
+  function buildCh2ClueTree(data, key, effect, letter, alreadySeen, reversed = false) {
     const clue = data.clues[key];
     const id = key;
-    const lines = alreadySeen ? [...clue.lines, `   [\uB2E8\uC11C ${letter}, ${clue.title}, \uC774\uBBF8 \uAE30\uB85D\uD568]`] : [...clue.lines, `   [\uB2E8\uC11C ${letter}, ${clue.title}]`];
+    const bodyLines = reversed ? clue.lines.map((l) => Array.from(l).reverse().join("")) : [...clue.lines];
+    const lines = alreadySeen ? [...bodyLines, `   [\uB2E8\uC11C ${letter}, ${clue.title}, \uC774\uBBF8 \uAE30\uB85D\uD568]`] : [...bodyLines, `   [\uB2E8\uC11C ${letter}, ${clue.title}]`];
     return simpleTree({
       id,
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: alreadySeen ? void 0 : effect,
-      lines
+      lines,
+      reversedLineIndices: reversed ? bodyLines.map((_, i) => i) : void 0
     });
   }
   function buildCh2MartaNoteTree(data, alreadySeen) {
@@ -5545,6 +5567,8 @@
       /** 남문 좌우 석조 성벽 정적 레이어(최초 1회 생성 후 캐시) */
       __publicField(this, "southWallCanvas", null);
       __publicField(this, "southWallCanvasW", -1);
+      /** 제2장 지하 입구 남쪽 석조 벽체 정적 레이어(최초 1회 생성 후 캐시) */
+      __publicField(this, "ch2EntranceWallCanvas", null);
       __publicField(this, "assetsRequestPromise", null);
       /** 타일 enum 별 16×16 텍스처 변형 4종 캐시(assets.revision 이 바뀌면 재생성) */
       __publicField(this, "tileTex", new Array(10).fill(null));
@@ -5554,6 +5578,8 @@
       /** 제1장 v4 신규 NPC 스프라이트 캐시(key = slot) */
       __publicField(this, "npcPixelCache", /* @__PURE__ */ new Map());
       __publicField(this, "reflectionScratch", null);
+      /** 물웅덩이 표면 효과(잔물결·물빛 띠·광원 반사)를 PNG 알파 마스크 안쪽에만 합성하기 위한 임시 레이어 */
+      __publicField(this, "puddleFxScratch", null);
       __publicField(this, "reflectionToneCache", /* @__PURE__ */ new Map());
       this.canvas = canvas;
       this.canvas.width = VIEW_W;
@@ -5667,6 +5693,12 @@
         drawables.push({
           y: SOUTH_WALL.baseY,
           fn: () => this.drawSouthWall(ctx, rs)
+        });
+      }
+      if (rs.mapId === "belltower") {
+        drawables.push({
+          y: CH2_ENTRANCE_WALL.baseY - 0.5,
+          fn: () => this.drawCh2EntranceWall(ctx, rs)
         });
       }
       if (rs.mapId === "village" && this.assets.has("obj_gate_arch")) {
@@ -7651,6 +7683,236 @@
       }
       if (this.southWallCanvas) ctx.drawImage(this.southWallCanvas, 0, 0);
     }
+    /* ─────────────────────── 제2장 지하 입구 남쪽 석조 벽체 ─────────────────────── */
+    /** 제2장 지하 입구 남쪽 벽체 — 나무 빗장문 양옆으로 이어지는 두꺼운 석조 벽을 정적 캔버스로 버텨 두고 매 프레임 블릿한다. */
+    drawCh2EntranceWall(ctx, rs) {
+      if (!this.ch2EntranceWallCanvas) this.ch2EntranceWallCanvas = this.buildCh2EntranceWallCanvas(rs.map);
+      if (this.ch2EntranceWallCanvas) ctx.drawImage(this.ch2EntranceWallCanvas, 0, 0);
+    }
+    /**
+     * 제2장 입구 남쪽 석조 벽체 정적 레이어.
+     * - 윗면(갓돌) 614..626 · 앞면 석조 626..672 · 가운데 아치형 문 개구부(나무 문 PNG가 그 안에 그려진다)
+     * - 좌우 버팀기둥(필라스터)으로 벽에 리듬과 두께감을 주고, 바닥 쪽 AO·밑동 이끼·갓돌 밑 그늘로 지하 종루 톤에 맞춘다.
+     */
+    buildCh2EntranceWallCanvas(map) {
+      const cv = makeCanvas(map.widthPx, map.heightPx);
+      const c = cv.getContext("2d");
+      if (!c) return cv;
+      c.imageSmoothingEnabled = false;
+      const rnd = (a, b = 0) => hash2(a, b, 733);
+      const { x0, x1, capTopY, faceTopY, baseY, doorCx, doorHalfW, doorTopY } = CH2_ENTRANCE_WALL;
+      const w = x1 - x0;
+      const faceH = baseY - faceTopY;
+      const capH = faceTopY - capTopY;
+      const ao = c.createLinearGradient(0, capTopY - 10, 0, capTopY);
+      ao.addColorStop(0, "rgba(3,4,8,0)");
+      ao.addColorStop(0.55, "rgba(3,4,8,0.22)");
+      ao.addColorStop(1, "rgba(3,4,8,0.58)");
+      c.fillStyle = ao;
+      c.fillRect(x0, capTopY - 10, w, 10);
+      const capGrad = c.createLinearGradient(0, capTopY, 0, faceTopY);
+      capGrad.addColorStop(0, "#69717a");
+      capGrad.addColorStop(0.42, "#5b636c");
+      capGrad.addColorStop(1, "#48505a");
+      c.fillStyle = capGrad;
+      c.fillRect(x0, capTopY, w, capH);
+      {
+        let sx = x0 - Math.floor(rnd(1, 1) * 10);
+        let si = 0;
+        while (sx < x1) {
+          const sw = 15 + Math.floor(rnd(si, 11) * 13);
+          const lx0 = Math.max(x0, sx);
+          const lx1 = Math.min(x1, sx + sw);
+          if (lx1 > lx0) {
+            c.fillStyle = "rgba(186,202,224,0.12)";
+            c.fillRect(lx0, capTopY + 1, lx1 - lx0, 1);
+            c.fillStyle = "rgba(6,8,12,0.5)";
+            c.fillRect(lx1 - 1, capTopY, 1, capH);
+            c.fillStyle = "rgba(8,10,14,0.22)";
+            c.fillRect(lx0, capTopY + Math.floor(capH * 0.55), lx1 - lx0, 1);
+          }
+          sx += sw;
+          si++;
+        }
+      }
+      c.fillStyle = "rgba(204,218,238,0.28)";
+      c.fillRect(x0, capTopY, w, 1);
+      c.fillStyle = "rgba(206,220,240,0.36)";
+      c.fillRect(x0, faceTopY - 1, w, 1);
+      c.fillStyle = "rgba(4,5,9,0.74)";
+      c.fillRect(x0, faceTopY, w, 2);
+      const courseH = 7;
+      const courseN = Math.ceil(faceH / courseH);
+      const tones = ["#4b5054", "#555b5f", "#43484c", "#5e6468", "#51575b", "#3d4246", "#676d70", "#484d51"];
+      for (let r = 0; r < courseN; r++) {
+        const by = baseY - (r + 1) * courseH;
+        const yTop = Math.max(by, faceTopY);
+        const hh = by + courseH - yTop;
+        if (hh <= 0) continue;
+        let bx = x0 - Math.floor(rnd(r * 31, 1) * 12);
+        let bi = 0;
+        while (bx < x1) {
+          const bw = 9 + Math.floor(rnd(r * 53 + bi * 17, 2) * 12);
+          const lx0 = Math.max(x0, bx);
+          const lx1 = Math.min(x1, bx + bw);
+          if (lx1 > lx0) {
+            c.fillStyle = tones[Math.floor(rnd(r * 67 + bi * 13, 3) * tones.length)];
+            c.fillRect(lx0, yTop, lx1 - lx0, hh);
+            c.fillStyle = "rgba(176,194,218,0.16)";
+            c.fillRect(lx0, yTop, lx1 - lx0, 1);
+            c.fillStyle = "rgba(150,166,188,0.08)";
+            c.fillRect(lx0, yTop, 1, hh);
+            c.fillStyle = "rgba(5,7,11,0.62)";
+            c.fillRect(lx1 - 1, yTop, 1, hh);
+            c.fillRect(lx0, by + courseH - 1, lx1 - lx0, 1);
+            if (rnd(r * 71 + bi * 19, 4) > 0.6) {
+              const sx = lx0 + 2 + Math.floor(rnd(r * 73 + bi * 23, 5) * Math.max(1, lx1 - lx0 - 5));
+              const sy = yTop + 1 + Math.floor(rnd(r * 79 + bi * 29, 6) * Math.max(1, hh - 3));
+              c.fillStyle = "rgba(8,10,14,0.5)";
+              c.fillRect(sx, sy, 2 + bi % 2, 1);
+            }
+          }
+          bx += bw;
+          bi++;
+        }
+      }
+      const topShade = c.createLinearGradient(0, faceTopY, 0, faceTopY + 8);
+      topShade.addColorStop(0, "rgba(3,4,8,0.72)");
+      topShade.addColorStop(1, "rgba(3,4,8,0)");
+      c.fillStyle = topShade;
+      c.fillRect(x0, faceTopY, w, 8);
+      const baseShade = c.createLinearGradient(0, baseY - 9, 0, baseY);
+      baseShade.addColorStop(0, "rgba(3,5,8,0)");
+      baseShade.addColorStop(1, "rgba(2,3,6,0.8)");
+      c.fillStyle = baseShade;
+      c.fillRect(x0, baseY - 9, w, 9);
+      for (let k = 0; k < 30; k++) {
+        const mx = x0 + Math.floor(rnd(k, 91) * w);
+        const my = baseY - 2 - Math.floor(rnd(k, 92) * 7);
+        c.fillStyle = `rgba(54,86,72,${(0.16 + rnd(k, 93) * 0.22).toFixed(3)})`;
+        c.fillRect(mx, my, 2 + k % 3, 1);
+      }
+      const archPath = (inset) => {
+        const l = doorCx - doorHalfW + inset;
+        const r = doorCx + doorHalfW - inset;
+        const spring = 650;
+        const apex = doorTopY + 1 + inset;
+        c.beginPath();
+        c.moveTo(l, baseY);
+        c.lineTo(l, spring);
+        c.quadraticCurveTo(l, apex + 2, doorCx, apex);
+        c.quadraticCurveTo(r, apex + 2, r, spring);
+        c.lineTo(r, baseY);
+        c.closePath();
+      };
+      c.save();
+      archPath(0);
+      c.fillStyle = "#05070a";
+      c.fill();
+      archPath(2);
+      const inner = c.createLinearGradient(0, doorTopY, 0, baseY);
+      inner.addColorStop(0, "rgba(2,3,5,0.95)");
+      inner.addColorStop(0.5, "rgba(7,9,13,0.9)");
+      inner.addColorStop(1, "rgba(12,14,18,0.78)");
+      c.fillStyle = inner;
+      c.fill();
+      c.restore();
+      const ringOuter = doorHalfW + 8;
+      const ringInner = doorHalfW + 2;
+      const ringCy = 650;
+      c.save();
+      c.beginPath();
+      c.moveTo(doorCx - ringOuter, baseY);
+      c.lineTo(doorCx - ringOuter, ringCy);
+      c.arc(doorCx, ringCy, ringOuter, Math.PI, Math.PI * 2, false);
+      c.lineTo(doorCx + ringOuter, baseY);
+      c.lineTo(doorCx + ringInner, baseY);
+      c.lineTo(doorCx + ringInner, ringCy);
+      c.arc(doorCx, ringCy, ringInner, Math.PI * 2, Math.PI, true);
+      c.lineTo(doorCx - ringInner, baseY);
+      c.closePath();
+      c.fillStyle = "#5e666e";
+      c.fill();
+      c.strokeStyle = "rgba(6,8,12,0.7)";
+      c.lineWidth = 1;
+      c.stroke();
+      c.strokeStyle = "rgba(8,10,14,0.62)";
+      c.beginPath();
+      for (let i = 1; i < 9; i++) {
+        const ang = Math.PI + Math.PI * i / 9;
+        if (i === 4 || i === 5) continue;
+        c.moveTo(doorCx + Math.cos(ang) * ringInner, ringCy + Math.sin(ang) * ringInner);
+        c.lineTo(doorCx + Math.cos(ang) * ringOuter, ringCy + Math.sin(ang) * ringOuter);
+      }
+      for (let y = ringCy + 5; y < baseY; y += 6) {
+        c.moveTo(doorCx - ringOuter, y);
+        c.lineTo(doorCx - ringInner, y);
+        c.moveTo(doorCx + ringInner, y);
+        c.lineTo(doorCx + ringOuter, y);
+      }
+      c.stroke();
+      c.strokeStyle = "rgba(198,214,236,0.22)";
+      c.lineWidth = 0.8;
+      c.beginPath();
+      c.moveTo(doorCx - ringOuter + 0.5, baseY);
+      c.lineTo(doorCx - ringOuter + 0.5, ringCy);
+      c.arc(doorCx, ringCy, ringOuter - 0.5, Math.PI, Math.PI * 2, false);
+      c.lineTo(doorCx + ringOuter - 0.5, baseY);
+      c.stroke();
+      c.fillStyle = "#6c747c";
+      c.beginPath();
+      c.moveTo(doorCx - 5, ringCy - ringOuter + 1);
+      c.lineTo(doorCx + 5, ringCy - ringOuter + 1);
+      c.lineTo(doorCx + 3.4, ringCy - ringInner + 1);
+      c.lineTo(doorCx - 3.4, ringCy - ringInner + 1);
+      c.closePath();
+      c.fill();
+      c.strokeStyle = "rgba(204,220,242,0.28)";
+      c.lineWidth = 0.8;
+      c.stroke();
+      c.restore();
+      const pilasters = [
+        [x0, 11],
+        [x1 - 11, 11],
+        [doorCx - ringOuter - 16, 10],
+        [doorCx + ringOuter + 6, 10]
+      ];
+      for (let pi = 0; pi < pilasters.length; pi++) {
+        const [px0, pw] = pilasters[pi];
+        const pTop = capTopY - 3;
+        const pg = c.createLinearGradient(px0, 0, px0 + pw, 0);
+        pg.addColorStop(0, "#6e767e");
+        pg.addColorStop(0.45, "#5b636b");
+        pg.addColorStop(1, "#454c54");
+        c.fillStyle = pg;
+        c.fillRect(px0, pTop + 4, pw, baseY - pTop - 4);
+        c.fillStyle = "#788089";
+        c.fillRect(px0 - 1, pTop, pw + 2, 4);
+        c.fillStyle = "rgba(210,224,244,0.3)";
+        c.fillRect(px0 - 1, pTop, pw + 2, 1);
+        c.fillStyle = "rgba(4,5,9,0.72)";
+        c.fillRect(px0 - 1, pTop + 4, pw + 2, 1);
+        for (let y = faceTopY + 6; y < baseY; y += 8) {
+          c.fillStyle = "rgba(6,8,12,0.55)";
+          c.fillRect(px0, y, pw, 1);
+          c.fillStyle = "rgba(190,206,228,0.12)";
+          c.fillRect(px0, y + 1, pw, 1);
+        }
+        c.fillStyle = "rgba(196,212,234,0.16)";
+        c.fillRect(px0, pTop + 5, 1, baseY - pTop - 5);
+        c.fillStyle = "rgba(4,5,9,0.6)";
+        c.fillRect(px0 + pw - 1, pTop + 5, 1, baseY - pTop - 5);
+        const ps = c.createLinearGradient(px0 + pw, 0, px0 + pw + 7, 0);
+        ps.addColorStop(0, "rgba(3,4,8,0.5)");
+        ps.addColorStop(1, "rgba(3,4,8,0)");
+        c.fillStyle = ps;
+        c.fillRect(px0 + pw, pTop + 5, 7, baseY - pTop - 5);
+      }
+      c.fillStyle = "rgba(4,5,9,0.55)";
+      c.fillRect(x0, capTopY, 1, baseY - capTopY);
+      c.fillRect(x1 - 1, capTopY, 1, baseY - capTopY);
+      return cv;
+    }
     /** 성벽 정적 레이어 생성 — 좌우 두 구간(성문 개구부 제외) + 성문 접합부 음영 + 바닥 접촉 그림자. */
     buildSouthWallCanvas(map) {
       const { baseY, topY, faceTopY, gateLeft, gateRight, buttressCenters } = SOUTH_WALL;
@@ -8411,23 +8673,19 @@
         px(ctx, p.x + 1, p.y + 2, p.w - 2, 1, "rgba(20,26,34,0.6)");
         ctx.restore();
       }
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(p.x - 2, p.y + 1, p.w + 4, p.h - 2);
-      ctx.clip();
-      for (let i = 0; i < 7; i++) {
-        const dir = i % 2 === 0 ? 1 : -1;
-        const rx = p.x + 3 + ((i * 23 + t * 7 * dir) % (p.w - 10) + (p.w - 10)) % (p.w - 10);
-        const ry = p.y + 5 + i * 4;
-        px(ctx, rx, ry, 7 + i % 3, 1, "rgba(130,180,214,0.25)");
-        px(ctx, rx + 2, ry + 1, 3, 1, "rgba(180,220,240,0.2)");
-      }
       const near = isVillage ? player.x > p.x - 34 && player.x < p.x + p.w + 34 && player.y > p.y - 24 && player.y < p.y + p.h + 38 : player.x > p.x - 60 && player.x < p.x + p.w + 60 && player.y > p.y - 44 && player.y < p.y + p.h + 52;
       const puddleMask = !glass && this.assets.has("obj_puddle") ? (() => {
         const cv = this.assets.resized("obj_puddle", 70, 51);
         if (!cv) return null;
         return { cv, x: Math.round(p.x + p.w / 2 - 35), y: Math.round(p.y + p.h / 2 + 28 - 51) };
       })() : null;
+      this.drawPuddleSurfaceFx(ctx, rs, p, puddleMask, near);
+      ctx.save();
+      if (!puddleMask) {
+        ctx.beginPath();
+        ctx.rect(p.x - 2, p.y + 1, p.w + 4, p.h - 2);
+        ctx.clip();
+      }
       if (near) {
         const waterY = p.y + 6;
         const softWarp = !glass && warpLevel === 1 && rs.story.chapter === 2 && rs.story.ch1LedgerChoice === "open" && rs.story.playMs < CH2_LEDGER_OPEN_EARLY_MS;
@@ -8440,12 +8698,6 @@
           useLag,
           faceBlur: useLag
         });
-        this.drawPuddleLightStreaks(ctx, rs, p);
-        for (let k = 0; k < 3; k++) {
-          const ly = p.y + 4 + k * 7 + (Math.floor(t * 4) + k) % 2;
-          const lx = p.x + 4 + k * 17 % Math.max(4, p.w - 26) + Math.sin(t * 1.7 + k * 1.9) * 3;
-          px(ctx, lx, ly, 12 + k * 2, 1, "rgba(140,186,216,0.16)");
-        }
         if (warpLevel >= 2) {
           const reflH = 22;
           if (!this.lagReflection.init) {
@@ -8515,12 +8767,59 @@
         }
       }
       ctx.restore();
-      if (!isVillage || !this.assets.has("obj_puddle")) {
-        if (!glass) {
-          px(ctx, p.x + 2, p.y + 2, p.w - 4, 1, "rgba(120,170,204,0.45)");
-          px(ctx, p.x + 4, p.y + p.h - 2, p.w - 8, 1, "rgba(8,14,20,0.55)");
-        }
+      if (!glass && !this.assets.has("obj_puddle")) {
+        px(ctx, p.x + 2, p.y + 2, p.w - 4, 1, "rgba(120,170,204,0.45)");
+        px(ctx, p.x + 4, p.y + p.h - 2, p.w - 8, 1, "rgba(8,14,20,0.55)");
       }
+    }
+    /** 물웅덩이 표면 효과(잔물결·물빛 띠·광원 반사) — PNG 알파 마스크 안쪽에만 합성한다. */
+    drawPuddleSurfaceFx(ctx, rs, p, mask, near) {
+      const t = rs.time;
+      const draw = (c) => {
+        for (let i = 0; i < 7; i++) {
+          const dir = i % 2 === 0 ? 1 : -1;
+          const rx = p.x + 3 + ((i * 23 + t * 7 * dir) % (p.w - 10) + (p.w - 10)) % (p.w - 10);
+          const ry = p.y + 5 + i * 4;
+          px(c, rx, ry, 7 + i % 3, 1, "rgba(130,180,214,0.25)");
+          px(c, rx + 2, ry + 1, 3, 1, "rgba(180,220,240,0.2)");
+        }
+        if (!near) return;
+        this.drawPuddleLightStreaks(c, rs, p);
+        for (let k = 0; k < 3; k++) {
+          const ly = p.y + 4 + k * 7 + (Math.floor(t * 4) + k) % 2;
+          const lx = p.x + 4 + k * 17 % Math.max(4, p.w - 26) + Math.sin(t * 1.7 + k * 1.9) * 3;
+          px(c, lx, ly, 12 + k * 2, 1, "rgba(140,186,216,0.16)");
+        }
+      };
+      if (mask) {
+        const cv = mask.cv;
+        if (!this.puddleFxScratch || this.puddleFxScratch.width !== cv.width || this.puddleFxScratch.height !== cv.height) {
+          this.puddleFxScratch = makeCanvas(cv.width, cv.height);
+        }
+        const f = this.puddleFxScratch.getContext("2d");
+        f.setTransform(1, 0, 0, 1, 0, 0);
+        f.globalAlpha = 1;
+        f.globalCompositeOperation = "source-over";
+        f.clearRect(0, 0, cv.width, cv.height);
+        f.save();
+        f.translate(-mask.x, -mask.y);
+        draw(f);
+        f.restore();
+        f.globalCompositeOperation = "destination-in";
+        f.drawImage(cv, 0, 0);
+        f.globalCompositeOperation = "source-over";
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(this.puddleFxScratch, mask.x, mask.y);
+        ctx.restore();
+        return;
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(p.x - 2, p.y + 1, p.w + 4, p.h - 2);
+      ctx.clip();
+      draw(ctx);
+      ctx.restore();
     }
     /** 물결 속에서 비대칭으로 일그러지는 반사 실루엣 — 원본을 가로 띠로 잘라 물결·기울임을 준다. */
     drawRippledReflection(ctx, sil, cx, waterY, height, time, opts = {}) {
@@ -9558,10 +9857,8 @@
   var CHAPTER_TITLE = "1\uC7A5 \uC548\uAC1C \uAD11\uC7A5";
   var TITLE_ENGLISH_SUBTITLE = "The Ninth Ledger";
   var RECORD_HOLD_SECONDS = 0.65;
-  var RECORD_CONFIRM_TOAST = "\uC218\uCCA9\uC5D0 \uD655\uC815\uD588\uB2E4.";
+  var RECORD_CONFIRM_TOAST = "\uAE30\uB85D\uC744 \uD655\uC815\uD588\uB2E4.";
   var RECORD_MISMATCH_LINE = "\uADFC\uBB34 \uC778\uC6D0\uC740 \uB458\uC778\uB370, \uADF8\uB9BC\uC790\uB294 \uC14B\uC774\uB2E4.";
-  var NOTEBOOK_FIRST_PAGE_LINE = "\uD30C\uACAC \uAE30\uB85D\uC740 \uC544\uD649 \uC904\uC5D0\uC11C \uB04A\uACBC\uACE0, \uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.";
-  var NOTEBOOK_LEDGER_INSIDE_NOTE = "\uC548\uCABD \uAC00\uC8FD\uC5D0 \uD654\uB355 \uBAA8\uC591\uC758 \uAE01\uD78C \uC790\uAD6D\uC774 \uC788\uB2E4. \uB204\uAC00 \uC0C8\uACBC\uB294\uC9C0\uB294 \uC801\uD600 \uC788\uC9C0 \uC54A\uB2E4.";
   var MARTA_STAGE_META = {
     initial: { label: "\uCD08\uAE30", range: "\uC81C1~3\uC7A5", note: "\uD770 \uB450\uAC74, \uD68C\uC0C9 \uC204, \uC55E\uCE58\uB9C8. \uC131\uBB38\uACFC \uAD11\uC7A5\uC744 \uC548\uB0B4\uD558\uB294 \uB178\uC778." },
     cracked: { label: "\uADE0\uC5F4", range: "\uC81C4~5\uC7A5", note: "\uC5BC\uAD74\uC5D0 \uAE08\uC774 \uAC04 \uB4EF\uD55C \uC5B4\uB460, \uD55C\uCABD \uB208\uC774 \uD750\uB824\uC9C4\uB2E4." },
@@ -9897,6 +10194,8 @@
       __publicField(this, "lineIndex", 0);
       __publicField(this, "typed", 0);
       __publicField(this, "resolvedLines", []);
+      /** 거꾸로 기록된 줄 인덱스 — 대화창에서 붉게 그린다(제2장 종소리 중 기록된 단서 재조사). */
+      __publicField(this, "resolvedReversedLineIndices", []);
       __publicField(this, "resolvedNext", null);
       __publicField(this, "resolvedOptions", []);
       __publicField(this, "waitingChoice", false);
@@ -9978,6 +10277,7 @@
       this.waitingChoice = false;
       this.tree = null;
       this.resolvedLines = [];
+      this.resolvedReversedLineIndices = [];
       this.resolvedOptions = [];
       this.resolvedNext = null;
     }
@@ -9995,6 +10295,7 @@
       if (node.onEnter) this.cb.applyEffect(node.onEnter);
       this.cb.onNodeEnter?.(node);
       this.resolvedLines = typeof node.lines === "function" ? node.lines() : node.lines;
+      this.resolvedReversedLineIndices = [...node.reversedLineIndices ?? []];
       this.resolvedNext = typeof node.next === "function" ? node.next() : node.next ?? null;
       this.resolvedOptions = typeof node.options === "function" ? node.options() : node.options ?? [];
       if (this.resolvedLines.length === 0) this.resolvedLines = ["\uCE68\uBB35\uC774 \uD750\uB978\uB2E4."];
@@ -10082,7 +10383,7 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "clueB",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uC62E\uACA8 \uC801\uC740 \uC218\uB808 \uC7A5\uBD80\uB2E4."] : [
+      lines: alreadySeen ? ["\uC774\uBBF8 \uC62E\uACA8 \uC801\uC740 \uC218\uB808 \uC7A5\uBD80\uB2E4."] : [
         "\uC218\uB808 \uC606\uC5D0 \uB193\uC778 \uC7A5\uBD80\uB2E4. \uC774\uB984\uC740 \uC5C6\uACE0 \uBB34\uAC8C\uB9CC \uB0A8\uC544 \uC788\uB2E4.",
         "\uB9C8\uC9C0\uB9C9 \uC904\uC5D0\uB294 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uAC00 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4.",
         "[\uB2E8\uC11C B, \uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80]"
@@ -10095,7 +10396,7 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "clueC",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uC62E\uACA8 \uC801\uC740 \uCC98\uBC29\uC804\uC774\uB2E4."] : [
+      lines: alreadySeen ? ["\uC774\uBBF8 \uC62E\uACA8 \uC801\uC740 \uCC98\uBC29\uC804\uC774\uB2E4."] : [
         "\uC57D\uC81C\uC18C \uCC3D\uD131\uC5D0 \uCC98\uBC29\uC804\uC774 \uBD99\uC5B4 \uC788\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0.",
         "\uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D\uC774 \uC544\uB2C8\uB2E4. \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uB204\uB974\uB294 \uCC98\uBC29\uC774\uB2E4.",
         "[\uB2E8\uC11C C, \uC57D\uC81C\uC18C \uCC98\uBC29\uC804]"
@@ -10234,72 +10535,6 @@
       lines: ["\uC544\uC9C1 \uC885\uB8E8 \uACC4\uB2E8 \uAE30\uB85D\uC774 \uB0A8\uC558\uC5B4\uC694. \uB2E4\uB140\uC628 \uB4A4\uC5D0 \uB2E4\uC2DC \uC624\uC138\uC694."]
     });
   }
-  var CH1_NOTEBOOK_CLUES = [
-    {
-      id: "clueA",
-      letter: "A",
-      title: "\uBD09\uC1C4 \uBA85\uB839\uC11C",
-      summary: "\uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638. \uACA9\uB9AC \uB4F1\uAE09 \uAC11, \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778, \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958. \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0\uC5D0 \uBD89\uC740 \uC904."
-    },
-    {
-      id: "clueB",
-      letter: "B",
-      title: "\uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80",
-      summary: "\uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uB9CC \uB0A8\uC740 \uC218\uB808 \uC7A5\uBD80. \uB098\uAC04 \uC790\uB294 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4."
-    },
-    {
-      id: "clueC",
-      letter: "C",
-      title: "\uC57D\uC81C\uC18C \uCC98\uBC29\uC804",
-      summary: "\uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0. \uBB36\uC5B4 \uB450\uB294 \uBC30\uD569\uC774\uB2E4."
-    }
-  ];
-  var CH1_NOTEBOOK_TRACES = [
-    {
-      id: "clawMarks",
-      letter: "1",
-      title: "\uCC22\uC5B4\uC9C4 \uACBD\uACE0\uC7A5",
-      summary: "\uC57C\uAC04 \uC131\uBCBD \uC811\uADFC \uAE08\uC9C0. \uCC22\uAE34 \uC790\uB9AC\uC5D0 \uB9C8\uB978 \uD54F\uC790\uAD6D\uC774 \uB0A8\uC558\uB2E4."
-    },
-    {
-      id: "dragTrail",
-      letter: "2",
-      title: "\uACBD\uBE44\uC2E4 \uBB38 \uC55E\uC758 \uD53C \uC6C5\uB369\uC774",
-      summary: "\uB3CC\uBC14\uB2E5\uC5D0 \uC9D9\uC740 \uD53C\uAC00 \uACE0\uC600\uB2E4. \uD55C \uC0AC\uB78C \uBAAB\uC778\uB370 \uBC1C\uC790\uAD6D\uC774 \uACB9\uCCD0 \uC788\uB2E4."
-    },
-    {
-      id: "tornLog",
-      letter: "3",
-      title: "\uCC22\uC5B4\uC9C4 \uC21C\uCC30 \uC77C\uC9C0",
-      summary: "\uAD50\uB300 \uC778\uC6D0 \uBD88\uC77C\uCE58. \uB300\uB2F5\uD558\uC9C0 \uB9D0 \uAC83. \uB4B7\uC7A5\uC740 \uC816\uC5B4 \uC9C0\uC6CC\uC84C\uB2E4."
-    },
-    {
-      id: "crushedHelmet",
-      letter: "4",
-      title: "\uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C",
-      summary: "\uC548\uC5D0\uC11C \uBC00\uC5B4\uB0B8 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4."
-    }
-  ];
-  var CH2_NOTEBOOK_CLUES = [
-    {
-      id: "clueD",
-      letter: "D",
-      title: "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C",
-      summary: "1\uD0C0 \uAD6C\uC5ED \uAC1C\uBC29. 2\uD0C0 \uD68C\uC218\uBC18 \uC774\uB3D9. 3\uD0C0 \uC794\uB958 \uAC1C\uCCB4 \uC18C\uAC70."
-    },
-    {
-      id: "clueE",
-      letter: "E",
-      title: "\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0",
-      summary: "\uB450 \uBC88 \uC6B8\uB9AC\uBA74 \uC548\uCABD \uAE01\uB294 \uC18C\uB9AC\uAC00 \uBA48\uCD98\uB2E4. \uB300\uC2E0 \uBB38\uACE0\uB9AC\uAC00 \uCC28\uAC11\uAC8C \uC2DD\uB294\uB2E4."
-    },
-    {
-      id: "clueF",
-      letter: "F",
-      title: "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D",
-      summary: "\uC81C1\uC7A5 \uCD08\uC18C \uC5F4\uC1E0\uC640 \uAC19\uC740 \uAC01\uC778. \uBC1C\uAE09 \uBC88\uD638\uB9CC \uC9C0\uC6CC\uC838 \uC788\uB2E4."
-    }
-  ];
   function getBellStairStartId(state) {
     if (!state.keys.bellBarKey) return "bellLocked";
     if (!state.chaseEvaded) return "bellWait";
@@ -10766,29 +11001,6 @@
       xr = this.drawHudItem(ctx, lanternTxt, xr, baseY, fs, !lanternAvail ? DIM : off ? DIM : GOLD_HI, 4.4 * s);
       const keyCount = chapter === 2 ? story.keys.bellKeyBundle ? 1 : 0 : (story.keys.rustyGuardKey ? 1 : 0) + (story.keys.bellBarKey ? 1 : 0);
       xr = this.drawHudItem(ctx, `\uC5F4\uC1E0 ${keyCount}/${chapter === 2 ? 1 : 2}`, xr, baseY, fs, CREAM, 4.8 * s);
-      const iconSize = 6.2 * s;
-      const iconX = xr - iconSize - 0.6 * s;
-      const iconY = baseY - iconSize + 0.1 * s;
-      ctx.fillStyle = "rgba(12,10,13,0.72)";
-      ctx.fillRect(iconX, iconY, iconSize, iconSize);
-      ctx.strokeStyle = "rgba(214,165,87,0.72)";
-      ctx.lineWidth = Math.max(1, 0.26 * s);
-      ctx.strokeRect(iconX + 0.13 * s, iconY + 0.13 * s, iconSize - 0.26 * s, iconSize - 0.26 * s);
-      ctx.fillStyle = "rgba(214,165,87,0.78)";
-      ctx.fillRect(iconX + 1.1 * s, iconY + 0.13 * s, 0.5 * s, iconSize - 0.26 * s);
-      ctx.fillStyle = "rgba(243,239,228,0.72)";
-      ctx.fillRect(iconX + 2.2 * s, iconY + 1.6 * s, 2.8 * s, 0.42 * s);
-      ctx.fillRect(iconX + 2.2 * s, iconY + 2.75 * s, 2.8 * s, 0.42 * s);
-      ctx.fillRect(iconX + 2.2 * s, iconY + 3.9 * s, 1.9 * s, 0.42 * s);
-      ctx.fillStyle = "rgba(214,165,87,0.9)";
-      ctx.fillRect(iconX + 4.5 * s, iconY - 0.2 * s, 0.9 * s, 1.9 * s);
-      this.hitboxes.push({
-        id: "openNotebook",
-        x: iconX - 1.4 * s,
-        y: iconY - 1.4 * s,
-        w: iconSize + 2.8 * s,
-        h: iconSize + 2.8 * s
-      });
       ctx.textAlign = "left";
       ctx.textAlign = "right";
       ctx.font = `400 ${3.2 * s}px ${SANS}`;
@@ -11996,9 +12208,7 @@
         ctx.fillStyle = GOLD;
         ctx.fillText(`ORDEL, ${st.story.chapter === 2 ? "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8" : "1\uC7A5 \uC548\uAC1C \uAD11\uC7A5"}`, W / 2, py0 + 11 * s);
         ns(ctx);
-        if (pm.screen === "notebook") {
-          this.drawNotebookScreen(st, pm.selected, s, px0, py0, pw, ph);
-        } else if (pm.screen === "root") {
+        if (pm.screen === "root") {
           ctx.font = `800 ${8.2 * s}px ${SERIF}`;
           ctx.fillStyle = CREAM;
           ctx.fillText("\uC77C\uC2DC\uC815\uC9C0", W / 2, py0 + 25 * s);
@@ -12011,7 +12221,6 @@
           const bx = W / 2 - bw / 2;
           const items = [
             { id: "pauseResume", label: "\uACC4\uC18D\uD558\uAE30" },
-            { id: "pauseNotebook", label: "\uAC10\uCC30 \uC218\uCCA9" },
             { id: "pauseSave", label: "\uC800\uC7A5\uACFC \uBD88\uB7EC\uC624\uAE30" },
             { id: "pauseSettings", label: "\uC124\uC815" },
             { id: "pauseTitle", label: "\uD0C0\uC774\uD2C0\uB85C" }
@@ -12106,158 +12315,6 @@
         ctx.fillText = origFillText;
         this.pauseTexts = texts;
       }
-    }
-    /** 감찰 수첩 화면 — 수집한 단서(선택 기록)와 흔적의 제목·짧은 원문 요약 */
-    drawNotebookScreen(st, selected, s, px0, py0, pw, ph) {
-      const ctx = this.ctx;
-      const W = 320 * s;
-      const story = st.story;
-      const isCh2 = story.chapter === 2;
-      const clueDefs = isCh2 ? CH2_NOTEBOOK_CLUES : CH1_NOTEBOOK_CLUES;
-      const clueGot = (id) => {
-        if (id === "clueA") return story.clues.A;
-        if (id === "clueB") return story.clues.B;
-        if (id === "clueC") return story.clues.C;
-        if (id === "clueD") return story.clues.D;
-        if (id === "clueE") return story.clues.E;
-        if (id === "clueF") return story.clues.F;
-        return false;
-      };
-      const traceDefs = CH1_NOTEBOOK_TRACES;
-      const traceGot = (id) => story.traces[id] === true;
-      const clueN = clueDefs.filter((d) => clueGot(d.id)).length;
-      const traceN = traceDefs.filter((d) => traceGot(d.id)).length;
-      ctx.textAlign = "center";
-      hs(ctx);
-      ctx.font = `800 ${6 * s}px ${SERIF}`;
-      ctx.fillStyle = CREAM;
-      ctx.fillText("\uAC10\uCC30 \uC218\uCCA9", W / 2, py0 + 17 * s);
-      ns(ctx);
-      ctx.font = `500 ${2.7 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(214,165,87,0.9)";
-      ctx.fillText(
-        `\uAE30\uB85D\uD55C \uB2E8\uC11C ${clueN} / ${clueDefs.length}    \uD655\uC778\uD55C \uD754\uC801 ${traceN} / ${traceDefs.length}`,
-        W / 2,
-        py0 + 24.6 * s
-      );
-      ctx.strokeStyle = "rgba(214,165,87,0.35)";
-      ctx.lineWidth = Math.max(1, 0.22 * s);
-      ctx.beginPath();
-      ctx.moveTo(px0 + 10 * s, py0 + 28.6 * s);
-      ctx.lineTo(px0 + pw - 10 * s, py0 + 28.6 * s);
-      ctx.stroke();
-      ctx.textAlign = "left";
-      const margin = 10 * s;
-      const colW = 102 * s;
-      const colGap = 8 * s;
-      const colX1 = px0 + margin;
-      const colX2 = colX1 + colW + colGap;
-      const reversedClues = isCh2 ? reversedCluesOf(story) : [];
-      const drawRow = (colX, def, got, y2) => {
-        const reversed = got && reversedClues.includes(def.id);
-        const box = 5.8 * s;
-        const by = y2 + 0.2 * s;
-        if (got) {
-          ctx.fillStyle = GOLD;
-          ctx.fillRect(colX, by, box, box);
-          ctx.strokeStyle = GOLD_HI;
-        } else {
-          ctx.fillStyle = "rgba(12,10,13,0.7)";
-          ctx.fillRect(colX, by, box, box);
-          ctx.strokeStyle = "rgba(138,106,53,0.6)";
-        }
-        ctx.lineWidth = Math.max(1, 0.26 * s);
-        ctx.strokeRect(colX + 0.15 * s, by + 0.15 * s, box - 0.3 * s, box - 0.3 * s);
-        ctx.font = `700 ${3.2 * s}px ${SANS}`;
-        ctx.fillStyle = got ? "#1a130c" : "rgba(214,204,184,0.6)";
-        ctx.textAlign = "center";
-        ctx.fillText(def.letter, colX + box / 2, by + box - 1.25 * s);
-        ctx.textAlign = "left";
-        const tx = colX + 8.2 * s;
-        const maxW = colW - 8.2 * s;
-        ctx.font = `700 ${3 * s}px ${SANS}`;
-        ctx.fillStyle = got ? CREAM : "rgba(170,162,148,0.62)";
-        ctx.fillText(got ? def.title : "\uC544\uC9C1 \uAE30\uB85D\uD558\uC9C0 \uBABB\uD588\uB2E4", tx, y2 + 3.9 * s, maxW);
-        ctx.font = `400 ${2.2 * s}px ${SANS}`;
-        ctx.fillStyle = got ? reversed ? "rgba(236,160,140,0.95)" : "rgba(214,206,190,0.86)" : "rgba(150,142,128,0.5)";
-        const shownSummary = reversed ? Array.from(def.summary).reverse().join("") : def.summary;
-        ctx.fillText(got ? shownSummary : "\uD604\uC7A5\uC744 \uC0B4\uD3B4 \uD655\uC778\uD558\uBA74 \uC774\uACF3\uC5D0 \uB0A8\uB294\uB2E4.", tx, y2 + 7.9 * s, maxW);
-      };
-      let y = py0 + 36.5 * s;
-      ctx.font = `700 ${3.6 * s}px ${SERIF}`;
-      ctx.fillStyle = GOLD;
-      ctx.fillText("\uB2E8\uC11C", colX1, y);
-      ctx.font = `400 ${2.3 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(190,180,160,0.62)";
-      ctx.fillText("\uC120\uD0DD \uAE30\uB85D", colX1 + 27 * s, y);
-      y += 4.6 * s;
-      for (const def of clueDefs) {
-        drawRow(colX1, def, clueGot(def.id), y);
-        y += 12 * s;
-      }
-      let ry = py0 + 36.5 * s;
-      ctx.font = `700 ${3.6 * s}px ${SERIF}`;
-      ctx.fillStyle = GOLD;
-      ctx.fillText("\uD754\uC801", colX2, ry);
-      ctx.font = `400 ${2.3 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(190,180,160,0.62)";
-      ctx.fillText("\uD604\uC7A5\uC5D0 \uB0A8\uC544 \uC788\uB358 \uAC83", colX2 + 27 * s, ry);
-      ry += 4.6 * s;
-      for (const def of traceDefs) {
-        drawRow(colX2, def, traceGot(def.id), ry);
-        ry += 10.8 * s;
-      }
-      const pageY = py0 + 84.3 * s;
-      const pageH = 26.2 * s;
-      const pageX = colX1;
-      const pageW = colX2 + colW - colX1;
-      ctx.fillStyle = "rgba(20,16,13,0.72)";
-      ctx.fillRect(pageX, pageY, pageW, pageH);
-      ctx.strokeStyle = "rgba(138,106,53,0.55)";
-      ctx.lineWidth = Math.max(1, 0.24 * s);
-      ctx.strokeRect(pageX + 0.2 * s, pageY + 0.2 * s, pageW - 0.4 * s, pageH - 0.4 * s);
-      ctx.textAlign = "left";
-      ctx.font = `700 ${2.75 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(243,226,189,0.94)";
-      ctx.fillText("\uCCAB \uC7A5", pageX + 3.2 * s, pageY + 4.6 * s);
-      ctx.font = `500 ${2.35 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(228,214,184,0.88)";
-      ctx.fillText(NOTEBOOK_FIRST_PAGE_LINE, pageX + 12.5 * s, pageY + 4.6 * s, pageW - 15 * s);
-      const tenth = story.ch1TenthLine === "date" ? "\uC5F4 \uBC88\uC9F8 \uC904, \uC774\uB984\uC740 \uBE44\uC5B4 \uC788\uACE0 \uB0A0\uC9DC\uB9CC \uC801\uD600 \uC788\uB2E4." : story.ch1TenthLine === "weight" ? "\uC5F4 \uBC88\uC9F8 \uC904, \uC774\uB984 \uB300\uC2E0 \uBB34\uAC8C\uAC00 \uC801\uD600 \uC788\uB2E4." : "\uC5F4 \uBC88\uC9F8 \uC904, \uC11C\uBA85\uB780\uB9CC \uC788\uACE0 \uC774\uB984\uC740 \uBE44\uC5B4 \uC788\uB2E4.";
-      ctx.fillStyle = "rgba(214,165,87,0.9)";
-      ctx.fillText(tenth, pageX + 3.2 * s, pageY + 9.4 * s, pageW - 6.4 * s);
-      ctx.fillStyle = "rgba(196,186,166,0.82)";
-      ctx.fillText(NOTEBOOK_LEDGER_INSIDE_NOTE, pageX + 3.2 * s, pageY + 14 * s, pageW - 6.4 * s);
-      const gRec = recordedCluesOf(story);
-      const recN = (gRec.notice ? 1 : 0) + (gRec.roster ? 1 : 0) + (gRec.frame ? 1 : 0) + (gRec.wall ? 1 : 0);
-      const sd = shadowDepthOf(story);
-      if (guardMismatchRecorded(story)) {
-        ctx.fillStyle = "rgba(240,205,138,0.96)";
-        ctx.font = `600 ${2.45 * s}px ${SANS}`;
-        ctx.fillText(RECORD_MISMATCH_LINE, pageX + 3.2 * s, pageY + 18.7 * s, pageW - 6.4 * s);
-      } else if (recN > 0) {
-        ctx.fillStyle = "rgba(200,190,170,0.76)";
-        ctx.fillText(`\uD655\uC815 \uAE30\uB85D ${recN}\uACF3. \uC544\uC9C1 \uBD88\uC77C\uCE58\uB294 \uBCF4\uC774\uC9C0 \uC54A\uB294\uB2E4.`, pageX + 3.2 * s, pageY + 18.7 * s, pageW - 6.4 * s);
-      } else {
-        ctx.fillStyle = "rgba(176,166,150,0.62)";
-        ctx.fillText("\uC544\uC9C1 \uD655\uC815\uD55C \uAE30\uB85D\uC774 \uC5C6\uB2E4. \uD604\uC7A5\uC5D0\uC11C \uAE38\uAC8C \uB20C\uB7EC \uAE30\uB85D\uD55C\uB2E4.", pageX + 3.2 * s, pageY + 18.7 * s, pageW - 6.4 * s);
-      }
-      if (sd > 0) {
-        ctx.fillStyle = "rgba(184,170,150,0.7)";
-        ctx.fillText(`\uAE30\uB85D\uC744 \uD655\uC815\uD560\uC218\uB85D \uBC1C\uBC11 \uADF8\uB9BC\uC790\uAC00 \uAE38\uC5B4\uC9C4\uB2E4. \uC9C0\uAE08 ${sd}\uB2E8\uACC4.`, pageX + 3.2 * s, pageY + 22.9 * s, pageW - 6.4 * s);
-      }
-      ctx.textAlign = "center";
-      ctx.font = `400 ${2.45 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(190,180,160,0.6)";
-      ctx.fillText("Tab / I \uB610\uB294 \uC6B0\uC0C1\uB2E8 \uC218\uCCA9 \uC544\uC774\uCF58\uC73C\uB85C \uC5F4\uACE0 \uB2EB\uB294\uB2E4", W / 2, py0 + 113.6 * s);
-      const bbw = 92 * s;
-      const bbh = 11.4 * s;
-      const bbx = W / 2 - bbw / 2;
-      const bby = py0 + 118.5 * s;
-      const iBack = this.menuSeq;
-      this.drawMenuButton(ctx, bbx, bby, bbw, bbh, s, "\uB3CC\uC544\uAC00\uAE30", { selected: selected === iBack, fsUnits: 3.8 });
-      this.pushMenuHit({ id: "menuBack", row: iBack, x: bbx, y: bby, w: bbw, h: bbh });
-      ctx.textAlign = "left";
     }
     drawDialogue(st, s) {
       const ctx = this.ctx;
@@ -12359,11 +12416,12 @@
       const baseY = areaTop + Math.max(0, (areaH - totalLines * lineH) / 2) + bodyFs * 0.84;
       ctx.font = bodyFont;
       hs(ctx);
+      const reversedLine = dlg.resolvedReversedLineIndices.includes(dlg.lineIndex);
       ctx.fillStyle = "rgba(0,0,0,0.68)";
       for (let i = 0; i < Math.min(shownLines.length, maxLines); i++) {
         ctx.fillText(shownLines[i], textX + 0.6 * s, baseY + i * lineH + 0.7 * s);
       }
-      ctx.fillStyle = CREAM;
+      ctx.fillStyle = reversedLine ? "#ec9684" : CREAM;
       for (let i = 0; i < Math.min(shownLines.length, maxLines); i++) {
         ctx.fillText(shownLines[i], textX, baseY + i * lineH);
         drawnTexts.push(shownLines[i]);
@@ -15343,7 +15401,6 @@
     "titleContinue",
     "titleSettings",
     "pauseResume",
-    "pauseNotebook",
     "pauseSave",
     "pauseSettings",
     "pauseTitle",
@@ -15418,9 +15475,9 @@
       __publicField(this, "puddleWarpShown", false);
       __publicField(this, "exitBlockToastAt", -10);
       /* ── 「기록 확정」 홀드 · 반사 유예 · 전환 연출 ── */
-      /** 상호작용 키를 길게 누르는 동안의 홀드 상태 (0.65초 이상이면 수첩에 확정 기록) */
+      /** 상호작용 키를 길게 누르는 동안의 홀드 상태 (0.65초 이상이면 확정 기록) */
       __publicField(this, "hold", null);
-      /** 봉쇄 명령서 조작 안내 토스트("길게 눌러 수첩에 확정 기록을 남긴다") 최초 1회 표시 여부 */
+      /** 봉쇄 명령서 조작 안내 토스트("길게 눌러 확정 기록을 남긴다") 최초 1회 표시 여부 */
       __publicField(this, "noticeRecordHintShown", false);
       /** 제2장 「거꾸로 기록」으로 추적 개체를 당긴 마지막 결과(검증용) */
       __publicField(this, "lastCh2Pull", null);
@@ -15434,7 +15491,7 @@
       __publicField(this, "transitionBell2", null);
       __publicField(this, "tenthLineBellPlan", 0);
       __publicField(this, "tenthLineBellsPlayed", 0);
-      /** 1장 종료 → 2장 전환 때 수첩 열 번째 줄에 남길 기록 (close → date · open → weight) */
+      /** 1장 종료 → 2장 전환 때 장부 열 번째 줄에 남길 기록 (close → date · open → weight) */
       __publicField(this, "pendingTenthLine", null);
       /* ── 제2장 「잠긴 종루」 ── */
       __publicField(this, "ch2Data", null);
@@ -15461,8 +15518,6 @@
       __publicField(this, "slots", [null, null, null]);
       /** 일시정지 중에는 게임 진행(이동·괴물·타이머)을 멈춘다 */
       __publicField(this, "paused", false);
-      /** 감찰 수첩을 탐색 중(Tab/I/아이콘) 직접 열었는지 — 닫을 때 일시정지가 아니라 바로 게임으로 돌아간다 */
-      __publicField(this, "notebookFromGameplay", false);
       /** 실제 터치 입력이 한 번이라도 들어왔는지(데스크톱에서 모바일 UI를 숨기기 위한 감지) */
       __publicField(this, "touchDetected", false);
       /* ── 첫 5분: 작은 이상 현상(가로등 꺼짐 + 문 틈 그림자, 점프스케어 아님) ── */
@@ -15552,7 +15607,6 @@
           "KeyD",
           "Enter",
           "Tab",
-          "KeyI",
           "Escape",
           "KeyZ",
           "Digit1",
@@ -15821,7 +15875,10 @@
           confirmedClues: confirmedCluesOf(this.story),
           lastMonsterPull: this.lastCh2Pull ? { ...this.lastCh2Pull } : null,
           hideSpots: this.currentScene.hideSpots.map((h) => ({ id: h.id, label: h.label, x: h.interact.x, y: h.interact.y })),
-          interactPoints: this.currentScene.interactPoints.map((p) => ({ id: p.id, x: p.x, y: p.y, radius: p.radius }))
+          interactPoints: this.currentScene.interactPoints.map((p) => ({ id: p.id, x: p.x, y: p.y, radius: p.radius })),
+          entranceWall: { ...CH2_ENTRANCE_WALL },
+          barDoor: this.currentScene.props.filter((p) => p.kind === "barDoor").map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, bottom: p.y + p.h, centerX: p.x + p.w / 2 }))[0] ?? null,
+          puddles: (this.currentScene.puddles ?? []).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, glass: !!p.glass }))
         }),
         debugTriggerBell: (source) => this.triggerBell(source || "debug"),
         debugEnterChapter2: () => this.enterChapter2(true),
@@ -15919,15 +15976,6 @@
         activateMenu: (id) => this.activateMenu(id),
         debugOpenPause: () => this.openPause(),
         debugClosePause: () => this.closePause(),
-        debugOpenNotebook: () => this.openNotebook(true),
-        debugCloseNotebook: () => this.closeNotebook(),
-        notebookInfo: () => ({
-          open: this.menuScreen === "notebook",
-          fromGameplay: this.notebookFromGameplay,
-          hudTexts: [...this.ui.hudTexts],
-          texts: [...this.ui.pauseTexts],
-          hitboxes: this.ui.hitboxes.map((h) => ({ ...h }))
-        }),
         debugSaveSlot: (i) => this.saveToSlot(i),
         debugLoadSlot: (i) => this.loadSlot(i),
         debugSetSetting: (key, value) => this.changeSetting(key, value),
@@ -16185,10 +16233,6 @@
           return;
         }
         if (this.transition) return;
-        if (hit && hit.id === "openNotebook") {
-          this.openNotebook(true);
-          return;
-        }
         if (this.story.mode === "dead") {
           if (hit?.id === "retry") this.retryFromCheckpoint();
           return;
@@ -16468,14 +16512,6 @@
       this.dialogue.advance();
     }
     pressKey(code) {
-      if (this.menuScreen === "notebook") {
-        if (code === "Escape" || code === "Tab" || code === "KeyI") this.closeNotebook();
-        else if (code === "KeyM") this.toggleMute();
-        else if (code === "ArrowUp" || code === "KeyW") this.menuNav(-1);
-        else if (code === "ArrowDown" || code === "KeyS") this.menuNav(1);
-        else if (code === "Enter" || code === "Space" || code === "KeyE" || code === "KeyZ") this.menuActivate();
-        return;
-      }
       if (this.phase === "title" || this.menuScreen) {
         if (code === "ArrowUp" || code === "KeyW") this.menuNav(-1);
         else if (code === "ArrowDown" || code === "KeyS" || code === "Tab") this.menuNav(1);
@@ -16537,10 +16573,6 @@
         return;
       }
       if (this.story.mode !== "explore") return;
-      if (code === "Tab" || code === "KeyI") {
-        this.openNotebook(true);
-        return;
-      }
       if (code === "Enter" || code === "KeyE" || code === "Space" || code === "KeyZ") this.onInteractDown(code);
       else if (code === "KeyF") this.toggleShutter();
       else if (code === "KeyM") this.toggleMute();
@@ -16791,10 +16823,6 @@
       if (h) this.activateMenu(h.id);
     }
     menuBack() {
-      if (this.menuScreen === "notebook") {
-        this.closeNotebook();
-        return;
-      }
       if (this.phase === "title") {
         if (this.menuScreen === "titleSettings") {
           this.menuScreen = "title";
@@ -16835,12 +16863,6 @@
           break;
         case "pauseResume":
           this.closePause();
-          break;
-        case "pauseNotebook":
-          this.notebookFromGameplay = false;
-          this.menuScreen = "notebook";
-          this.menuIndex = 0;
-          this.audio.play("ui");
           break;
         case "pauseSave":
           this.refreshTitleData();
@@ -16931,7 +16953,6 @@
       this.paused = false;
       this.menuScreen = null;
       this.menuIndex = 0;
-      this.notebookFromGameplay = false;
       this.overlayDismissed = true;
       this.refreshViewModeUi();
       this.audio.play("ui");
@@ -16956,7 +16977,6 @@
       this.paused = false;
       this.menuScreen = null;
       this.menuIndex = 0;
-      this.notebookFromGameplay = false;
       this.overlayDismissed = true;
       this.refreshViewModeUi();
       this.restoreCheckpoint(snap);
@@ -16979,40 +16999,6 @@
       this.paused = false;
       this.menuScreen = null;
       this.menuIndex = 0;
-      this.notebookFromGameplay = false;
-      this.audio.play("ui");
-    }
-    /** 감찰 수첩 열기 — 탐색 중(Tab/I/우상단 아이콘)이면 게임을 멈추고, 일시정지 메뉴에서도 같은 수첩을 연다 */
-    openNotebook(fromGameplay) {
-      if (this.phase !== "playing" || this.transition) return;
-      if (this.opening.active) return;
-      if (fromGameplay) {
-        if (this.paused || this.menuScreen || this.dialogue.active || this.story.mode !== "explore") return;
-        this.paused = true;
-        this.notebookFromGameplay = true;
-        this.keys.clear();
-        this.syncMoveInput();
-        this.joystickRelease?.();
-        this.setTouchDirs({ up: false, down: false, left: false, right: false });
-      } else {
-        this.notebookFromGameplay = false;
-      }
-      this.menuScreen = "notebook";
-      this.menuIndex = 0;
-      this.audio.play("ui");
-    }
-    /** 감찰 수첩 닫기 — 탐색 중 열었으면 바로 복귀, 일시정지에서 열었으면 일시정지 루트로 */
-    closeNotebook() {
-      if (this.menuScreen !== "notebook") return;
-      if (this.notebookFromGameplay) {
-        this.menuScreen = null;
-        this.paused = false;
-        this.menuIndex = 0;
-      } else {
-        this.menuScreen = "pause";
-        this.menuIndex = 0;
-      }
-      this.notebookFromGameplay = false;
       this.audio.play("ui");
     }
     /** 일시정지 → 타이틀로: 현재 진행을 자동 저장(가능하면) 후 타이틀 화면으로 돌아간다 */
@@ -17020,7 +17006,6 @@
       this.paused = false;
       this.menuScreen = "title";
       this.menuIndex = 0;
-      this.notebookFromGameplay = false;
       this.phase = "title";
       this.overlayDismissed = false;
       this.keys.clear();
@@ -17730,7 +17715,7 @@
         this.confirmRecord(h.id);
       }
     }
-    /** 기록 확정 완료 — 수첩에 확정하고 shadowDepth 를 1 올린다. 물웅덩이는 기록할 수 없다(무자막). */
+    /** 기록 확정 완료 — 기록을 확정하고 shadowDepth 를 1 올린다. 물웅덩이는 기록할 수 없다(무자막). */
     confirmRecord(id) {
       if (this.story.chapter === 2) return this.confirmCh2Record(id);
       if (this.story.chapter !== 1) return false;
@@ -17747,7 +17732,7 @@
       const def = keyMap[id];
       if (!def) return false;
       if (isRecorded(this.story, def.key)) {
-        this.toast("\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uD655\uC815\uD55C \uAE30\uB85D\uC774\uB2E4.");
+        this.toast("\uC774\uBBF8 \uD655\uC815\uD55C \uAE30\uB85D\uC774\uB2E4.");
         this.audio.play("ui");
         return false;
       }
@@ -17767,7 +17752,7 @@
     }
     /**
      * 제2장 기록 확정 — 「종소리 중 거꾸로 기록」.
-     * - 종소리로 정상성 필터가 풀린 동안 기록하면 수첩 문장이 거꾸로 적힌다(독백·자막 없음).
+     * - 종소리로 정상성 필터가 풀린 동안 기록하면 문장이 거꾸로 적힌다(독백·자막 없음).
      *   이때는 shadowDepth 가 오르지 않고 잔류 개체를 한 구역 가깝게 당긴다.
      * - 종소리가 멎은 뒤 다시 기록하면 정상 문장으로 바로잡히고 shadowDepth 가 1 오른다(단서당 1회).
      */
@@ -17779,7 +17764,11 @@
       const filterOff = st.ch2.filterRemaining > 0;
       const res = recordCh2Clue(st, def.clueId, filterOff);
       if (res.already) {
-        this.toast("\uC774\uBBF8 \uC218\uCCA9\uC5D0 \uD655\uC815\uD55C \uAE30\uB85D\uC774\uB2E4.");
+        this.toast("\uC774\uBBF8 \uD655\uC815\uD55C \uAE30\uB85D\uC774\uB2E4.");
+        this.audio.play("ui");
+        return false;
+      }
+      if (!res.changed && res.reversed) {
         this.audio.play("ui");
         return false;
       }
@@ -17850,7 +17839,7 @@
         case "notice":
           if (!this.noticeRecordHintShown && !isRecorded(this.story, "notice")) {
             this.noticeRecordHintShown = true;
-            this.toast("\uAE38\uAC8C \uB20C\uB7EC \uC218\uCCA9\uC5D0 \uD655\uC815 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4");
+            this.toast("\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4");
           }
           this.openDialogue(buildNoticeTree(this.story.clues.A), "notice");
           break;
@@ -17945,7 +17934,14 @@
         case "ch2ClueD":
           if (this.ch2Data) {
             this.openDialogue(
-              buildCh2ClueTree(this.ch2Data, "clue_d_schedule", "ch2ClueD", "D", this.story.clues.D),
+              buildCh2ClueTree(
+                this.ch2Data,
+                "clue_d_schedule",
+                "ch2ClueD",
+                "D",
+                this.story.clues.D,
+                isCh2ClueReversed(this.story, "clueD")
+              ),
               "clue_d_schedule"
             );
           }
@@ -17953,7 +17949,14 @@
         case "ch2ClueE":
           if (this.ch2Data) {
             this.openDialogue(
-              buildCh2ClueTree(this.ch2Data, "clue_e_warden_log", "ch2ClueE", "E", this.story.clues.E),
+              buildCh2ClueTree(
+                this.ch2Data,
+                "clue_e_warden_log",
+                "ch2ClueE",
+                "E",
+                this.story.clues.E,
+                isCh2ClueReversed(this.story, "clueE")
+              ),
               "clue_e_warden_log"
             );
           }
@@ -17961,7 +17964,14 @@
         case "ch2ClueF":
           if (this.ch2Data) {
             this.openDialogue(
-              buildCh2ClueTree(this.ch2Data, "clue_f_key_ledger", "ch2ClueF", "F", this.story.clues.F),
+              buildCh2ClueTree(
+                this.ch2Data,
+                "clue_f_key_ledger",
+                "ch2ClueF",
+                "F",
+                this.story.clues.F,
+                isCh2ClueReversed(this.story, "clueF")
+              ),
               "clue_f_key_ledger"
             );
           }
@@ -18822,7 +18832,7 @@
         settings: settingsView
       } : null;
       const pauseMenu = !inTitle && this.menuScreen ? {
-        screen: this.menuScreen === "slots" ? "slots" : this.menuScreen === "pauseSettings" ? "settings" : this.menuScreen === "notebook" ? "notebook" : "root",
+        screen: this.menuScreen === "slots" ? "slots" : this.menuScreen === "pauseSettings" ? "settings" : "root",
         selected: this.menuIndex,
         slots: this.slots.map(
           (sl) => sl ? { chapter: sl.chapter, label: sl.label, summary: saveSummaryText(sl), time: formatSavedAt(sl.savedAt) } : null
@@ -18876,8 +18886,6 @@
         menuScreen: this.menuScreen,
         menuIndex: this.menuIndex,
         paused: this.paused,
-        notebookOpen: this.menuScreen === "notebook",
-        notebookFromGameplay: this.notebookFromGameplay,
         settings: { ...this.settings },
         anomaly: { state: this.anomaly.state, t: Math.round(this.anomaly.t * 100) / 100, seen: st.anomalySeen, lampOut: Math.round(this.anomalyLampOut * 100) / 100, shadow: Math.round(this.anomalyShadow * 100) / 100 },
         openingChoice: st.openingChoice,
@@ -19013,6 +19021,7 @@
           visibleText: d.active ? d.visibleText : "",
           currentLine: d.active ? d.currentLine : "",
           lines: d.active ? [...d.resolvedLines] : [],
+          reversedLineIndices: d.active ? [...d.resolvedReversedLineIndices] : [],
           martaStage: d.active ? d.node?.martaStage ?? null : null
         },
         interact: this.currentInteract ? { ...this.currentInteract } : null,
