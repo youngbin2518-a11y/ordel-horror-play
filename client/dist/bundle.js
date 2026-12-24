@@ -9681,34 +9681,21 @@
       ctx.fillRect(head.x - 28, head.y - 42, 56, 56);
       ctx.restore();
     }
-    /** 제2장 필터 OFF — 어둠 속 종지기의 시야 원뿔(붉은/보라)과 순찰 경로 흔적이 또렷해진다 */
+    /**
+     * 제2장 필터 OFF — 괴물이 지나온 자리의 흔적 실루엣만 남긴다.
+     * 순찰 경로 점선과 시야 원뿔(채움·경계선·스캔 호)은 표시하지 않는다(시야/추격 AI는 localMonster.ts에서 그대로 동작).
+     * 경계/추격 시엔 붉은색, 순찰 중엔 은은한 어두운 보라빛.
+     */
     drawCh2MonsterReveal(ctx, rs) {
       const m = rs.monster;
       if (!m.active) return;
       const t = rs.time;
       const alerted = m.state === "chase" || m.state === "suspicious" || m.state === "search";
       const pulse = 0.78 + 0.22 * Math.sin(t * 7.5);
-      const wps = m.waypoints;
-      if (wps.length > 1) {
-        ctx.save();
-        for (let i = 0; i < wps.length; i++) {
-          const a = wps[i];
-          const b = wps[(i + 1) % wps.length];
-          const len = Math.hypot(b.x - a.x, b.y - a.y);
-          if (len < 1) continue;
-          const step = 14;
-          const nx = (b.x - a.x) / len;
-          const ny = (b.y - a.y) / len;
-          for (let d = 0; d < len; d += step) {
-            const dx = a.x + nx * d;
-            const dy = a.y + ny * d;
-            if (dx < this.cam.x - 20 || dx > this.cam.x + VIEW_W + 20 || dy < this.cam.y - 20 || dy > this.cam.y + VIEW_H + 20) continue;
-            px(ctx, Math.round(dx), Math.round(dy), 2, 2, `rgba(150,110,240,${0.42 * pulse})`);
-            px(ctx, Math.round(dx) + 1, Math.round(dy) + 1, 1, 1, `rgba(220,200,255,${0.35 * pulse})`);
-          }
-        }
-        const trail = m.trail;
+      const trail = m.trail;
+      if (trail.length > 0) {
         const sil = getGhostSilhouette("monster", m.dir, 0, 0, alerted ? "#ff6a6a" : "#a98cf5");
+        ctx.save();
         ctx.globalAlpha = 0.16 + 0.08 * pulse;
         for (let i = Math.max(0, trail.length - 3); i < trail.length; i++) {
           const tp = trail[i];
@@ -9717,46 +9704,8 @@
           const h = 32;
           ctx.drawImage(sil, Math.round(tp.x - w / 2), Math.round(tp.y - h + 2), w, h);
         }
-        ctx.globalAlpha = 1;
         ctx.restore();
       }
-      const ex = Math.round(m.x);
-      const ey = Math.round(m.y - 14);
-      const range = m.visionRange(rs.player.shutterClosed);
-      const half = m.visionHalfAngle();
-      const a0 = m.facing - half;
-      const a1 = m.facing + half;
-      const col = alerted ? [255, 70, 70] : [172, 104, 255];
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const grad = ctx.createRadialGradient(ex, ey, 6, ex, ey, range);
-      grad.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},${0.42 * pulse})`);
-      grad.addColorStop(0.62, `rgba(${col[0]},${col[1]},${col[2]},${0.24 * pulse})`);
-      grad.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},0.03)`);
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.moveTo(ex, ey);
-      ctx.arc(ex, ey, range, a0, a1);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      ctx.strokeStyle = alerted ? `rgba(255,110,100,${0.85 * pulse})` : `rgba(196,150,255,${0.8 * pulse})`;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(ex, ey);
-      ctx.lineTo(ex + Math.cos(a0) * range, ey + Math.sin(a0) * range);
-      ctx.moveTo(ex, ey);
-      ctx.lineTo(ex + Math.cos(a1) * range, ey + Math.sin(a1) * range);
-      ctx.stroke();
-      for (let k = 1; k <= 3; k++) {
-        const rr = range * k / 3.4;
-        ctx.strokeStyle = alerted ? `rgba(255,90,90,${0.28 * pulse})` : `rgba(170,130,250,${0.26 * pulse})`;
-        ctx.beginPath();
-        ctx.arc(ex, ey, rr, a0, a1);
-        ctx.stroke();
-      }
-      ctx.restore();
     }
     /** 제2장 종소리 2.0초 — 미세 크로마틱/스캔라인/붉은 비네트 왜곡 */
     drawFilterDistortion(ctx, rs) {
