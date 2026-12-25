@@ -40,6 +40,7 @@
     "inspector_ch1_nolantern": "characters/inspector_ch1_nolantern.png",
     "obj_ch2_confessional": "objects/ch2_confessional.png",
     "obj_ch2_storage": "objects/ch2_storage.png",
+    "obj_ch2_storage_small": "objects/ch2_storage_small.png",
     "obj_ch2_pillar": "objects/ch2_pillar.png",
     "obj_ch2_clue_d": "objects/ch2_clue_d.png",
     "obj_ch2_clue_e": "objects/ch2_clue_e.png",
