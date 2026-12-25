@@ -63,6 +63,16 @@
     "obj_trace_helmet": "objects/obj_trace_helmet.png",
     "obj_prop_sack": "objects/prop_sack.png",
     "obj_prop_cask": "objects/prop_cask.png",
-    "bg_title_ch1": "bg/title_ch1.png"
+    "bg_title_ch1": "bg/title_ch1.png",
+    "obj_ch2_floor_seal": "objects/ch2_floor_seal.png",
+    "obj_ch2_floor_crack": "objects/ch2_floor_crack.png",
+    "obj_ch2_sconce": "objects/ch2_sconce.png",
+    "obj_ch2_rope_coil": "objects/ch2_rope_coil.png",
+    "obj_ch2_wax_drips": "objects/ch2_wax_drips.png",
+    "obj_ch2_brazier": "objects/ch2_brazier.png",
+    "obj_ch2_cracked_crate": "objects/ch2_cracked_crate.png",
+    "obj_ch2_wall_stain": "objects/ch2_wall_stain.png",
+    "obj_ch2_wall_stain_b": "objects/ch2_wall_stain_b.png",
+    "obj_ch2_ringer_relic": "objects/ch2_ringer_relic.png"
   }
 }
