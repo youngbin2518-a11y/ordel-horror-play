@@ -4971,6 +4971,7 @@
     "inspector_ch1_nolantern",
     "obj_ch2_confessional",
     "obj_ch2_storage",
+    "obj_ch2_storage_small",
     "obj_ch2_pillar",
     "obj_ch2_clue_d",
     "obj_ch2_clue_e",
@@ -5045,6 +5046,7 @@
     inspector_ch1_nolantern: "characters/inspector_ch1_nolantern.png",
     obj_ch2_confessional: "objects/ch2_confessional.png",
     obj_ch2_storage: "objects/ch2_storage.png",
+    obj_ch2_storage_small: "objects/ch2_storage_small.png",
     obj_ch2_pillar: "objects/ch2_pillar.png",
     obj_ch2_clue_d: "objects/ch2_clue_d.png",
     obj_ch2_clue_e: "objects/ch2_clue_e.png",
@@ -6705,7 +6707,10 @@
       if (kind === "confessional" && this.drawObjectExact(ctx, "obj_ch2_confessional", p.x, p.y, p.w, p.h)) return;
       if (kind === "crate" && p.id === "p_crate_0" && this.drawObject(ctx, "obj_prop_sack", p.x + p.w / 2 + 1, p.y + p.h + 1, 24)) return;
       if (kind === "crate" && p.id === "p_crate_1" && this.drawObject(ctx, "obj_prop_cask", p.x + p.w / 2, p.y + p.h + 1, 18)) return;
-      if (kind === "crate" && p.id.startsWith("p_ch2_crate") && this.drawObjectExact(ctx, "obj_ch2_storage", p.x, p.y, p.w, p.h)) return;
+      if (kind === "crate" && p.id.startsWith("p_ch2_crate")) {
+        const storageKey = p.id === "p_ch2_crate_b" ? "obj_ch2_storage_small" : "obj_ch2_storage";
+        if (this.drawObjectExact(ctx, storageKey, p.x, p.y, p.w, p.h)) return;
+      }
       if (kind === "pillar" && this.drawObjectContain(ctx, "obj_ch2_pillar", p.x - 4, p.y - 10, p.w + 8, p.h + 18)) return;
       if (kind === "clueSheet") {
         const v = p.variant ?? 0;
@@ -7442,16 +7447,18 @@
         if (p.kind === "reliefSign" || p.kind === "clueSheet" || p.kind === "ch2Lever" || p.kind === "gate" || p.kind === "exitDoor" || p.kind === "barDoor" || p.kind === "bellRope" || p.kind === "bell" || // 제2장 보강 소품(바닥 각인·균열·촛농·벽면 촛대·이끼·종지기 잔재) — 이미지 자체에 접지가 있어 그림자 타원을 따로 깔지 않는다
         p.kind === "ch2Deco" || p.kind === "ringerRelic")
           continue;
+        const isPillar = p.kind === "pillar";
+        const isCh2Crate = p.kind === "crate" && p.id.startsWith("p_ch2_crate");
         const cx = p.x + p.w / 2;
-        const bottom = p.y + p.h;
+        const bottom = p.y + p.h + (isPillar ? 8 : 0);
         const isLamp = p.kind === "lamp";
         const isCrate = p.kind === "crate";
         const isTree = p.kind === "tree";
         const isDesk = p.kind === "desk";
-        const rx = isLamp ? 8.2 : isCrate ? Math.max(5.5, p.w * 0.58) : isTree ? 6.2 : Math.max(5, p.w * 0.56);
-        const ry = isLamp ? 3 : isCrate ? 2.9 : isTree ? 2.8 : isDesk ? 3.2 : 3.1;
-        this.softShadowEllipse(ctx, cx + 1.8, bottom + 0.4, rx * 1.26, ry * 1.3, 0.24);
-        this.softShadowEllipse(ctx, cx + 0.3, bottom - 0.3, rx, ry, 0.5);
+        const rx = isPillar ? p.w * 0.8 : isCh2Crate ? Math.max(6, p.w * 0.48) : isLamp ? 8.2 : isCrate ? Math.max(5.5, p.w * 0.58) : isTree ? 6.2 : Math.max(5, p.w * 0.56);
+        const ry = isPillar ? 3.6 : isLamp ? 3 : isCrate ? 2.9 : isTree ? 2.8 : isDesk ? 3.2 : 3.1;
+        this.softShadowEllipse(ctx, cx + 1.8, bottom + 0.4, rx * 1.26, ry * 1.3, isPillar ? 0.3 : 0.24);
+        this.softShadowEllipse(ctx, cx + 0.3, bottom - 0.3, rx, ry, isPillar ? 0.56 : 0.5);
       }
     }
     /* ─────────────────────────── 제1장 성문·광장 그래픽 보완 ─────────────────────────── */
