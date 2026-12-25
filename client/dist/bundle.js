@@ -561,12 +561,30 @@
       },
       { id: "p_crate_in", kind: "crate", x: 256, y: 160, w: 16, h: 16, solid: { x: 257, y: 168, w: 14, h: 8 } },
       { id: "p_barrel_in", kind: "barrel", x: 273, y: 127, w: 14, h: 17, solid: { x: 274, y: 135, w: 12, h: 9 } },
-      { id: "p_exitdoor", kind: "doorInterior", x: 144, y: 174, w: 32, h: 18 }
+      { id: "p_exitdoor", kind: "doorInterior", x: 144, y: 174, w: 32, h: 18 },
+      // 2026-12-25 Part 1 — 경비실 실내 소품 밀도 보강(모두 충돌 없음 · 기존 이동 동선·캐비닛 은신·3러버 퍼즐을 막지 않는다)
+      // 낡은 카펫 러너(바닥 레이어) — 출입문(144..176) 앞에서 책상(116..182 × 38..66) 앞까지 이어지는 세로 러너
+      { id: "p_ch1_gh_carpet", kind: "ch1Deco", x: 145, y: 68, w: 30, h: 104, variant: 0 },
+      // 흩어진 서류/양피지 뭉치(바닥 데칼) — 책상 오른쪽 앞 · 캐비닛 옆
+      { id: "p_ch1_gh_papers_0", kind: "ch1Deco", x: 194, y: 78, w: 24, h: 20, variant: 1 },
+      { id: "p_ch1_gh_papers_1", kind: "ch1Deco", x: 54, y: 104, w: 24, h: 20, variant: 1 },
+      // 나무 의자 — 책상 오른쪽 끝 옆(이동 경로 (150,40)→(206,44) 아래 · 통행 막지 않음)
+      { id: "p_ch1_gh_chair", kind: "ch1Deco", x: 188, y: 52, w: 20, h: 24, variant: 2 },
+      // 벽면 낡은 구역 지도 게시판 — 북쪽 벽 근무표(86..104)와 레버 I(144..160) 사이, 책상 위
+      { id: "p_ch1_gh_map", kind: "ch1Deco", x: 106, y: 3, w: 36, h: 24, variant: 3 },
+      // 벽면 철제 촛대 — 레버0·근무표 사이 / 액자·레버2 사이 / 서쪽 벽 캐비닛 위
+      { id: "p_ch1_gh_sconce_0", kind: "ch1Deco", x: 66, y: 4, w: 12, h: 20, variant: 4 },
+      { id: "p_ch1_gh_sconce_1", kind: "ch1Deco", x: 220, y: 4, w: 12, h: 20, variant: 4 },
+      { id: "p_ch1_gh_sconce_2", kind: "ch1Deco", x: 2, y: 84, w: 12, h: 20, variant: 4 }
     ];
     const lights = [
       { id: "l_guard_room", x: 160, y: 64, radius: 66, color: "#d9963f", flicker: 0.18 },
       { id: "l_guard_lever_l", x: 56, y: 36, radius: 50, color: "#d9963f", flicker: 0.22 },
-      { id: "l_guard_room2", x: 48, y: 118, radius: 34, color: "#4f6b8f", flicker: 0.06 }
+      { id: "l_guard_room2", x: 48, y: 118, radius: 34, color: "#4f6b8f", flicker: 0.06 },
+      // 2026-12-25 Part 1 — 벽면 촛대의 은은한 따뜻한 명암(책상 주변·캐비닛 주변)
+      { id: "l_gh_sconce_0", x: 72, y: 14, radius: 30, color: "#d9963f", flicker: 0.22 },
+      { id: "l_gh_sconce_1", x: 226, y: 14, radius: 30, color: "#d9963f", flicker: 0.22 },
+      { id: "l_gh_sconce_2", x: 10, y: 96, radius: 28, color: "#d9963f", flicker: 0.24 }
     ];
     const hideSpots = [
       {
@@ -723,6 +741,17 @@
     props.push({ id: "p_ch2_top_rope0", kind: "ch2Deco", x: 606, y: 92, w: 26, h: 14, variant: 1 });
     props.push({ id: "p_ch2_top_wax0", kind: "ch2Deco", x: 676, y: 84, w: 24, h: 12, variant: 2 });
     props.push({ id: "p_ch2_top_crack0", kind: "ch2Deco", x: 690, y: 60, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_floor_carpet0", kind: "ch2Deco", x: 180, y: 372, w: 144, h: 26, variant: 9 });
+    props.push({ id: "p_ch2_floor_carpet1", kind: "ch2Deco", x: 244, y: 328, w: 30, h: 40, variant: 10 });
+    props.push({ id: "p_ch2_floor_grate0", kind: "ch2Deco", x: 148, y: 248, w: 24, h: 22, variant: 11 });
+    props.push({ id: "p_ch2_floor_grate1", kind: "ch2Deco", x: 172, y: 548, w: 24, h: 22, variant: 11 });
+    props.push({ id: "p_ch2_floor_rubble0", kind: "ch2Deco", x: 100, y: 398, w: 52, h: 26, variant: 12 });
+    props.push({ id: "p_ch2_floor_rubble1", kind: "ch2Deco", x: 308, y: 162, w: 52, h: 26, variant: 12 });
+    props.push({ id: "p_ch2_floor_rubble2", kind: "ch2Deco", x: 596, y: 160, w: 52, h: 26, variant: 12 });
+    props.push({ id: "p_ch2_floor_rubble3", kind: "ch2Deco", x: 712, y: 392, w: 52, h: 26, variant: 12 });
+    props.push({ id: "p_ch2_floor_rubble4", kind: "ch2Deco", x: 240, y: 272, w: 34, h: 28, variant: 13 });
+    props.push({ id: "p_ch2_floor_rubble5", kind: "ch2Deco", x: 100, y: 206, w: 34, h: 28, variant: 13 });
+    props.push({ id: "p_ch2_floor_rubble6", kind: "ch2Deco", x: 500, y: 156, w: 34, h: 28, variant: 13 });
     props.push({ id: "p_ch2_gate", kind: "gate", x: 670, y: 98, w: 36, h: 30 });
     props.push({ id: "p_ch2_clue_f", kind: "clueSheet", x: 646, y: 82, w: 20, h: 14, variant: 2 });
     props.push({ id: "p_ch2_keybundle", kind: "keyBundle", x: 762, y: 58, w: 20, h: 26, solid: { x: 764, y: 76, w: 16, h: 8 } });
@@ -4994,6 +5023,17 @@
     "obj_ch2_wall_stain",
     "obj_ch2_wall_stain_b",
     "obj_ch2_ringer_relic",
+    "obj_ch1_ruined_wall",
+    "obj_ch1_guard_carpet",
+    "obj_ch1_guard_papers",
+    "obj_ch1_guard_chair",
+    "obj_ch1_guard_map",
+    "obj_ch1_guard_sconce",
+    "obj_ch2_floor_carpet",
+    "obj_ch2_floor_carpet_b",
+    "obj_ch2_floor_grate",
+    "obj_ch2_floor_rubble_a",
+    "obj_ch2_floor_rubble_b",
     "walk_inspector_ch1",
     "walk_inspector_ch1_nolantern",
     "walk_inspector_damaged",
@@ -5073,6 +5113,17 @@
     obj_ch2_wall_stain: "objects/ch2_wall_stain.png",
     obj_ch2_wall_stain_b: "objects/ch2_wall_stain_b.png",
     obj_ch2_ringer_relic: "objects/ch2_ringer_relic.png",
+    obj_ch1_ruined_wall: "objects/ch1_ruined_wall.png",
+    obj_ch1_guard_carpet: "objects/ch1_guard_carpet.png",
+    obj_ch1_guard_papers: "objects/ch1_guard_papers.png",
+    obj_ch1_guard_chair: "objects/ch1_guard_chair.png",
+    obj_ch1_guard_map: "objects/ch1_guard_map.png",
+    obj_ch1_guard_sconce: "objects/ch1_guard_sconce.png",
+    obj_ch2_floor_carpet: "objects/ch2_floor_carpet.png",
+    obj_ch2_floor_carpet_b: "objects/ch2_floor_carpet_b.png",
+    obj_ch2_floor_grate: "objects/ch2_floor_grate.png",
+    obj_ch2_floor_rubble_a: "objects/ch2_floor_rubble_a.png",
+    obj_ch2_floor_rubble_b: "objects/ch2_floor_rubble_b.png",
     walk_inspector_ch1: "characters/walk_inspector_ch1.png",
     walk_inspector_ch1_nolantern: "characters/walk_inspector_ch1_nolantern.png",
     walk_inspector_damaged: "characters/walk_inspector_damaged.png",
@@ -5944,6 +5995,7 @@
       for (const p of rs.scene.props) {
         let sortY = p.kind === "doorInterior" ? 60 : p.y + p.h;
         if (p.kind === "ch2Deco" && (p.variant ?? 0) >= 7) sortY = -40 + p.y * 1e-3;
+        if (p.kind === "ch1Deco" && (p.variant ?? 0) <= 1) sortY = -40 + p.y * 1e-3;
         if (p.kind === "ch2Deco" && (p.variant ?? 0) < 7 && p.y >= 620) sortY = CH2_ENTRANCE_WALL.baseY + 0.2 + p.y * 1e-3;
         if (p.kind === "trace") {
           if (p.traceId === "clawMarks") sortY = SOUTH_WALL.baseY + 0.5;
@@ -6712,6 +6764,7 @@
         return;
       }
       if (kind === "cart" && this.drawObject(ctx, "obj_cart", p.x + p.w / 2, p.y + p.h, 78)) return;
+      if (kind === "ruinedWall" && this.drawObjectExact(ctx, "obj_ch1_ruined_wall", p.x, p.y, p.w, p.h)) return;
       if (kind === "cabinet" && this.drawObject(ctx, "obj_cabinet", p.x + p.w / 2, p.y + p.h, 28)) return;
       if (kind === "confessional" && this.drawObjectExact(ctx, "obj_ch2_confessional", p.x, p.y, p.w, p.h)) return;
       if (kind === "crate" && p.id === "p_crate_0" && this.drawObject(ctx, "obj_prop_sack", p.x + p.w / 2 + 1, p.y + p.h + 1, 24)) return;
@@ -6777,6 +6830,11 @@
       if (kind === "ch2Deco") {
         const slot = _WorldRenderer.CH2_DECO_SLOTS[p.variant ?? 0];
         if (slot && this.drawObjectExact(ctx, slot, p.x, p.y, p.w, p.h)) return;
+      }
+      if (kind === "ch1Deco") {
+        const slot = _WorldRenderer.CH1_DECO_SLOTS[p.variant ?? 0];
+        if (slot && this.drawObjectExact(ctx, slot, p.x, p.y, p.w, p.h)) return;
+        return;
       }
       if (kind === "ringerRelic" && this.drawObjectContain(ctx, "obj_ch2_ringer_relic", p.x - 2, p.y - 2, p.w + 4, p.h + 4)) return;
       if (kind === "barDoor" && this.drawObjectContain(ctx, "obj_bar_door", p.x - 4, p.y - 16, p.w + 8, p.h + 16)) return;
@@ -7458,7 +7516,7 @@
         if (p.kind === "lever" || p.kind === "roster" || p.kind === "frame") continue;
         if (p.kind === "doorInterior" || p.kind === "shelf") continue;
         if (p.kind === "reliefSign" || p.kind === "clueSheet" || p.kind === "ch2Lever" || p.kind === "gate" || p.kind === "exitDoor" || p.kind === "barDoor" || p.kind === "bellRope" || p.kind === "bell" || // 제2장 보강 소품(바닥 각인·균열·촛농·벽면 촛대·이끼·종지기 잔재) — 이미지 자체에 접지가 있어 그림자 타원을 따로 깔지 않는다
-        p.kind === "ch2Deco" || p.kind === "ringerRelic")
+        p.kind === "ch2Deco" || p.kind === "ch1Deco" || p.kind === "ringerRelic")
           continue;
         const isPillar = p.kind === "pillar";
         const isCh2Crate = p.kind === "crate" && p.id.startsWith("p_ch2_crate");
@@ -7469,9 +7527,10 @@
         const isTree = p.kind === "tree";
         const isDesk = p.kind === "desk";
         const rx = isPillar ? p.w * 0.8 : isCh2Crate ? Math.max(6, p.w * 0.48) : isLamp ? 8.2 : isCrate ? Math.max(5.5, p.w * 0.58) : isTree ? 6.2 : Math.max(5, p.w * 0.56);
-        const ry = isPillar ? 3.6 : isLamp ? 3 : isCrate ? 2.9 : isTree ? 2.8 : isDesk ? 3.2 : 3.1;
-        this.softShadowEllipse(ctx, cx + 1.8, bottom + 0.4, rx * 1.26, ry * 1.3, isPillar ? 0.3 : 0.24);
-        this.softShadowEllipse(ctx, cx + 0.3, bottom - 0.3, rx, ry, isPillar ? 0.56 : 0.5);
+        const ry = isPillar ? 4.4 : isLamp ? 3 : isCrate ? 2.9 : isTree ? 2.8 : isDesk ? 3.2 : 3.1;
+        this.softShadowEllipse(ctx, cx + 1.8, bottom + 0.4, rx * 1.26, ry * 1.3, isPillar ? 0.36 : 0.24);
+        this.softShadowEllipse(ctx, cx + 0.3, bottom - 0.3, rx, ry, isPillar ? 0.64 : 0.5);
+        if (isPillar) this.softShadowEllipse(ctx, cx, bottom - 0.2, rx * 0.72, ry * 0.66, 0.5);
       }
     }
     /* ─────────────────────────── 제1장 성문·광장 그래픽 보완 ─────────────────────────── */
@@ -9973,7 +10032,21 @@
     "obj_ch2_wall_stain",
     "obj_ch2_wall_stain_b",
     "obj_ch2_floor_seal",
-    "obj_ch2_floor_crack"
+    "obj_ch2_floor_crack",
+    // 2026-12-25 Part 2 — 바닥 디테일 레이어(variant 9~13, variant>=7 이라 바닥 정렬)
+    "obj_ch2_floor_carpet",
+    "obj_ch2_floor_carpet_b",
+    "obj_ch2_floor_grate",
+    "obj_ch2_floor_rubble_a",
+    "obj_ch2_floor_rubble_b"
+  ]);
+  /** 제1장 경비실 소품 밀도 보강 — ch1Deco variant 0~4 → 슬롯 PNG */
+  __publicField(_WorldRenderer, "CH1_DECO_SLOTS", [
+    "obj_ch1_guard_carpet",
+    "obj_ch1_guard_papers",
+    "obj_ch1_guard_chair",
+    "obj_ch1_guard_map",
+    "obj_ch1_guard_sconce"
   ]);
   /**
    * 제2장 부러진 석조 교각 파손 변형 5종(variant 0~4 → 슬롯) — 실제로 서로 다른 PNG 를 쓴다(수평 반전 금지).
