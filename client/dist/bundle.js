@@ -628,7 +628,7 @@
     props.push({ id: "p_ch2_crate_a", kind: "crate", x: 52, y: 228, w: 24, h: 22, solid: { x: 53, y: 236, w: 22, h: 14 } });
     props.push({ id: "p_ch2_crate_b", kind: "crate", x: 74, y: 236, w: 18, h: 16, solid: { x: 75, y: 242, w: 16, h: 10 } });
     props.push({ id: "p_ch2_clue_d", kind: "clueSheet", x: 418, y: 111, w: 28, h: 20, variant: 0 });
-    props.push({ id: "p_ch2_bell", kind: "bell", x: 372, y: 280, w: 56, h: 44 });
+    props.push({ id: "p_ch2_bell", kind: "bell", x: 348, y: 228, w: 104, h: 132 });
     props.push({ id: "p_ch2_rope", kind: "bellRope", x: 396, y: 318, w: 8, h: 62 });
     props.push({ id: "p_ch2_lever_0", kind: "ch2Lever", x: 276, y: 244, w: 16, h: 26, leverIndex: 0 });
     props.push({ id: "p_ch2_lever_1", kind: "ch2Lever", x: 332, y: 244, w: 16, h: 26, leverIndex: 1 });
@@ -636,6 +636,89 @@
     props.push({ id: "p_ch2_pillar_in0", kind: "pillar", x: 314, y: 314, w: 16, h: 30 });
     props.push({ id: "p_ch2_pillar_in1", kind: "pillar", x: 476, y: 314, w: 16, h: 30 });
     props.push({ id: "p_ch2_clue_e", kind: "clueSheet", x: 520, y: 426, w: 20, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_deco_seal", kind: "ch2Deco", x: 328, y: 310, w: 144, h: 60, variant: 7 });
+    props.push({ id: "p_ch2_deco_crack0", kind: "ch2Deco", x: 504, y: 300, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_deco_sconce0", kind: "ch2Deco", x: 304, y: 234, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_deco_sconce1", kind: "ch2Deco", x: 480, y: 234, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_deco_stain0", kind: "ch2Deco", x: 250, y: 214, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_deco_stain1", kind: "ch2Deco", x: 494, y: 214, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_deco_stain2", kind: "ch2Deco", x: 520, y: 204, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_deco_wax0", kind: "ch2Deco", x: 294, y: 280, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_deco_wax1", kind: "ch2Deco", x: 482, y: 282, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_deco_rope", kind: "ch2Deco", x: 508, y: 332, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_deco_brazier", kind: "ch2Deco", x: 262, y: 300, w: 20, h: 26, variant: 3 });
+    props.push({ id: "p_ch2_deco_crate", kind: "ch2Deco", x: 528, y: 282, w: 26, h: 22, variant: 4 });
+    props.push({ id: "p_ch2_ringer_relic", kind: "ringerRelic", x: 540, y: 232, w: 22, h: 28 });
+    props.push({ id: "p_ch2_cor_sconce_l0", kind: "ch2Deco", x: 32, y: 286, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_sconce_l1", kind: "ch2Deco", x: 32, y: 372, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_sconce_r0", kind: "ch2Deco", x: 222, y: 332, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_stain_l0", kind: "ch2Deco", x: 6, y: 318, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_cor_stain_l1", kind: "ch2Deco", x: 16, y: 262, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_cor_stain_r0", kind: "ch2Deco", x: 182, y: 256, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_cor_stain_r1", kind: "ch2Deco", x: 196, y: 326, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_cor_wax0", kind: "ch2Deco", x: 146, y: 364, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_cor_rope0", kind: "ch2Deco", x: 66, y: 372, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_cor_brazier0", kind: "ch2Deco", x: 150, y: 292, w: 20, h: 26, variant: 3 });
+    props.push({
+      id: "p_ch2_cor_crate0",
+      kind: "ch2Deco",
+      x: 136,
+      y: 376,
+      w: 26,
+      h: 22,
+      variant: 4,
+      solid: { x: 138, y: 384, w: 22, h: 12 }
+    });
+    props.push({ id: "p_ch2_cor_crack0", kind: "ch2Deco", x: 88, y: 352, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_cor_crack1", kind: "ch2Deco", x: 66, y: 268, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_cor_sconce_t0", kind: "ch2Deco", x: 168, y: 106, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_stain_t0", kind: "ch2Deco", x: 140, y: 80, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_cor_stain_t1", kind: "ch2Deco", x: 470, y: 108, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_cor_wax_t0", kind: "ch2Deco", x: 330, y: 192, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_cor_crack_t0", kind: "ch2Deco", x: 384, y: 158, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_cor_sconce_r0b", kind: "ch2Deco", x: 786, y: 300, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_rope_r0", kind: "ch2Deco", x: 762, y: 420, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_cor_wax_r0", kind: "ch2Deco", x: 764, y: 250, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_cor_brazier_r0", kind: "ch2Deco", x: 760, y: 340, w: 20, h: 26, variant: 3 });
+    props.push({
+      id: "p_ch2_cor_crate_r0",
+      kind: "ch2Deco",
+      x: 754,
+      y: 470,
+      w: 26,
+      h: 22,
+      variant: 4,
+      solid: { x: 756, y: 478, w: 22, h: 12 }
+    });
+    props.push({ id: "p_ch2_cor_crack_r0", kind: "ch2Deco", x: 700, y: 420, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_cor_sconce_b0", kind: "ch2Deco", x: 300, y: 624, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_stain_b0", kind: "ch2Deco", x: 380, y: 634, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_cor_rope_b0", kind: "ch2Deco", x: 470, y: 606, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_cor_wax_b0", kind: "ch2Deco", x: 536, y: 562, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_cor_crack_b0", kind: "ch2Deco", x: 570, y: 604, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_cor_brazier_b0", kind: "ch2Deco", x: 690, y: 548, w: 20, h: 26, variant: 3 });
+    props.push({ id: "p_ch2_ent_sconce0", kind: "ch2Deco", x: 108, y: 640, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_ent_sconce1", kind: "ch2Deco", x: 236, y: 640, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_ent_stain0", kind: "ch2Deco", x: 64, y: 640, w: 40, h: 26, variant: 5 });
+    props.push({ id: "p_ch2_ent_stain1", kind: "ch2Deco", x: 270, y: 636, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_ent_wax0", kind: "ch2Deco", x: 196, y: 598, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_ent_rope0", kind: "ch2Deco", x: 274, y: 578, w: 26, h: 14, variant: 1 });
+    props.push({
+      id: "p_ch2_ent_crate0",
+      kind: "ch2Deco",
+      x: 54,
+      y: 584,
+      w: 26,
+      h: 22,
+      variant: 4,
+      solid: { x: 56, y: 592, w: 22, h: 12 }
+    });
+    props.push({ id: "p_ch2_ent_brazier0", kind: "ch2Deco", x: 294, y: 560, w: 20, h: 26, variant: 3 });
+    props.push({ id: "p_ch2_ent_crack0", kind: "ch2Deco", x: 232, y: 552, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_ent_crack1", kind: "ch2Deco", x: 88, y: 510, w: 48, h: 26, variant: 8 });
+    props.push({ id: "p_ch2_top_rope0", kind: "ch2Deco", x: 606, y: 92, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_top_wax0", kind: "ch2Deco", x: 676, y: 84, w: 24, h: 12, variant: 2 });
+    props.push({ id: "p_ch2_top_crack0", kind: "ch2Deco", x: 690, y: 60, w: 48, h: 26, variant: 8 });
     props.push({ id: "p_ch2_gate", kind: "gate", x: 670, y: 98, w: 36, h: 30 });
     props.push({ id: "p_ch2_clue_f", kind: "clueSheet", x: 646, y: 82, w: 20, h: 14, variant: 2 });
     props.push({ id: "p_ch2_keybundle", kind: "keyBundle", x: 762, y: 58, w: 20, h: 26, solid: { x: 764, y: 76, w: 16, h: 8 } });
@@ -697,7 +780,8 @@
       { id: "ch2ClueE", x: 530, y: 440, radius: 28 },
       { id: "ch2ClueF", x: 656, y: 98, radius: 28 },
       { id: "ch2KeyBundle", x: 772, y: 86, radius: 28 },
-      { id: "ch2Exit", x: 756, y: 60, radius: 30 }
+      { id: "ch2Exit", x: 756, y: 60, radius: 30 },
+      { id: "ch2RingerRelic", x: 550, y: 268, radius: 26 }
     ];
     return {
       mapId: "belltower",
@@ -713,13 +797,18 @@
         { x: 604, y: 76, w: 40, h: 28, glass: true }
       ],
       // 지하 입구 남쪽 석조 벽체 — 문이 벽에 박혀 보이도록 벽 앞면(614..672)을 통과하지 못하게 막는다
+      // + 거대 종틀의 좌우 밑동 기둥 발치(348..382 · 418..452, y 342..356)만 정확히 막는다.
+      //   가운데(382..418)는 비워 종줄 손잡이(396..404) 앞으로 걸어와 조작할 수 있고,
+      //   레버 I·II(276..348) · 레버 III(452..468) · 단서 E · 종지기 잔재(550) 앞 동선은 막지 않는다.
       extraSolids: [
         {
           x: CH2_ENTRANCE_WALL.x0,
           y: CH2_ENTRANCE_WALL.capTopY,
           w: CH2_ENTRANCE_WALL.x1 - CH2_ENTRANCE_WALL.x0,
           h: CH2_ENTRANCE_WALL.baseY - CH2_ENTRANCE_WALL.capTopY
-        }
+        },
+        { x: 348, y: 342, w: 34, h: 14 },
+        { x: 418, y: 342, w: 34, h: 14 }
       ]
     };
   }
@@ -1851,6 +1940,7 @@
 
   // client/src/story/chapter2.ts
   var CHAPTER2_DATA_URL = "./assets/data/chapters/chapter2.json";
+  var CHAPTER2_HOOKS_URL = "./assets/data/chapters/chapter2_hooks.json";
   var CH2_ZONE = "ch2_belltower";
   var CH2_LEVER_ORDER = [1, 2, 0];
   var CH2_PERIODIC_BELL_SECONDS = 9;
@@ -1892,6 +1982,32 @@
     bellChamber: { x: 240, y: 272, w: 352, h: 224 },
     lookout: { x: 592, y: 32, w: 208, h: 80 }
   };
+  var CH2_RINGER_HOOKS_FALLBACK = {
+    chapter: 2,
+    ringer_relic: {
+      lines: [
+        "\uC190\uB54C\uAC00 \uBC34 \uC791\uC740 \uC190\uC885\uC774 \uBABB\uC5D0 \uAC78\uB824 \uC788\uB2E4. \uC885\uC9C0\uAE30\uC758 \uAC83\uC774 \uBD84\uBA85\uD55C\uB370, \uC1E0\uAC00 \uC544\uC9C1 \uBBF8\uC9C0\uADFC\uD558\uB2E4.",
+        "\uC885\uC9C0\uAE30 \uBD80\uC7AC \uC911. \uC190\uC885\uC740 \uD68C\uC218 \uBAA9\uB85D\uC5D0 \uC5C6\uB2E4."
+      ],
+      seen_line: "\uC190\uC885\uB3C4 \uAE30\uB85D\uD310\uB3C4 \uADF8\uB300\uB85C\uB2E4. \uD68D\uC740 \uB2E4\uC12F \uAC1C\uC5D0\uC11C \uB298\uC9C0 \uC54A\uC558\uB2E4."
+    }
+  };
+  function validateChapter2HooksData(raw) {
+    if (!raw || typeof raw !== "object") throw new Error("chapter2_hooks.json: object expected");
+    const d = raw;
+    if (d.chapter !== 2) throw new Error("chapter2_hooks.json: chapter must be 2");
+    const rg = d.ringer_relic;
+    if (!rg || !Array.isArray(rg.lines) || rg.lines.length !== 2 || rg.lines.some((l) => typeof l !== "string") || typeof rg.seen_line !== "string") {
+      throw new Error("chapter2_hooks.json: ringer_relic invalid");
+    }
+    return d;
+  }
+  async function loadChapter2Hooks(url = CHAPTER2_HOOKS_URL) {
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`chapter2_hooks.json load failed: HTTP ${res.status}`);
+    const raw = await res.json();
+    return validateChapter2HooksData(raw);
+  }
   var REQUIRED_MONOLOGUES = [
     "enter_tower",
     "filter_drop_first",
@@ -2000,7 +2116,10 @@
         reversedClues: [],
         confirmedClues: [],
         reversedRecordCount: 0,
-        monsterPulls: 0
+        monsterPulls: 0,
+        doorKnockSeen: false,
+        doorKnockCount: 0,
+        ringerRelicSeen: false
       }
     };
   }
@@ -2277,6 +2396,15 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       lines: [data.puzzle.lever_solved]
+    });
+  }
+  function buildCh2RingerRelicTree(hooks, alreadySeen) {
+    const rg = hooks.ringer_relic;
+    return simpleTree({
+      id: "ringer_relic",
+      speaker: "\uAC10\uCC30\uAD00",
+      portrait: "inspector",
+      lines: alreadySeen ? [rg.seen_line] : [...rg.lines]
     });
   }
   function ch2LeverRoman(idx) {
@@ -4844,6 +4972,16 @@
     "obj_ch2_marta_note",
     "obj_ch2_gate_closed",
     "obj_ch2_gate_open",
+    "obj_ch2_floor_seal",
+    "obj_ch2_floor_crack",
+    "obj_ch2_sconce",
+    "obj_ch2_rope_coil",
+    "obj_ch2_wax_drips",
+    "obj_ch2_brazier",
+    "obj_ch2_cracked_crate",
+    "obj_ch2_wall_stain",
+    "obj_ch2_wall_stain_b",
+    "obj_ch2_ringer_relic",
     "walk_inspector_ch1",
     "walk_inspector_ch1_nolantern",
     "walk_inspector_damaged",
@@ -4908,6 +5046,16 @@
     obj_ch2_marta_note: "objects/ch2_marta_note.png",
     obj_ch2_gate_closed: "objects/ch2_gate_closed.png",
     obj_ch2_gate_open: "objects/ch2_gate_open.png",
+    obj_ch2_floor_seal: "objects/ch2_floor_seal.png",
+    obj_ch2_floor_crack: "objects/ch2_floor_crack.png",
+    obj_ch2_sconce: "objects/ch2_sconce.png",
+    obj_ch2_rope_coil: "objects/ch2_rope_coil.png",
+    obj_ch2_wax_drips: "objects/ch2_wax_drips.png",
+    obj_ch2_brazier: "objects/ch2_brazier.png",
+    obj_ch2_cracked_crate: "objects/ch2_cracked_crate.png",
+    obj_ch2_wall_stain: "objects/ch2_wall_stain.png",
+    obj_ch2_wall_stain_b: "objects/ch2_wall_stain_b.png",
+    obj_ch2_ringer_relic: "objects/ch2_ringer_relic.png",
     walk_inspector_ch1: "characters/walk_inspector_ch1.png",
     walk_inspector_ch1_nolantern: "characters/walk_inspector_ch1_nolantern.png",
     walk_inspector_damaged: "characters/walk_inspector_damaged.png",
@@ -5527,7 +5675,7 @@
   function easeFlicker(time, seed, amount) {
     return 1 + smoothFlickerWave(time, seed) * 0.085 * amount;
   }
-  var WorldRenderer = class {
+  var _WorldRenderer = class _WorldRenderer {
     constructor(canvas) {
       __publicField(this, "canvas");
       __publicField(this, "ctx");
@@ -5583,6 +5731,8 @@
       __publicField(this, "lastPlayerSprite", null);
       /** 검증용: 마지막으로 그린 경비 껍질 스프라이트 상태(방향·프레임·바운스·지연) */
       __publicField(this, "lastMonsterSprite", null);
+      /** 검증용: 이번 프레임에 그린 제2장 거대 종(종틀) 상태 — 박스·그려진 크기·흔들림 각도·먼지 수 */
+      __publicField(this, "lastBell", null);
       /** 마을(제1장) 정적 디테일 레이어 — 습기·균열·이끼·젖은 자갈 광택·벽면/바닥 톤 분리(최초 1회 생성) */
       __publicField(this, "villageDetail", null);
       __publicField(this, "villageDetailBuilt", false);
@@ -5768,10 +5918,14 @@
         gateOpen: rs.story.ch2.topSealOpen,
         keyTaken: rs.story.ch2.keyBundleTaken,
         lampOut: rs.lampOut ?? 0,
-        cutsceneCh2: !!(rs.doorCutscene && rs.doorCutscene.active && rs.doorCutscene.target === "ch2_top_seal")
+        cutsceneCh2: !!(rs.doorCutscene && rs.doorCutscene.active && rs.doorCutscene.target === "ch2_top_seal"),
+        // 제2장 거대 종 흔들림 — 종소리(필터 해제 2.0초)가 시작된 뒤 흘러간 시간(초). 없으면 정지
+        bellElapsed: rs.mapId === "belltower" && rs.story.chapter === 2 && rs.story.ch2.filterRemaining > 0 ? Math.max(0, 2 - rs.story.ch2.filterRemaining) : null
       };
       for (const p of rs.scene.props) {
         let sortY = p.kind === "doorInterior" ? 60 : p.y + p.h;
+        if (p.kind === "ch2Deco" && (p.variant ?? 0) >= 7) sortY = -40 + p.y * 1e-3;
+        if (p.kind === "ch2Deco" && (p.variant ?? 0) < 7 && p.y >= 620) sortY = CH2_ENTRANCE_WALL.baseY + 0.2 + p.y * 1e-3;
         if (p.kind === "trace") {
           if (p.traceId === "clawMarks") sortY = SOUTH_WALL.baseY + 0.5;
           else if (p.traceId === "tornLog") sortY = 288.5;
@@ -6460,6 +6614,74 @@
       ctx.drawImage(cv, Math.round(cx - width / 2), Math.round(bottom - h));
       return true;
     }
+    /**
+     * 제2장 거대 청동 종(종틀 포함) — 종소리가 울리면 상단 들보를 축으로 미세하게 흔들리고
+     * 1.5초 동안 옛 먼지가 가늘게 떨어진다. 자막·UI 없음.
+     */
+    drawCh2Bell(ctx, p, elapsed, time) {
+      const img = this.assets.image("obj_bell_tower_bell");
+      if (!img) return false;
+      const ar = img.naturalWidth / Math.max(1, img.naturalHeight);
+      const bx = p.x - 4;
+      const by = p.y - 16;
+      const bw = p.w + 8;
+      const bh = p.h + 16;
+      let dw = bw;
+      let dh = bw / ar;
+      if (dh > bh) {
+        dh = bh;
+        dw = bh * ar;
+      }
+      const dx = Math.round(bx + (bw - dw) / 2);
+      const dy = Math.round(by + bh - dh);
+      const cv = this.assets.resized("obj_bell_tower_bell", Math.max(1, Math.round(dw)), Math.max(1, Math.round(dh)));
+      if (!cv) return false;
+      this.softShadowEllipse(ctx, dx + dw / 2, dy + dh - 2, dw * 0.46, 4.4, 0.44);
+      let angle = 0;
+      if (elapsed !== null) {
+        angle = Math.exp(-elapsed * 2.35) * Math.sin(elapsed * Math.PI * 2 * 0.95) * 0.03;
+      }
+      if (Math.abs(angle) < 6e-4) {
+        ctx.drawImage(cv, dx, dy);
+      } else {
+        const pvx = dx + dw / 2;
+        const pvy = dy + dh * 0.1;
+        ctx.save();
+        ctx.translate(pvx, pvy);
+        ctx.rotate(angle);
+        ctx.drawImage(cv, dx - pvx, dy - pvy);
+        ctx.restore();
+      }
+      let dust = 0;
+      if (elapsed !== null && elapsed < 1.5) {
+        const k = 1 - elapsed / 1.5;
+        for (let i = 0; i < 10; i++) {
+          const seed = i * 37.7;
+          const sx = dx + 10 + i * 53 % Math.max(1, Math.round(dw - 20));
+          const fall = (elapsed * (14 + i % 4 * 3) + i * 11 % 17) % 30;
+          const sy = dy + dh * 0.06 + fall;
+          const a = Math.max(0, k * (0.55 - i * 0.03)) * (0.55 + 0.45 * Math.sin(time * 30 + seed));
+          if (a <= 0.02) continue;
+          dust++;
+          ctx.fillStyle = `rgba(176,158,128,${a.toFixed(3)})`;
+          ctx.fillRect(Math.round(sx + Math.sin(seed + elapsed * 6) * 1.5), Math.round(sy), 1, 1);
+        }
+      }
+      this.lastBell = {
+        x: dx,
+        y: dy,
+        w: Math.round(dw),
+        h: Math.round(dh),
+        boxX: bx,
+        boxY: by,
+        boxW: bw,
+        boxH: bh,
+        angle: Math.round(angle * 1e4) / 1e4,
+        dust,
+        elapsed: elapsed === null ? null : Math.round(elapsed * 1e3) / 1e3
+      };
+      return true;
+    }
     /** 소품 — 개별 PNG 슬롯(cart/cabinet/bookshelf)이 있으면 우선 그리고, 없으면 내장 도트로 폴백. */
     drawProp(ctx, p, state) {
       const kind = p.kind;
@@ -6537,8 +6759,13 @@
           if (this.drawObjectExact(ctx, signKey, p.x - 3, p.y - 2, p.w + 6, p.h + 4)) return;
         }
       }
-      if (kind === "bell" && this.drawObjectContain(ctx, "obj_bell_tower_bell", p.x - 4, p.y - 16, p.w + 8, p.h + 16)) return;
+      if (kind === "bell" && this.drawCh2Bell(ctx, p, state.bellElapsed ?? null, state.time)) return;
       if (kind === "bellRope" && this.drawObjectContain(ctx, "obj_bell_rope", p.x - 3, p.y - 2, p.w + 6, p.h + 4)) return;
+      if (kind === "ch2Deco") {
+        const slot = _WorldRenderer.CH2_DECO_SLOTS[p.variant ?? 0];
+        if (slot && this.drawObjectExact(ctx, slot, p.x, p.y, p.w, p.h)) return;
+      }
+      if (kind === "ringerRelic" && this.drawObjectContain(ctx, "obj_ch2_ringer_relic", p.x - 2, p.y - 2, p.w + 4, p.h + 4)) return;
       if (kind === "barDoor" && this.drawObjectContain(ctx, "obj_bar_door", p.x - 4, p.y - 16, p.w + 8, p.h + 16)) return;
       if (kind === "shelf" && this.assets.has("tile_bookshelf")) {
         const cv = this.assets.cropResized("tile_bookshelf", p.w, p.h, 0.02, 0.02, 0.48, 0.48);
@@ -7189,7 +7416,8 @@
       for (const p of rs.scene.props) {
         if (p.kind === "lever" || p.kind === "roster" || p.kind === "frame") continue;
         if (p.kind === "doorInterior" || p.kind === "shelf") continue;
-        if (p.kind === "reliefSign" || p.kind === "clueSheet" || p.kind === "ch2Lever" || p.kind === "gate" || p.kind === "exitDoor" || p.kind === "barDoor" || p.kind === "bellRope" || p.kind === "bell")
+        if (p.kind === "reliefSign" || p.kind === "clueSheet" || p.kind === "ch2Lever" || p.kind === "gate" || p.kind === "exitDoor" || p.kind === "barDoor" || p.kind === "bellRope" || p.kind === "bell" || // 제2장 보강 소품(바닥 각인·균열·촛농·벽면 촛대·이끼·종지기 잔재) — 이미지 자체에 접지가 있어 그림자 타원을 따로 깔지 않는다
+        p.kind === "ch2Deco" || p.kind === "ringerRelic")
           continue;
         const cx = p.x + p.w / 2;
         const bottom = p.y + p.h;
@@ -9692,6 +9920,19 @@
       }
     }
   };
+  /** 제2장 소품 밀도 보강 — ch2Deco variant → 슬롯 PNG */
+  __publicField(_WorldRenderer, "CH2_DECO_SLOTS", [
+    "obj_ch2_sconce",
+    "obj_ch2_rope_coil",
+    "obj_ch2_wax_drips",
+    "obj_ch2_brazier",
+    "obj_ch2_cracked_crate",
+    "obj_ch2_wall_stain",
+    "obj_ch2_wall_stain_b",
+    "obj_ch2_floor_seal",
+    "obj_ch2_floor_crack"
+  ]);
+  var WorldRenderer = _WorldRenderer;
   function hexToRgb(hex) {
     const h = hex.replace("#", "");
     const n = parseInt(h.length === 3 ? h.split("").map((c) => c + c).join("") : h, 16);
@@ -9862,7 +10103,10 @@
         reversedClues: [],
         confirmedClues: [],
         reversedRecordCount: 0,
-        monsterPulls: 0
+        monsterPulls: 0,
+        doorKnockSeen: false,
+        doorKnockCount: 0,
+        ringerRelicSeen: false
       }
     };
   }
@@ -10298,7 +10542,7 @@
         lines: ["\uAD73\uC774 \uD3BC\uCE58\uC2DC\uACA0\uB2E4\uBA74 \uB9D0\uB9AC\uC9C0 \uC54A\uACA0\uC2B5\uB2C8\uB2E4. \uB2E4\uB9CC, \uB124 \uC774\uB984\uBD80\uD130 \uCC3E\uC9C0\uB294 \uB9C8\uC138\uC694."],
         next: () => allRead ? "sealed" : void 0
       },
-      // 단서를 모두 읽은 사람에게 남기는 작은 여운(정산 카드 대신 마지막 대사 한 줄)
+      // 단서를 모두 읽은 사람에게 남기는 작은 여운(마감 카드 대신 마지막 대사 한 줄)
       sealed: {
         id: "sealed",
         speaker: "\uAC10\uCC30\uAD00",
@@ -10546,7 +10790,7 @@
   }
 
   // client/src/render/uiOverlay.ts
-  var SETTLEMENT_SPOILER_PATTERNS = [
+  var END_SCREEN_SPOILER_PATTERNS = [
     "\uC81C7\uC7A5 \uAD34\uBB3C\uD654",
     "\uCD08\uC0C1 3\uB2E8\uACC4",
     "\uD654\uB355 \uC735\uD569",
@@ -10577,7 +10821,7 @@
     "\uCC55\uD130 2~8",
     "\uB9C8\uC9C0\uB9C9 \uC7A5\uBD80"
   ];
-  var SETTLEMENT_SPOILER_PATTERNS_CH2 = [
+  var END_SCREEN_SPOILER_PATTERNS_CH2 = [
     "\uC81C7\uC7A5 \uAD34\uBB3C\uD654",
     "\uCD08\uC0C1 3\uB2E8\uACC4",
     "\uD654\uB355 \uC735\uD569",
@@ -10608,7 +10852,7 @@
     "\uCC55\uD130 2~8",
     "\uB9C8\uC9C0\uB9C9 \uC7A5\uBD80"
   ];
-  var SETTLEMENT_CARD_FONT = {
+  var END_CARD_FONT = {
     title: 2.85,
     tag: 1.95,
     zone: 2,
@@ -10658,7 +10902,7 @@
       __publicField(this, "cssW", 1280);
       __publicField(this, "cssH", 720);
       __publicField(this, "hitboxes", []);
-      /** 정산 화면 챕터 2~7 카드 렌더 메트릭(검증/디버그용) */
+      /** 마감 화면 챕터 2~7 카드 렌더 메트릭(검증/디버그용) */
       __publicField(this, "settlementMetrics", null);
       /** 사망 화면·이어하기 프롬프트·타이틀 카드에 그려진 텍스트(검증용) */
       __publicField(this, "deathTexts", []);
@@ -12801,7 +13045,7 @@
       }
       return lines;
     }
-    /* ─────────────────────────── 정산 화면 ─────────────────────────── */
+    /* ─────────────────────────── 마감 화면 ─────────────────────────── */
     drawSettlement(st, s) {
       const ctx = this.ctx;
       const summary = st.settlement;
@@ -12857,7 +13101,7 @@
       hs(ctx);
       ctx.font = `700 ${3.4 * s}px ${SERIF}`;
       ctx.fillStyle = GOLD;
-      ctx.fillText("ORDEL, CHAPTER 1 SETTLEMENT", 13 * s, 11.2 * s);
+      ctx.fillText("ORDEL, CHAPTER 1, DEV LEDGER", 13 * s, 11.2 * s);
       ctx.font = `700 ${6.2 * s}px ${SERIF}`;
       ctx.fillStyle = CREAM;
       ctx.fillText("1\uC7A5 \uC548\uAC1C \uAD11\uC7A5, \uAE30\uB85D \uD655\uC815", 13 * s, 19.4 * s);
@@ -13082,7 +13326,7 @@
       ctx.fillStyle = "rgba(200,192,176,0.62)";
       ctx.fillText("\uC81C1\uC7A5 \uD50C\uB808\uC774 \uAC00\uB2A5, \uC774\uD6C4 \uCC55\uD130\uB294 \uB370\uC774\uD130 \uACE8\uACA9", 307 * s, 127.6 * s);
       ctx.textAlign = "left";
-      const F = SETTLEMENT_CARD_FONT;
+      const F = END_CARD_FONT;
       const cardGap = 2.08;
       const cardX0 = 12;
       const cardCountUI = Math.max(1, CHAPTER_SKELETON.length);
@@ -13285,7 +13529,7 @@
       this.setSettlementMetrics(texts, s, devMetrics);
     }
     /**
-     * 클린 정산 왼쪽 기록 열 — 카드/기록 밀도를 높여 우측 일러스트와 좌우 균형을 맞춘다.
+     * 클린 마감 왼쪽 기록 열 — 카드/기록 밀도를 높여 우측 일러스트와 좌우 균형을 맞춘다.
      * (수집 항목 카드 · 통계 카드 3장 · 장부 한 줄 · 기록 인장 스트립)
      */
     drawCleanRecordColumn(s, rows, stats, ledgerLine, seals) {
@@ -13421,7 +13665,7 @@
       ctx.textAlign = "left";
     }
     /**
-     * 제1장 기본 정산 — 「1단 압축 장부 인장 카드」
+     * 제1장 기본 마감 — 「1단 압축 장부 인장 카드」
      * 긴 리포트·통계 표 없이 공포 여운과 수집 욕구만 남긴다:
      * 제1장 기록 인장 · 장부 한 줄 · 획득 인장 9칸(단서 A/B/C, 열쇠 1/2, 흔적 4종) · [ SPACE / 클릭 ] 제2장 잠긴 종루로
      */
@@ -13630,156 +13874,89 @@
       ctx.fillText(label, cx * s, (cy + (big ? 2.2 : 0.95)) * s);
       ctx.textAlign = "left";
     }
-    /** 제2장 「잠긴 종루」 기본 클린 정산 — Ch.3 이후 상세·스포일러 완전 숨김 */
+    /**
+     * 제2장 「잠긴 종루」 마감 — 종료 보고서·마감 표·감찰관 외형 일러스트를 없애고
+     * 차분한 종소리와 함께 암전으로 잦아드는 최소한의 마감 화면만 남긴다.
+     * (제1장도 보고서 없이 페이드 아웃으로 끝나는 흐름과 일관 · 모자 없는 후드 노인 일러스트 미표시)
+     */
     drawCh2SettlementClean(st, s, texts) {
       const ctx = this.ctx;
       const summary = st.settlement;
-      const story = st.story;
       const W = 320 * s;
       const H = 180 * s;
-      ctx.fillStyle = "rgba(6,6,10,0.93)";
+      const age = Math.max(0, st.settlementAge ?? 2);
+      const fade = Math.min(1, age / 0.9);
+      const eased = 1 - Math.pow(1 - fade, 3);
+      const cx = W / 2;
+      ctx.fillStyle = `rgba(3,3,6,${(0.3 + 0.69 * eased).toFixed(3)})`;
       ctx.fillRect(0, 0, W, H);
-      const vg = ctx.createRadialGradient(W / 2, H / 2, 30 * s, W / 2, H / 2, 190 * s);
-      vg.addColorStop(0, "rgba(46,34,26,0.35)");
-      vg.addColorStop(0.65, "rgba(16,12,12,0.1)");
-      vg.addColorStop(1, "rgba(2,2,4,0.8)");
+      const pulse = 0.5 + 0.5 * Math.sin(st.time * 0.6);
+      const gy = 74 * s;
+      const vg = ctx.createRadialGradient(cx, gy, 6 * s, cx, gy, 150 * s);
+      vg.addColorStop(0, `rgba(82,104,96,${((0.16 + 0.04 * pulse) * eased).toFixed(3)})`);
+      vg.addColorStop(0.45, `rgba(36,50,46,${(0.1 * eased).toFixed(3)})`);
+      vg.addColorStop(1, "rgba(0,0,0,0)");
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, W, H);
-      for (let i = 0; i < 5; i++) {
-        const cx = (st.time * 4 + i * 83) % 340 * s;
-        ctx.fillStyle = "rgba(120,130,150,0.035)";
-        ctx.fillRect(cx - 50 * s, (30 + i * 30) * s, 100 * s, 22 * s);
+      if (age < 2.6) {
+        ctx.save();
+        for (let i = 0; i < 2; i++) {
+          const rr = (age - i * 0.32) * 46 * s;
+          if (rr <= 0) continue;
+          const a = Math.max(0, 0.14 * (1 - rr / (150 * s)));
+          if (a <= 4e-3) continue;
+          ctx.strokeStyle = `rgba(170,150,104,${a.toFixed(3)})`;
+          ctx.lineWidth = Math.max(1, 0.35 * s);
+          ctx.beginPath();
+          ctx.arc(cx, gy, rr, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      const fx = 6 * s;
-      const fy = 4.5 * s;
-      const fw = 308 * s;
-      const fh = 171 * s;
-      ctx.fillStyle = "rgba(15,13,15,0.72)";
-      ctx.fillRect(fx, fy, fw, fh);
-      this.drawOrnateFrame(ctx, fx, fy, fw, fh, s, "rgba(12,9,8,0.95)", "#8a6a35", GOLD, 0.8);
-      ctx.textAlign = "left";
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, Math.max(0, (age - 0.08) / 0.5));
+      ctx.textAlign = "center";
       hs(ctx);
-      ctx.font = `700 ${3.4 * s}px ${SERIF}`;
-      ctx.fillStyle = GOLD;
-      ctx.fillText("ORDEL, CHAPTER 2 SETTLEMENT", 13 * s, 11.2 * s);
-      ctx.font = `700 ${6.2 * s}px ${SERIF}`;
-      ctx.fillStyle = CREAM;
-      ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8, \uAE30\uB85D \uD655\uC815", 13 * s, 19.4 * s);
+      ctx.font = `500 ${2.4 * s}px ${SERIF}`;
+      ctx.fillStyle = "rgba(170,140,88,0.85)";
+      ctx.fillText("ORDEL", cx, 58 * s);
       ns(ctx);
-      ctx.strokeStyle = "rgba(138,106,53,0.7)";
+      ctx.font = `700 ${6.4 * s}px ${SERIF}`;
+      ctx.fillStyle = CREAM;
+      ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8", cx, 71 * s);
+      ctx.strokeStyle = "rgba(138,106,53,0.65)";
       ctx.lineWidth = Math.max(1, 0.3 * s);
       ctx.beginPath();
-      ctx.moveTo(13 * s, 22 * s);
-      ctx.lineTo(307 * s, 22 * s);
+      ctx.moveTo(cx - 26 * s, 78 * s);
+      ctx.lineTo(cx + 26 * s, 78 * s);
       ctx.stroke();
-      ctx.strokeStyle = "rgba(138,106,53,0.28)";
-      ctx.lineWidth = Math.max(1, 0.25 * s);
-      ctx.beginPath();
-      ctx.moveTo(153 * s, 26 * s);
-      ctx.lineTo(153 * s, 143.5 * s);
-      ctx.stroke();
-      const rows = [
-        { label: "\uB2E8\uC11C D, \uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C", ok: story.clues.D },
-        { label: "\uB2E8\uC11C E, \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0", ok: story.clues.E },
-        { label: "\uB2E8\uC11C F, \uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D", ok: story.clues.F },
-        { label: "\uC5F4\uC1E0, \uC885\uB8E8 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8", ok: story.keys.bellKeyBundle }
-      ];
-      const wearLabel = summary.appearance.waistGear >= 3 ? "\uB204\uC801" : "\uACBD\uBBF8";
-      this.drawCleanRecordColumn(
-        s,
-        rows,
-        [
-          { label: "\uC740\uC2E0 / \uC0AC\uB9DD", value: `${summary.hideSuccesses} / ${summary.caughtCount}` },
-          { label: "\uAE30\uB85D \uC2DC\uAC04", value: summary.elapsedText },
-          { label: "\uAC10\uCC30\uAD00 \uC678\uD615 \uBCC0\uD654", value: wearLabel, accent: true }
-        ],
-        summary.ledgerLine,
-        [
-          { ch: "D", on: story.clues.D },
-          { ch: "E", on: story.clues.E },
-          { ch: "F", on: story.clues.F },
-          { ch: "\uC5F4", on: story.keys.bellKeyBundle }
-        ]
-      );
-      this.sectionTitle("\uAC10\uCC30\uAD00 \uD604\uC7AC \uC678\uD615", 166, 30.5, s);
-      const panelX = 165 * s;
-      const panelY = 36.5 * s;
-      const panelW = 141 * s;
-      const panelH = 103 * s;
-      ctx.fillStyle = "rgba(13,11,14,0.9)";
-      ctx.fillRect(panelX, panelY, panelW, panelH);
-      const glow = ctx.createRadialGradient(
-        panelX + panelW / 2,
-        panelY + panelH * 0.5,
-        4 * s,
-        panelX + panelW / 2,
-        panelY + panelH * 0.5,
-        70 * s
-      );
-      glow.addColorStop(0, "rgba(214,165,87,0.16)");
-      glow.addColorStop(0.6, "rgba(120,90,55,0.06)");
-      glow.addColorStop(1, "rgba(0,0,0,0)");
-      ctx.fillStyle = glow;
-      ctx.fillRect(panelX, panelY, panelW, panelH);
-      this.drawOrnateFrame(ctx, panelX, panelY, panelW, panelH, s, "rgba(12,9,8,0.95)", "#8a6a35", GOLD, 0.7);
-      const curVariant = story.cloakStage >= 6 ? "monster" : story.appearance.cloakTear >= 1 ? "damaged" : "ch1";
-      const curKey = curVariant === "monster" ? "inspector_monster" : curVariant === "damaged" ? "inspector_damaged" : "inspector_ch1";
-      const curIdx = curVariant === "monster" ? 2 : curVariant === "damaged" ? 1 : 0;
-      const spriteCx = panelX + panelW / 2;
-      const heroKey = this.assets && this.assets.has("portrait_inspector_ch1") ? "portrait_inspector_ch1" : null;
-      const spriteBottom = heroKey ? panelY + 88 * s : panelY + 85 * s;
-      const spriteH = heroKey ? 80 * s : 62 * s;
-      ctx.fillStyle = "rgba(0,0,0,0.45)";
-      ctx.beginPath();
-      ctx.ellipse(spriteCx, spriteBottom - 2.2 * s, (heroKey ? 17 : 19) * s, (heroKey ? 3.2 : 4) * s, 0, 0, Math.PI * 2);
-      ctx.fill();
-      let drawn = heroKey ? this.drawSlotSprite(heroKey, spriteCx, spriteBottom, spriteH, 0) : false;
-      if (!drawn) {
-        drawn = this.drawSlotSprite(curKey, spriteCx, spriteBottom, spriteH, curVariant === "monster" ? 0.12 : 0);
-      }
-      if (!drawn) {
-        const pv = this.formPreviews[curIdx].canvas;
-        const pvW = spriteH * (pv.width / pv.height);
-        this.drawPixelCanvas(pv, spriteCx - pvW / 2, spriteBottom - spriteH, pvW);
-      }
-      ctx.textAlign = "center";
-      ctx.font = `700 ${3.7 * s}px ${SERIF}`;
-      ctx.fillStyle = GOLD_HI;
-      ctx.fillText("\uD604\uC7AC", spriteCx, panelY + 94 * s);
-      const wearBits = [];
-      if (story.appearance.cloakTear > 0) wearBits.push("\uCC22\uC5B4\uC9C4 \uB9DD\uD1A0");
-      if (story.appearance.waistGear > 0) wearBits.push("\uD5C8\uB9AC \uC7A5\uBE44");
-      if (story.appearance.handShadow > 0) wearBits.push("\uC190\uB4F1 \uADF8\uB9BC\uC790");
-      ctx.font = `400 ${2.55 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(200,192,176,0.78)";
-      ctx.fillText(wearBits.length ? wearBits.join(", ") : "\uC544\uC9C1 \uC628\uC804\uD55C \uBAA8\uC2B5", spriteCx, panelY + 99.4 * s);
-      ctx.textAlign = "left";
-      ctx.strokeStyle = "rgba(138,106,53,0.5)";
-      ctx.lineWidth = Math.max(1, 0.28 * s);
-      ctx.beginPath();
-      ctx.moveTo(12 * s, 146.5 * s);
-      ctx.lineTo(308 * s, 146.5 * s);
-      ctx.stroke();
-      ctx.textAlign = "center";
-      ctx.font = `500 ${3.15 * s}px ${SANS}`;
-      ctx.fillStyle = "rgba(200,192,176,0.8)";
-      ctx.fillText("\uB2E4\uC74C \uAE30\uB85D\uC740 \uC544\uC9C1 \uC7A0\uACA8 \uC788\uC2B5\uB2C8\uB2E4.", W / 2, 155.2 * s);
-      const btnW = 72 * s;
-      const btnH = 8.2 * s;
-      const btnX = W / 2 - btnW / 2;
-      const btnY = 160.2 * s;
-      ctx.fillStyle = "rgba(28,20,15,0.92)";
+      ctx.font = `500 ${3.1 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(226,216,196,0.92)";
+      ctx.fillText(summary.ledgerLine, cx, 93 * s);
+      ctx.font = `400 ${2.75 * s}px ${SANS}`;
+      ctx.fillStyle = "rgba(176,166,148,0.72)";
+      ctx.fillText("\uB2E4\uC74C \uAE30\uB85D\uC740 \uC544\uC9C1 \uC7A0\uACA8 \uC788\uC2B5\uB2C8\uB2E4.", cx, 108 * s);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, Math.max(0, (age - 0.38) / 0.42));
+      const btnW = 78 * s;
+      const btnH = 9 * s;
+      const btnX = cx - btnW / 2;
+      const btnY = 138 * s;
+      ctx.fillStyle = "rgba(14,13,15,0.72)";
       ctx.fillRect(btnX, btnY, btnW, btnH);
-      ctx.strokeStyle = GOLD;
-      ctx.lineWidth = Math.max(1, 0.35 * s);
+      ctx.strokeStyle = "rgba(138,106,53,0.85)";
+      ctx.lineWidth = Math.max(1, 0.3 * s);
       ctx.strokeRect(btnX + 0.4, btnY + 0.4, btnW - 0.8, btnH - 0.8);
-      ctx.font = `600 ${3.2 * s}px ${SANS}`;
-      hs(ctx);
+      ctx.font = `600 ${2.9 * s}px ${SANS}`;
       ctx.fillStyle = GOLD_HI;
-      ctx.fillText("[R] \uB2E4\uC2DC \uC2DC\uC791, [M] \uC18C\uB9AC " + (st.muted ? "\uB054" : "\uCF2C"), W / 2, btnY + 5.4 * s);
+      ctx.textAlign = "center";
+      hs(ctx);
+      ctx.fillText("[R] \uB2E4\uC2DC \uC2DC\uC791, [M] \uC18C\uB9AC " + (st.muted ? "\uB054" : "\uCF2C"), cx, btnY + 5.9 * s);
       ns(ctx);
+      ctx.restore();
       this.hitboxes.push({ id: "restart", x: btnX, y: btnY, w: btnW, h: btnH });
-      this.setSettlementMetrics(texts, s, null, SETTLEMENT_SPOILER_PATTERNS_CH2);
+      this.setSettlementMetrics(texts, s, null, END_SCREEN_SPOILER_PATTERNS_CH2);
     }
     /** 제2장 개발자 뷰(?spoiler=1 · ?debug=1) — Ch.3 이후 상세·후반 스포일러·내부 수치를 노출 */
     drawCh2SettlementDev(st, s, texts) {
@@ -13795,7 +13972,7 @@
       hs(ctx);
       ctx.font = `700 ${3.4 * s}px ${SERIF}`;
       ctx.fillStyle = GOLD;
-      ctx.fillText("ORDEL, CHAPTER 2 SETTLEMENT, DEV", 13 * s, 11.2 * s);
+      ctx.fillText("ORDEL, CHAPTER 2, DEV LEDGER", 13 * s, 11.2 * s);
       ctx.font = `700 ${6 * s}px ${SERIF}`;
       ctx.fillStyle = CREAM;
       ctx.fillText("2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8 \uAE30\uB85D \uD655\uC815 (\uAC1C\uBC1C\uC790 \uBDF0)", 13 * s, 19.4 * s);
@@ -13848,10 +14025,10 @@
       ns(ctx);
       ctx.textAlign = "left";
       this.hitboxes.push({ id: "restart", x: btnX, y: btnY, w: btnW, h: btnH });
-      this.setSettlementMetrics(texts, s, { cardCount: 0, cards: [], minFontPx: 0, anyTruncated: false, anyOverflow: false }, SETTLEMENT_SPOILER_PATTERNS_CH2);
+      this.setSettlementMetrics(texts, s, { cardCount: 0, cards: [], minFontPx: 0, anyTruncated: false, anyOverflow: false }, END_SCREEN_SPOILER_PATTERNS_CH2);
     }
-    /** 프레임 텍스트 수집 결과로 정산 메트릭을 확정한다(기본 숨김/개발자 노출 자동 검증용). */
-    setSettlementMetrics(texts, s, dev, patterns = SETTLEMENT_SPOILER_PATTERNS) {
+    /** 프레임 텍스트 수집 결과로 마감 메트릭을 확정한다(기본 숨김/개발자 노출 자동 검증용). */
+    setSettlementMetrics(texts, s, dev, patterns = END_SCREEN_SPOILER_PATTERNS) {
       const spoilerTexts = [...new Set(patterns.filter((p) => texts.some((t) => t.includes(p))))];
       if (!dev) {
         this.settlementMetrics = {
@@ -14022,6 +14199,20 @@
       __publicField(this, "lastGateOpen", null);
       __publicField(this, "doorCreakCount", 0);
       __publicField(this, "lastDoorCreak", null);
+      /* ── 제2장 괴물 전용 사운드 시그니처 — 무거운 쇠/갑옷 끌림 + 희미한 청동 종 저역 공명(절차 합성, seGain 버스) ── */
+      __publicField(this, "ch2DragGain", null);
+      __publicField(this, "ch2DragFilter", null);
+      __publicField(this, "ch2BellGain", null);
+      __publicField(this, "ch2BellTrem", null);
+      __publicField(this, "ch2SigBuilt", false);
+      __publicField(this, "ch2SigTarget", { drag: 0, bell: 0 });
+      __publicField(this, "ch2SigState", { active: false, state: "idle", distance: 999, moving: false, drag: 0, bell: 0 });
+      /* ── 제2장 감정 훅 — 잠긴 문 너머 노크 · 종지기 잔재의 낮은 속삭임 · 마감 종소리 ── */
+      __publicField(this, "doorKnockCount", 0);
+      __publicField(this, "lastDoorKnock", null);
+      __publicField(this, "relicMurmurCount", 0);
+      __publicField(this, "endTollCount", 0);
+      __publicField(this, "lastEndToll", null);
       try {
         this.preload();
       } catch {
@@ -14088,6 +14279,7 @@
         this.seGain.connect(this.master);
         this.noiseBuffer = this.makeNoise(this.ctx);
         this.startAmbient();
+        this.ensureCh2MonsterSignature();
         try {
           void this.ctx.resume().catch(() => void 0);
         } catch {
@@ -14496,10 +14688,12 @@
         this.monsterProximity = { active: false, distance: Math.round(opts.distance), gain: 0, state: opts.state };
         this.monsterStepTimer = 0;
         this.monsterBreathTimer = Math.min(this.monsterBreathTimer, 1.2);
+        this.updateCh2MonsterSignature(opts, 0);
         return;
       }
       const gain = monsterDistanceGain(opts.distance);
       this.monsterProximity = { active: true, distance: Math.round(opts.distance), gain, state: opts.state };
+      this.updateCh2MonsterSignature(opts, gain);
       if (!this.ctx || this.muted || gain <= 0) return;
       if (opts.moving) {
         this.monsterStepTimer -= dt;
@@ -14634,6 +14828,32 @@
           this.tone(196, 1.2, "sine", 0.07, void 0, 0.03);
           this.tone(392, 0.8, "triangle", 0.03, void 0, 0.05);
           break;
+        case "endToll":
+          this.tone(73.4, 3.6, "sine", 0.13, 68);
+          this.tone(146.8, 3, "sine", 0.07, 140, 0.02);
+          this.tone(220, 2.3, "triangle", 0.036, 214, 0.045);
+          this.tone(293.7, 1.5, "sine", 0.018, void 0, 0.07);
+          this.noiseBurst(0.45, 0.045, 150, 0.02);
+          this.endTollCount++;
+          this.lastEndToll = { t: Math.round((this.ctx ? this.ctx.currentTime : 0) * 1e3) / 1e3, freq: 73.4, gain: 0.13, bus: "seGain", synth: true };
+          break;
+        case "doorKnock":
+          for (const d of [0, 0.44, 0.92]) {
+            this.tone(62, 0.24, "sine", 0.16, 36, d);
+            this.noiseBurst(0.17, 0.085, 130, d);
+            this.tone(122, 0.1, "triangle", 0.032, 68, d + 5e-3);
+          }
+          this.noiseBurst(0.5, 0.022, 310, 1.32);
+          this.doorKnockCount++;
+          this.lastDoorKnock = { t: Math.round((this.ctx ? this.ctx.currentTime : 0) * 1e3) / 1e3, knocks: 3, bus: "seGain", synth: true, gain: 0.16 };
+          break;
+        case "relicMurmur":
+          this.noiseBurst(0.2, 0.032, 420);
+          this.tone(118, 0.24, "sine", 0.042, 94);
+          this.noiseBurst(0.16, 0.026, 520, 0.26);
+          this.tone(103, 0.22, "sine", 0.034, 86, 0.26);
+          this.relicMurmurCount++;
+          break;
         case "scratch":
           this.noiseBurst(0.06, 0.055, 2600 + Math.random() * 900);
           this.noiseBurst(0.11, 0.04, 3400 + Math.random() * 700, 0.035);
@@ -14649,6 +14869,113 @@
           break;
         default:
           break;
+      }
+    }
+    /**
+     * 제2장 괴물 전용 사운드 시그니처 노드 구축 — 첫 unlock 때 한 번만.
+     *  · 쇠/갑옷 끌림: 갈색 잡음 → lowpass(180~260Hz) → ch2DragGain → seGain
+     *  · 청동 종 저역 공명: 65.4 · 98.1 · 130.8Hz 사인 배음 → 느린 0.23Hz 트레몰로 → ch2BellGain → seGain
+     * 두 레이어 모두 기본 이득 0으로 두고 updateCh2MonsterSignature 가 거리·상태로만 올린다(클리핑 없음).
+     */
+    ensureCh2MonsterSignature() {
+      if (this.ch2SigBuilt || !this.ctx || !this.noiseBuffer) return;
+      try {
+        const ctx = this.ctx;
+        const bus = this.seGain ?? this.master;
+        if (!bus) return;
+        const dragGain = ctx.createGain();
+        dragGain.gain.value = 0;
+        dragGain.connect(bus);
+        const filter = ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 190;
+        filter.Q.value = 0.8;
+        const nsrc = ctx.createBufferSource();
+        nsrc.buffer = this.noiseBuffer;
+        nsrc.loop = true;
+        nsrc.connect(filter);
+        filter.connect(dragGain);
+        nsrc.start();
+        const osc = ctx.createOscillator();
+        osc.type = "sawtooth";
+        osc.frequency.value = 47;
+        const oscLp = ctx.createBiquadFilter();
+        oscLp.type = "lowpass";
+        oscLp.frequency.value = 130;
+        const oscG = ctx.createGain();
+        oscG.gain.value = 0.3;
+        osc.connect(oscLp);
+        oscLp.connect(oscG);
+        oscG.connect(dragGain);
+        osc.start();
+        const bellGain = ctx.createGain();
+        bellGain.gain.value = 0;
+        bellGain.connect(bus);
+        const trem = ctx.createGain();
+        trem.gain.value = 0.7;
+        trem.connect(bellGain);
+        for (const [f, g] of [
+          [65.4, 0.5],
+          [98.1, 0.27],
+          [130.8, 0.15]
+        ]) {
+          const o = ctx.createOscillator();
+          o.type = "sine";
+          o.frequency.value = f;
+          const og = ctx.createGain();
+          og.gain.value = g;
+          o.connect(og);
+          og.connect(trem);
+          o.start();
+        }
+        const lfo = ctx.createOscillator();
+        lfo.type = "sine";
+        lfo.frequency.value = 0.23;
+        const lfoG = ctx.createGain();
+        lfoG.gain.value = 0.25;
+        lfo.connect(lfoG);
+        lfoG.connect(trem.gain);
+        lfo.start();
+        this.ch2DragGain = dragGain;
+        this.ch2DragFilter = filter;
+        this.ch2BellGain = bellGain;
+        this.ch2BellTrem = trem;
+        this.ch2SigBuilt = true;
+      } catch {
+        this.ch2SigBuilt = false;
+      }
+    }
+    /**
+     * 제2장 괴물 시그니처 레이어 갱신 — main 이 매 프레임 호출(updateMonsterAudio 내부).
+     * 순찰은 아주 옅게, 의심·수색에서 오르고 추격에서 가장 묵직하다. 거리가 260px 밖이면 0.
+     * 두 레이어 합산 최대 0.28(끌림) + 0.18(공명) = 0.46 을 넘지 않아 seGain·master 를 거쳐도 클리핑이 없다.
+     */
+    updateCh2MonsterSignature(opts, proximity) {
+      const st = opts.active ? opts.state : "idle";
+      const mult = st === "chase" ? 1 : st === "search" ? 0.72 : st === "suspicious" ? 0.6 : st === "patrol" ? 0.45 : 0;
+      const g = opts.active ? proximity : 0;
+      const drag = Math.round(g * mult * 0.28 * (opts.moving ? 1 : 0.5) * 1e3) / 1e3;
+      const bell = Math.round(g * mult * 0.18 * 1e3) / 1e3;
+      this.ch2SigTarget = { drag, bell };
+      this.ch2SigState = {
+        active: opts.active,
+        state: st,
+        distance: Math.round(opts.distance),
+        moving: !!opts.moving,
+        drag: this.ch2DragGain ? Math.round(this.ch2DragGain.gain.value * 1e3) / 1e3 : 0,
+        bell: this.ch2BellGain ? Math.round(this.ch2BellGain.gain.value * 1e3) / 1e3 : 0
+      };
+      if (!this.ctx || !this.ch2SigBuilt || this.muted) return;
+      try {
+        const now = this.ctx.currentTime;
+        const tc = opts.active ? 0.22 : 0.5;
+        if (this.ch2DragGain) this.ch2DragGain.gain.setTargetAtTime(drag, now, tc);
+        if (this.ch2BellGain) this.ch2BellGain.gain.setTargetAtTime(bell, now, tc);
+        if (this.ch2DragFilter) {
+          const f = 160 + 70 * g + (st === "chase" ? 40 : 0);
+          this.ch2DragFilter.frequency.setTargetAtTime(f, now, 0.3);
+        }
+      } catch {
       }
     }
     /**
@@ -14841,7 +15168,32 @@
           synth: true,
           audioFiles: 12
         },
-        routingV6: { gateOpen: "seGain", doorCreak: "seGain" }
+        routingV6: { gateOpen: "seGain", doorCreak: "seGain" },
+        /* 제2장 괴물 전용 사운드 시그니처 — 무거운 쇠 끌림 + 청동 종 저역 공명 (절차 합성 · seGain 버스) */
+        ch2MonsterSignature: {
+          synth: true,
+          bus: "seGain",
+          built: this.ch2SigBuilt,
+          active: this.ch2SigState.active,
+          state: this.ch2SigState.state,
+          distance: this.ch2SigState.distance,
+          moving: this.ch2SigState.moving,
+          dragGain: this.ch2SigState.drag,
+          bellGain: this.ch2SigState.bell,
+          targetDrag: this.ch2SigTarget.drag,
+          targetBell: this.ch2SigTarget.bell,
+          maxLayerGain: { drag: 0.28, bell: 0.18 },
+          muted: this.muted,
+          busGain: this.seGain ? round3(this.seGain.gain.value) : null
+        },
+        /* 제2장 감정 훅 — 문 너머 노크 · 종지기 잔재의 속삭임 · 마감 종소리 */
+        ch2Hooks: {
+          doorKnockCount: this.doorKnockCount,
+          lastDoorKnock: this.lastDoorKnock ? { ...this.lastDoorKnock } : null,
+          relicMurmurCount: this.relicMurmurCount,
+          endTollCount: this.endTollCount,
+          lastEndToll: this.lastEndToll ? { ...this.lastEndToll } : null
+        }
       };
     }
   };
@@ -14942,6 +15294,11 @@
     if (typeof ch2.monsterPulls !== "number" || !Number.isFinite(ch2.monsterPulls) || ch2.monsterPulls < 0) {
       ch2.monsterPulls = 0;
     }
+    if (typeof ch2.doorKnockSeen !== "boolean") ch2.doorKnockSeen = false;
+    if (typeof ch2.doorKnockCount !== "number" || !Number.isFinite(ch2.doorKnockCount) || ch2.doorKnockCount < 0) {
+      ch2.doorKnockCount = 0;
+    }
+    if (typeof ch2.ringerRelicSeen !== "boolean") ch2.ringerRelicSeen = false;
     out.ch2 = ch2;
     if (chapter === 2) {
       ch2.filterRemaining = 0;
@@ -15313,6 +15670,8 @@
       __publicField(this, "pendingAfterDialogue", null);
       __publicField(this, "toasts", []);
       __publicField(this, "settlement", null);
+      /** 제2장 마감 화면이 열린 뒤 흐른 시간(초) — 느린 암전·종소리 여운 페이드인용 */
+      __publicField(this, "settlementAge", 0);
       __publicField(this, "timeMs", 0);
       /** 검증용 결정적 스텝 — null 이면 실제 시계(performance.now), 값이 있으면 고정 60Hz 가상 시계 */
       __publicField(this, "virtualClockMs", null);
@@ -15352,6 +15711,7 @@
       __publicField(this, "pendingTenthLine", null);
       /* ── 제2장 「잠긴 종루」 ── */
       __publicField(this, "ch2Data", null);
+      __publicField(this, "ch2Hooks", null);
       __publicField(this, "ch2DataPromise", Promise.resolve());
       __publicField(this, "ch2DataError", null);
       __publicField(this, "startInCh2", false);
@@ -15562,8 +15922,12 @@
         }
       } catch {
       }
-      this.ch2DataPromise = loadChapter2Data().then((d) => {
+      this.ch2DataPromise = Promise.all([
+        loadChapter2Data(),
+        loadChapter2Hooks().catch(() => CH2_RINGER_HOOKS_FALLBACK)
+      ]).then(([d, h]) => {
         this.ch2Data = d;
+        this.ch2Hooks = h;
         if (this.startInCh2 && !this.ch2Entered && this.story.chapter === 1) {
           this.enterChapter2(true);
         }
@@ -15711,6 +16075,7 @@
         /* ── 제2장 「잠긴 종루」 검증/디버그 API ── */
         chapter2Ready: () => this.ch2DataPromise,
         chapter2Data: () => this.ch2Data ? Object.assign({ source: "fetch", url: CHAPTER2_DATA_URL }, JSON.parse(JSON.stringify(this.ch2Data))) : null,
+        chapter2Hooks: () => this.ch2Hooks ? Object.assign({ source: "fetch", url: CHAPTER2_HOOKS_URL }, JSON.parse(JSON.stringify(this.ch2Hooks))) : null,
         ch2Info: () => ({
           dataLoaded: !!this.ch2Data,
           dataError: this.ch2DataError,
@@ -15735,7 +16100,16 @@
           interactPoints: this.currentScene.interactPoints.map((p) => ({ id: p.id, x: p.x, y: p.y, radius: p.radius })),
           entranceWall: { ...CH2_ENTRANCE_WALL },
           barDoor: this.currentScene.props.filter((p) => p.kind === "barDoor").map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, bottom: p.y + p.h, centerX: p.x + p.w / 2 }))[0] ?? null,
-          puddles: (this.currentScene.puddles ?? []).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, glass: !!p.glass }))
+          puddles: (this.currentScene.puddles ?? []).map((p) => ({ x: p.x, y: p.y, w: p.w, h: p.h, glass: !!p.glass })),
+          // 제2장 거대 종(종틀) · 종줄 · 종지기 잔재 · 종루 소품 메트릭
+          bellTower: this.currentScene.props.filter((q) => q.kind === "bell" || q.kind === "bellRope" || q.kind === "ringerRelic").map((q) => ({ id: q.id, kind: q.kind, x: q.x, y: q.y, w: q.w, h: q.h, bottom: q.y + q.h })),
+          ch2DecoCount: this.currentScene.props.filter((q) => q.kind === "ch2Deco").length,
+          ch2DecoFloorCount: this.currentScene.props.filter((q) => q.kind === "ch2Deco" && (q.variant ?? 0) >= 7).length,
+          renderBell: this.renderer.lastBell ? { ...this.renderer.lastBell } : null,
+          doorKnockSeen: !!this.story.ch2.doorKnockSeen,
+          doorKnockCount: this.story.ch2.doorKnockCount || 0,
+          ringerRelicSeen: !!this.story.ch2.ringerRelicSeen,
+          hooksLoaded: !!this.ch2Hooks
         }),
         debugTriggerBell: (source) => this.triggerBell(source || "debug"),
         debugEnterChapter2: () => this.enterChapter2(true),
@@ -17107,6 +17481,7 @@
       if (this.transition) this.updateTransition(dt);
       if (!this.transition && this.fade > 0) this.fade = Math.max(0, this.fade - dt * 2.6);
       if (this.flash > 0) this.flash = Math.max(0, this.flash - dt * 1.8);
+      if (this.story.mode === "settlement") this.settlementAge += dt;
       for (const t of this.toasts) t.age += dt;
       if (this.toasts.length > 0) this.toasts = this.toasts.filter((t) => t.age < 2.6);
       if (this.noteSubtitle) {
@@ -17161,6 +17536,14 @@
         this.ch2Area = ch2AreaAt(this.player.x, this.player.y);
         if (exploring) {
           advanceCh2Stage(this.story, this.player.x, this.player.y);
+          if (!ch2.doorKnockSeen && this.mapId === "belltower") {
+            const dDoor = Math.hypot(this.player.x - 168, this.player.y - 632);
+            if (dDoor <= 46) {
+              ch2.doorKnockSeen = true;
+              ch2.doorKnockCount = (ch2.doorKnockCount || 0) + 1;
+              this.audio.play("doorKnock");
+            }
+          }
           if (this.pendingCh2FilterMonologue && !this.dialogue.active && !this.doorCutscene) {
             const kind = this.pendingCh2FilterMonologue;
             this.pendingCh2FilterMonologue = null;
@@ -17453,6 +17836,8 @@
           return this.story.clues.D ? "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C\uB97C \uB2E4\uC2DC \uBCF8\uB2E4" : "\uAC8C\uC2DC\uD310\uC758 \uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C\uB97C \uC0B4\uD540\uB2E4";
         case "ch2BellRope":
           return "\uC885\uC904\uC744 \uB2F9\uAE34\uB2E4 (\uC885\uC18C\uB9AC)";
+        case "ch2RingerRelic":
+          return this.story.ch2.ringerRelicSeen ? "\uC885\uC9C0\uAE30\uC758 \uC190\uC885\uC744 \uB2E4\uC2DC \uBCF8\uB2E4" : "\uB0A1\uC740 \uC885\uC9C0\uAE30\uC758 \uC794\uC7AC\uB97C \uC0B4\uD3B4\uBCF8\uB2E4";
         case "ch2Lever1":
           return "\uC885\uB8E8 \uB808\uBC84 I \uB2F9\uAE34\uB2E4";
         case "ch2Lever2":
@@ -17857,6 +18242,16 @@
             });
           }
           break;
+        case "ch2RingerRelic":
+          if (this.ch2Hooks) {
+            const seen = !!this.story.ch2.ringerRelicSeen;
+            if (!seen) {
+              this.story.ch2.ringerRelicSeen = true;
+              this.audio.play("relicMurmur");
+            }
+            this.openDialogue(buildCh2RingerRelicTree(this.ch2Hooks, seen), "ringer_relic");
+          }
+          break;
         default:
           break;
       }
@@ -17864,7 +18259,7 @@
     /* ───────────────────────────── 제2장 「잠긴 종루」 ───────────────────────────── */
     /**
      * 제2장 진입 — 제1장 누적 외형을 그대로 계승한다.
-     * immediate=true(?ch=2 직접 진입·디버그)는 즉시 전환, false(정산 버튼·N 키)는
+     * immediate=true(?ch=2 직접 진입·디버그)는 즉시 전환, false(마감 버튼·N 키)는
      * 페이드 아웃 → "2장 잠긴 종루" 타이틀 카드 1.2초 → 페이드 인 심리스 전환을 거친다.
      */
     enterChapter2(immediate = false) {
@@ -18600,8 +18995,9 @@
       }
       finalizeChapter2(this.story);
       this.settlement = buildCh2Settlement(this.story);
+      this.settlementAge = 0;
       this.currentInteract = null;
-      this.audio.play("settle");
+      this.audio.play("endToll");
     }
     toast(text) {
       this.toasts.push({ text, age: 0 });
@@ -18715,6 +19111,7 @@
         monsterState: this.monster.state,
         monsterAlert: this.monster.alertLevel,
         settlement: st.mode === "settlement" ? this.settlement : null,
+        settlementAge: st.mode === "settlement" ? this.settlementAge : 0,
         muted: this.audio.muted,
         devSpoilers: this.devSpoilers,
         outdoorNoLantern: this.mapId === "village",
