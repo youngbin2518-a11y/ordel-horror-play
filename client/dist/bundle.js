@@ -612,10 +612,11 @@
     [40, 35],
     [46, 35]
   ];
+  var CH2_PILLAR_VARIANTS = [3, 1, 2, 4, 2, 3, 4, 0, 2, 3, 0, 1, 4];
   function createBelltowerScene() {
     const props = [];
     CH2_PILLAR_TILES.forEach(([tx, ty], i) => {
-      props.push({ id: `p_ch2_pillar_${i}`, kind: "pillar", x: tx * 16, y: ty * 16 - 14, w: 16, h: 30 });
+      props.push({ id: `p_ch2_pillar_${i}`, kind: "pillar", x: tx * 16, y: ty * 16 - 14, w: 16, h: 30, variant: CH2_PILLAR_VARIANTS[i] ?? 0 });
     });
     props.push({ id: "p_ch2_bardoor", kind: "barDoor", x: 146, y: 642, w: 44, h: 30 });
     props.push({ id: "p_ch2_marta_note", kind: "clueSheet", x: 208, y: 446, w: 18, h: 18, variant: 3 });
@@ -636,8 +637,8 @@
     props.push({ id: "p_ch2_lever_0", kind: "ch2Lever", x: 276, y: 244, w: 16, h: 26, leverIndex: 0 });
     props.push({ id: "p_ch2_lever_1", kind: "ch2Lever", x: 332, y: 244, w: 16, h: 26, leverIndex: 1 });
     props.push({ id: "p_ch2_lever_2", kind: "ch2Lever", x: 452, y: 244, w: 16, h: 26, leverIndex: 2 });
-    props.push({ id: "p_ch2_pillar_in0", kind: "pillar", x: 314, y: 314, w: 16, h: 30 });
-    props.push({ id: "p_ch2_pillar_in1", kind: "pillar", x: 476, y: 314, w: 16, h: 30 });
+    props.push({ id: "p_ch2_pillar_in0", kind: "pillar", x: 314, y: 314, w: 16, h: 30, variant: 0 });
+    props.push({ id: "p_ch2_pillar_in1", kind: "pillar", x: 476, y: 314, w: 16, h: 30, variant: 1 });
     props.push({ id: "p_ch2_clue_e", kind: "clueSheet", x: 520, y: 426, w: 20, h: 14, variant: 1 });
     props.push({ id: "p_ch2_deco_seal", kind: "ch2Deco", x: 328, y: 310, w: 144, h: 60, variant: 7 });
     props.push({ id: "p_ch2_deco_crack0", kind: "ch2Deco", x: 504, y: 300, w: 48, h: 26, variant: 8 });
@@ -4973,6 +4974,10 @@
     "obj_ch2_storage",
     "obj_ch2_storage_small",
     "obj_ch2_pillar",
+    "obj_ch2_pillar_b",
+    "obj_ch2_pillar_c",
+    "obj_ch2_pillar_d",
+    "obj_ch2_pillar_e",
     "obj_ch2_clue_d",
     "obj_ch2_clue_e",
     "obj_ch2_clue_f",
@@ -5048,6 +5053,10 @@
     obj_ch2_storage: "objects/ch2_storage.png",
     obj_ch2_storage_small: "objects/ch2_storage_small.png",
     obj_ch2_pillar: "objects/ch2_pillar.png",
+    obj_ch2_pillar_b: "objects/ch2_pillar_b.png",
+    obj_ch2_pillar_c: "objects/ch2_pillar_c.png",
+    obj_ch2_pillar_d: "objects/ch2_pillar_d.png",
+    obj_ch2_pillar_e: "objects/ch2_pillar_e.png",
     obj_ch2_clue_d: "objects/ch2_clue_d.png",
     obj_ch2_clue_e: "objects/ch2_clue_e.png",
     obj_ch2_clue_f: "objects/ch2_clue_f.png",
@@ -6711,7 +6720,11 @@
         const storageKey = p.id === "p_ch2_crate_b" ? "obj_ch2_storage_small" : "obj_ch2_storage";
         if (this.drawObjectExact(ctx, storageKey, p.x, p.y, p.w, p.h)) return;
       }
-      if (kind === "pillar" && this.drawObjectContain(ctx, "obj_ch2_pillar", p.x - 4, p.y - 10, p.w + 8, p.h + 18)) return;
+      if (kind === "pillar") {
+        const pv = _WorldRenderer.CH2_PILLAR_SLOTS[p.variant ?? 0] ?? "obj_ch2_pillar";
+        const pillarKey = this.assets.has(pv) ? pv : "obj_ch2_pillar";
+        if (this.drawObjectContain(ctx, pillarKey, p.x - 4, p.y - 10, p.w + 8, p.h + 18)) return;
+      }
       if (kind === "clueSheet") {
         const v = p.variant ?? 0;
         const clueKey = v === 0 ? "obj_ch2_clue_d" : v === 1 ? "obj_ch2_clue_e" : v === 2 ? "obj_ch2_clue_f" : "obj_ch2_marta_note";
@@ -9961,6 +9974,20 @@
     "obj_ch2_wall_stain_b",
     "obj_ch2_floor_seal",
     "obj_ch2_floor_crack"
+  ]);
+  /**
+   * 제2장 부러진 석조 교각 파손 변형 5종(variant 0~4 → 슬롯) — 실제로 서로 다른 PNG 를 쓴다(수평 반전 금지).
+   *   0 A obj_ch2_pillar   왼쪽이 살짝 높은 중간 파손(104×192) · 1 B obj_ch2_pillar_b 오른쪽이 더 높은 대각 파손+굵은 균열·짙은 이끼(104×192)
+   *   2 C obj_ch2_pillar_c 낮고 뭉툭하게 무너진 밑동(허리~가슴 높이)+큰 돌덩이 잔해(104×97) · 3 D obj_ch2_pillar_d 높은 V자 계단식 상단+사선 균열(104×212)
+   *   4 E obj_ch2_pillar_e 이끼가 많이 낀 석주+왼쪽 어깨 모서리가 깊게 떨어진 상단(104×192)
+   * 슬롯이 없으면 변형 A 로 조용히 폴백한다.
+   */
+  __publicField(_WorldRenderer, "CH2_PILLAR_SLOTS", [
+    "obj_ch2_pillar",
+    "obj_ch2_pillar_b",
+    "obj_ch2_pillar_c",
+    "obj_ch2_pillar_d",
+    "obj_ch2_pillar_e"
   ]);
   var WorldRenderer = _WorldRenderer;
   function hexToRgb(hex) {
@@ -16047,6 +16074,7 @@
             y: p.y,
             w: p.w,
             h: p.h,
+            variant: p.variant ?? 0,
             solid: p.solid ? { x: p.solid.x, y: p.solid.y, w: p.solid.w, h: p.solid.h } : null
           })),
           solids: this.currentMap.solids.map((r) => ({ x: r.x, y: r.y, w: r.w, h: r.h }))
