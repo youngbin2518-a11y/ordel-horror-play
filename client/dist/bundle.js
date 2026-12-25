@@ -3594,30 +3594,30 @@
       }
       case "reliefSign": {
         if (rs.filterOff) {
-          px(ctx, x, y, w, h, "#2a0608");
-          px(ctx, x + 1, y + 1, w - 2, h - 2, "#4a0c10");
-          ctx.strokeStyle = "#ff3b30";
+          px(ctx, x, y, w, h, "#170506");
+          px(ctx, x + 1, y + 1, w - 2, h - 2, "#2e0b0c");
+          ctx.strokeStyle = "#7a2622";
           ctx.lineWidth = 1;
           ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
           const fh = Math.max(2, Math.floor(h * 0.16));
-          px(ctx, x + 2, y + 2, w - 4, 1, "#ff7a66");
-          px(ctx, x + 2, y + h - 3, w - 4, 1, "#ff7a66");
+          px(ctx, x + 2, y + 2, w - 4, 1, "#8e332b");
+          px(ctx, x + 2, y + h - 3, w - 4, 1, "#8e332b");
           const cx = x + Math.floor(w * 0.38);
           const hy = y + Math.floor(h * 0.32);
-          px(ctx, cx - 2, hy - 2, 5, 4, "#ff5544");
-          px(ctx, cx - 1, hy - 1, 3, 2, "#ffd0c4");
-          px(ctx, cx - 4, hy + 3, 9, 4, "#ff3b30");
-          px(ctx, cx - 3, hy + 7, 7, Math.max(2, h - (hy - y) - 9), "#e02a2a");
-          px(ctx, cx - 4, hy + 3, 1, 5, "#ff8a7a");
+          px(ctx, cx - 2, hy - 2, 5, 4, "#74261f");
+          px(ctx, cx - 1, hy - 1, 3, 2, "#a67a70");
+          px(ctx, cx - 4, hy + 3, 9, 4, "#6a211c");
+          px(ctx, cx - 3, hy + 7, 7, Math.max(2, h - (hy - y) - 9), "#571a16");
+          px(ctx, cx - 4, hy + 3, 1, 5, "#8a3a32");
           const ax = x + Math.floor(w * 0.84);
-          px(ctx, ax, y + 4, 1, h - 9, "#ff2e88");
-          px(ctx, ax - 2, y + h - 7, 5, 1, "#ff2e88");
-          px(ctx, ax - 1, y + h - 6, 3, 1, "#ff2e88");
-          px(ctx, ax - 2, y + 3, 2, 1, "#ffb0d0");
-          px(ctx, ax + 1, y + 3, 2, 1, "#ffb0d0");
-          px(ctx, ax - 2, y + h - 5, 2, 1, "#ffb0d0");
-          px(ctx, ax + 1, y + h - 5, 2, 1, "#ffb0d0");
-          px(ctx, x + Math.floor(w * 0.62), y + 5, 2, 2, "#ffe0d8");
+          px(ctx, ax, y + 4, 1, h - 9, "#6e2622");
+          px(ctx, ax - 2, y + h - 7, 5, 1, "#6e2622");
+          px(ctx, ax - 1, y + h - 6, 3, 1, "#6e2622");
+          px(ctx, ax - 2, y + 3, 2, 1, "#8e5a54");
+          px(ctx, ax + 1, y + 3, 2, 1, "#8e5a54");
+          px(ctx, ax - 2, y + h - 5, 2, 1, "#8e5a54");
+          px(ctx, ax + 1, y + h - 5, 2, 1, "#8e5a54");
+          px(ctx, x + Math.floor(w * 0.62), y + 5, 2, 2, "#96655c");
         } else {
           px(ctx, x, y, w, h, "#16221e");
           px(ctx, x + 1, y + 1, w - 2, h - 2, "#8fa89a");
@@ -5745,6 +5745,8 @@
       /** 타일 enum 별 16×16 텍스처 변형 4종 캐시(assets.revision 이 바뀌면 재생성) */
       __publicField(this, "tileTex", new Array(10).fill(null));
       __publicField(this, "tileTexRev", -1);
+      /** 제2장 필터 OFF 반전 표지 캐시 — 원본 PNG는 그대로 두고, 발광 없는 말라붙은 암적색으로 눌러 구운 캔버스(assets.revision·크기별) */
+      __publicField(this, "reliefSignTintCache", /* @__PURE__ */ new Map());
       /** 보조 캐릭터 접지·반사용 캐시 */
       __publicField(this, "martaPixelCache", /* @__PURE__ */ new Map());
       /** 제1장 v4 신규 NPC 스프라이트 캐시(key = slot) */
@@ -6656,7 +6658,7 @@
       if (elapsed !== null && elapsed < 1.5) {
         const k = 1 - elapsed / 1.5;
         for (let i = 0; i < 10; i++) {
-          const seed = i * 37.7;
+          const seed = i * 2.399;
           const sx = dx + 10 + i * 53 % Math.max(1, Math.round(dw - 20));
           const fall = (elapsed * (14 + i % 4 * 3) + i * 11 % 17) % 30;
           const sy = dy + dh * 0.06 + fall;
@@ -6740,23 +6742,10 @@
       if (kind === "frame" && this.drawObjectExact(ctx, "obj_frame", p.x, p.y, p.w, p.h)) return;
       if (kind === "roster" && this.drawObjectExact(ctx, "obj_roster", p.x, p.y, p.w, p.h)) return;
       if (kind === "reliefSign") {
-        const signKey = state.filterOff ? "obj_relief_sign_inverted" : "obj_relief_sign";
-        if (this.assets.has(signKey)) {
-          if (state.filterOff) {
-            ctx.save();
-            ctx.globalCompositeOperation = "lighter";
-            const gcx = p.x + p.w / 2;
-            const gcy = p.y + p.h / 2;
-            const gp = 0.65 + 0.35 * Math.sin(state.time * 9.2 + p.x * 0.13);
-            const gr = ctx.createRadialGradient(gcx, gcy, 2, gcx, gcy, p.w * 0.95);
-            gr.addColorStop(0, `rgba(255,40,60,${0.34 * gp})`);
-            gr.addColorStop(0.55, `rgba(200,20,50,${0.16 * gp})`);
-            gr.addColorStop(1, "rgba(200,20,50,0)");
-            ctx.fillStyle = gr;
-            ctx.fillRect(p.x - 12, p.y - 12, p.w + 24, p.h + 24);
-            ctx.restore();
-          }
-          if (this.drawObjectExact(ctx, signKey, p.x - 3, p.y - 2, p.w + 6, p.h + 4)) return;
+        if (state.filterOff) {
+          if (this.drawReliefSignInverted(ctx, p)) return;
+        } else if (this.drawObjectExact(ctx, "obj_relief_sign", p.x - 3, p.y - 2, p.w + 6, p.h + 4)) {
+          return;
         }
       }
       if (kind === "bell" && this.drawCh2Bell(ctx, p, state.bellElapsed ?? null, state.time)) return;
@@ -7353,6 +7342,34 @@
       const cv = this.assets.resized(key, Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
       if (!cv) return false;
       ctx.drawImage(cv, Math.round(x), Math.round(y));
+      return true;
+    }
+    /**
+     * 제2장 필터 OFF 반전 표지(`obj_relief_sign_inverted`) — 원본 PNG는 건드리지 않고,
+     * 캔버스에서 밝기·채도를 눌러 네온 같은 선혈 붉은빛을 걷어낸 말라붙은 암적색으로 그린다.
+     * 가산 혼합 후광·맥동 발광은 없다. X자와 통제 실루엣은 어둠 속에서도 형체만 남는다.
+     */
+    drawReliefSignInverted(ctx, p) {
+      const w = Math.max(1, Math.round(p.w + 6));
+      const h = Math.max(1, Math.round(p.h + 4));
+      const ck = `${this.assets.revision}|${w}x${h}`;
+      let cv = this.reliefSignTintCache.get(ck);
+      if (!cv) {
+        const base = this.assets.resized("obj_relief_sign_inverted", w, h);
+        if (!base) return false;
+        cv = makeCanvas(w, h);
+        const c = cv.getContext("2d");
+        c.imageSmoothingEnabled = false;
+        c.filter = "brightness(0.68) saturate(0.62) sepia(0.22) contrast(1.08)";
+        c.drawImage(base, 0, 0);
+        c.filter = "none";
+        c.globalCompositeOperation = "source-atop";
+        c.fillStyle = "rgba(56,18,14,0.22)";
+        c.fillRect(0, 0, w, h);
+        c.globalCompositeOperation = "source-over";
+        this.reliefSignTintCache.set(ck, cv);
+      }
+      ctx.drawImage(cv, Math.round(p.x - 3), Math.round(p.y - 2));
       return true;
     }
     /** 개별 PNG 슬롯을 비율 유지(contain)로 rect 안에 맞춰 아래쪽 중앙에 그린다. 없으면 false. */
