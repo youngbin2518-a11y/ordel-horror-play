@@ -5468,6 +5468,29 @@
   var DIR_INDEX = { down: 0, left: 1, right: 2, up: 3 };
   var MARTA_INDEX = { initial: 0, cracked: 1, fused: 2 };
   var WALK_ROW = { down: 0, left: 1, right: 2, up: 3 };
+  var GUARD_VISOR_SLIT = {
+    down: [
+      [13, 18, 25],
+      [13, 18, 25],
+      [13, 18, 25],
+      [13, 18, 25],
+      [13, 19, 25]
+    ],
+    left: [
+      [13, 18, 21],
+      [13, 19, 22],
+      [13, 18, 21],
+      [13, 17, 22],
+      [13, 18, 21]
+    ],
+    right: [
+      [13, 26, 29],
+      [13, 27, 29],
+      [13, 26, 29],
+      [13, 25, 30],
+      [13, 27, 30]
+    ]
+  };
   var CHAR_SHEET_FOR = {
     inspector_ch1: "walk_inspector_ch1",
     inspector_ch1_nolantern: "walk_inspector_ch1_nolantern",
@@ -5515,7 +5538,7 @@
       __publicField(this, "atlas", new TileAtlas());
       __publicField(this, "cam", { x: 0, y: 0 });
       __publicField(this, "lagReflection", { x: 0, y: 0, init: false });
-      /** 검증용 렌더 상태 — 벽면 힌트가 랜턴에 비쳐 보이는지 / 괴물 붉은 눈이 발광 레이어에 그려지는지 */
+      /** 검증용 렌더 상태 — 벽면 힌트가 랜턴에 비쳐 보이는지 / 괴물 투구 슬릿 잔광이 발광 레이어에 그려지는지(뒷모습 up 이면 꺼짐) */
       __publicField(this, "hintWallLit", false);
       __publicField(this, "monsterEyesVisible", false);
       /** 반사 유예 — 물에 비치는 반사상이 실제 주인공보다 늦게 따라오는 시간(초) */
@@ -6108,6 +6131,7 @@
     /** 경비 껍질 — 방향별 걷기 시트(guard_shell) 1:1 픽셀 블릿. 시트가 없으면 false. */
     drawMonsterSheet(ctx, key, x, y, dir, frame, opts) {
       const sheet = CHAR_SHEET_FOR[key];
+      this.guardVisorAnchor = null;
       if (!sheet || !this.assets.has(sheet)) return false;
       const cell = this.assets.walkCell(sheet);
       const img = this.assets.image(sheet);
@@ -6138,7 +6162,8 @@
         ctx.drawImage(img, col * cw, row * ch + hemTop, cw, hemH, dx + jitter + hemDx, dy + hemTop + hemDy, cw, hemH);
         ctx.restore();
       }
-      if (!opts.moving && Math.sin(opts.time * 1.35 + x * 0.02) > 0.55) {
+      const breathUp = !opts.moving && Math.sin(opts.time * 1.35 + x * 0.02) > 0.55;
+      if (breathUp) {
         const topH = Math.round(ch * 0.6);
         ctx.save();
         ctx.beginPath();
@@ -6148,16 +6173,8 @@
         ctx.drawImage(img, 0, row * ch, cw, topH, dx + jitter, dy - 1, cw, topH);
         ctx.restore();
       }
-      if (opts.alert > 0.65) {
-        const pulse = 0.5 + 0.5 * Math.sin(opts.time * 9);
-        ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        const halo = ctx.createRadialGradient(x, y - ch * 0.55, 1, x, y - ch * 0.55, 12);
-        halo.addColorStop(0, `rgba(255,96,70,${0.16 + pulse * 0.12})`);
-        halo.addColorStop(1, "rgba(255,96,70,0)");
-        ctx.fillStyle = halo;
-        ctx.fillRect(x - 12, y - ch * 0.55 - 12, 24, 24);
-        ctx.restore();
+      if (key === "guard_shell") {
+        this.guardVisorAnchor = { dir, col, dx: dx + jitter, dy: dy - (breathUp ? 1 : 0) };
       }
       return true;
     }
@@ -9478,40 +9495,56 @@
       ctx.fillRect(hw.x - 42, hw.y - 16, 96, 108);
       ctx.restore();
     }
-    /** 어둠·은신·셔터 차폐 중에도 경비 껍질의 붉은 눈 2개만 은은하게 번쩍인다(발광 레이어). */
+    /**
+     * 경비 껍질 투구 슬릿 잔광 (발광 레이어).
+     * 어둠·은신·셔터 차폐 중에도 실제 투구 바이저 틈 안쪽에서만 은은하게 새어 나오는 잉걸빛을 그린다.
+     * 정면은 코받이 그늘로 나뉜 좁은 두 줄, 옆모습은 앞쪽 모서리 틈의 1줄, 뒷모습은 완전히 끈다.
+     */
     drawMonsterEyes(ctx, rs) {
       this.monsterEyesVisible = false;
       if (!rs.monster.active) return;
-      this.monsterEyesVisible = true;
       const m = rs.monster;
-      const t = rs.time;
-      const alert = m.alertLevel;
+      const a = this.guardVisorAnchor;
+      if (!a || a.dir === "up") return;
+      const slit = GUARD_VISOR_SLIT[a.dir][Math.max(0, Math.min(4, a.col))];
+      if (!slit) return;
+      const [rowY, x0, x1] = slit;
       const chase = m.state === "chase";
-      const headY = Math.round(m.y - 31);
-      const eyes = m.dir === "left" ? [[-4, 0], [0, 0]] : m.dir === "right" ? [[1, 0], [5, 0]] : [[-3, 0], [2, 0]];
-      const backDim = m.dir === "up" ? 0.55 : 1;
-      const blink = 0.55 + 0.45 * Math.sin(t * (chase ? 9 : 4.2));
-      const baseA = (chase ? 0.95 : 0.5 + 0.32 * alert) * backDim;
-      const alpha = Math.max(0.24, baseA * (0.72 + 0.28 * blink));
+      const alert = clamp(m.alertLevel, 0, 1);
+      const pulse = chase ? 0.82 + 0.18 * Math.sin(rs.time * 8.6) : 0.9 + 0.1 * Math.sin(rs.time * 3.2);
+      const glow = (chase ? 0.92 : 0.5 + 0.26 * alert) * pulse;
+      this.monsterEyesVisible = true;
+      const baseY = a.dy + rowY;
+      const span = x1 - x0;
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      for (const [ox, oy] of eyes) {
-        const ex = Math.round(m.x) + ox;
-        const ey = headY + oy;
-        const g = ctx.createRadialGradient(ex + 1, ey + 1, 0.5, ex + 1, ey + 1, 8);
-        g.addColorStop(0, `rgba(255,72,58,${0.34 * alpha})`);
-        g.addColorStop(0.5, `rgba(200,42,40,${0.13 * alpha})`);
-        g.addColorStop(1, "rgba(160,20,24,0)");
+      for (let i = 0; i <= span; i++) {
+        const cx = a.dir === "right" ? x1 - i : x0 + i;
+        let w;
+        if (a.dir === "down") {
+          w = cx === 21 ? 0.32 : cx === 18 || cx === 25 ? 0.55 : cx === 19 || cx === 24 ? 0.9 : 1;
+        } else {
+          const k = span > 0 ? i / span : 0;
+          w = 0.16 + 0.84 * Math.pow(1 - k, 1.15);
+        }
+        const wx = a.dx + cx;
+        const wy = baseY;
+        px(ctx, wx, wy, 1, 1, `rgba(196,56,36,${(0.9 * glow * w).toFixed(3)})`);
+        px(ctx, wx, wy - 1, 1, 1, `rgba(128,30,22,${(0.24 * glow * w).toFixed(3)})`);
+        px(ctx, wx, wy + 1, 1, 1, `rgba(128,30,22,${(0.2 * glow * w).toFixed(3)})`);
+        if (i === 0) px(ctx, a.dir === "right" ? wx + 1 : wx - 1, wy, 1, 1, `rgba(128,30,22,${(0.3 * glow * w).toFixed(3)})`);
+        if (i === span) px(ctx, a.dir === "right" ? wx - 1 : wx + 1, wy, 1, 1, `rgba(128,30,22,${(0.3 * glow * w).toFixed(3)})`);
+      }
+      if (chase) {
+        const midX = a.dx + (x0 + x1) / 2 + 0.5;
+        const midY = baseY + 0.5;
+        const g = ctx.createRadialGradient(midX, midY, 0.5, midX, midY, 4.5);
+        g.addColorStop(0, `rgba(150,34,24,${(0.2 * pulse).toFixed(3)})`);
+        g.addColorStop(1, "rgba(120,20,18,0)");
         ctx.fillStyle = g;
-        ctx.fillRect(ex - 8, ey - 8, 18, 18);
+        ctx.fillRect(midX - 5, midY - 5, 10, 10);
       }
       ctx.restore();
-      for (const [ox, oy] of eyes) {
-        const ex = Math.round(m.x) + ox;
-        const ey = headY + oy;
-        px(ctx, ex, ey, 2, 2, `rgba(255,86,66,${alpha})`);
-        px(ctx, ex, ey, 1, 1, `rgba(255,214,190,${Math.min(1, alpha + 0.12)})`);
-      }
     }
     /** 조사 가능한 사물 가까이서 작고 은은하게 깜빡이는 황동 마커(발광 레이어). */
     /** 성문 아치 개구부(435~461, 474~540 · 아치 height 94) 안쪽을 가로질러 스치는 옅은 그림자 — 첫 이상 현상 전용 */
