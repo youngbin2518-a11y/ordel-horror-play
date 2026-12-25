@@ -2271,6 +2271,26 @@
   function ch2CluesCollected(state) {
     return (state.clues.D ? 1 : 0) + (state.clues.E ? 1 : 0) + (state.clues.F ? 1 : 0);
   }
+  function krParticle(word, withBatchim, withoutBatchim) {
+    const code = word.charCodeAt(word.length - 1);
+    if (Number.isNaN(code) || code < 44032 || code > 55203) return withoutBatchim;
+    return (code - 44032) % 28 !== 0 ? withBatchim : withoutBatchim;
+  }
+  function ch2MissingLedgerLine(state) {
+    const parts = [];
+    if (!state.clues.D) parts.push("\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C");
+    if (!state.clues.E) parts.push("\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0");
+    if (!state.clues.F) parts.push("\uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D");
+    if (!state.keys.bellKeyBundle) parts.push("\uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8");
+    if (parts.length === 0) return "";
+    if (parts.length === 1) return `\uC544\uC9C1 ${parts[0]}${krParticle(parts[0], "\uC774", "\uAC00")} \uBE44\uC5B4 \uC788\uB2E4.`;
+    if (parts.length === 2) {
+      return `\uC544\uC9C1 ${parts[0]}${krParticle(parts[0], "\uACFC", "\uC640")} ${parts[1]}${krParticle(parts[1], "\uC774", "\uAC00")} \uBE44\uC5B4 \uC788\uB2E4.`;
+    }
+    const head = parts.slice(0, -1).join(", ");
+    const last = parts[parts.length - 1];
+    return `\uC544\uC9C1 ${head}, ${last}${krParticle(last, "\uC774", "\uAC00")} \uBE44\uC5B4 \uC788\uB2E4.`;
+  }
   function buildCh2Settlement(state) {
     const c = ch2CluesCollected(state);
     const k = state.keys.bellKeyBundle ? 1 : 0;
@@ -2278,13 +2298,13 @@
     const mm = Math.floor(totalSec / 60);
     const ss = totalSec % 60;
     const elapsedText = `${String(mm).padStart(2, "0")}:${String(ss).padStart(2, "0")}`;
-    let ledgerLine = "\uC885\uB8E8\uC758 \uD1B5\uC81C\uD45C\uC640 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB97C \uB354 \uCC59\uACA8\uC57C \uD55C\uB2E4.";
+    let ledgerLine;
     if (c === 3 && k === 1 && state.caughtCount === 0) {
       ledgerLine = "\uC885\uC18C\uB9AC\uC758 \uBC15\uC790\uB97C \uC77D\uACE0 \uBD09\uC778\uC744 \uD480\uC5C8\uB2E4. \uAE30\uB85D\uC5D4 \uC774\uC0C1 \uC5C6\uC74C.";
     } else if (c === 3 && k === 1) {
       ledgerLine = "\uAE30\uB85D\uC740 \uBAA8\uB450 \uBAA8\uC558\uC9C0\uB9CC, \uC885\uC9C0\uAE30\uC758 \uC190\uC774 \uB9DD\uD1A0\uB97C \uC2A4\uCCE4\uB2E4.";
-    } else if (c >= 2) {
-      ledgerLine = "\uC7A5\uBD80\uC5D0\uB294 \uC544\uC9C1 \uC885\uB8E8\uC758 \uBE48\uCE78\uC774 \uB0A8\uC544 \uC788\uB2E4.";
+    } else {
+      ledgerLine = ch2MissingLedgerLine(state);
     }
     return {
       chapter: 2,
@@ -2301,20 +2321,36 @@
       ledgerLine
     };
   }
-  function getCh2Objective(state, data) {
+  function getCh2Objective(state, data, area) {
     if (state.mode === "settlement" || state.stage === "ch2_settlement") return "\uC885\uB8E8 \uAE30\uB85D\uC744 \uB36E\uB294\uB2E4";
-    if (state.stage === "ch2_entrance") {
+    const inEntrance = area ? area === "entrance" : state.stage === "ch2_entrance";
+    if (inEntrance) {
       if (!state.ch2.martaNoteRead) return "\uBE57\uC7A5\uBB38 \uC548, \uB9C8\uB974\uD0C0 \uCABD\uC9C0\uC640 \uBC14\uB2E5 \uBB3C\uC6C5\uB369\uC774\uB97C \uC0B4\uD540\uB2E4";
       return "\uC678\uACFD \uD68C\uB791\uC73C\uB85C \uC62C\uB77C\uAC04\uB2E4";
     }
     const fTitle = data?.clues.clue_f_key_ledger.title ?? "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D";
+    const lookoutTask = () => {
+      if (!state.clues.F) return `\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38\uC5D0\uC11C ${fTitle}\uC744 \uC0B4\uD540\uB2E4`;
+      if (!state.ch2.keyBundleTaken) return "\uC885\uB8E8 \uC0C1\uB2E8, \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB97C \uCC59\uAE34\uB2E4";
+      return "\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38\uC73C\uB85C \uB098\uAC04\uB2E4";
+    };
+    const atLookout = area ? area === "lookout" : state.stage === "ch2_top";
+    const atBellRoom = area ? area === "bellchamber" : state.stage === "ch2_bellchamber";
+    if (state.ch2.topSealOpen || atLookout) return lookoutTask();
+    if (atBellRoom) {
+      if (!state.ch2.leverSolved) {
+        if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
+        return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 \uC138 \uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
+      }
+      return lookoutTask();
+    }
     if (!state.clues.D) return "\uC678\uACFD \uD68C\uB791\uC5D0\uC11C \uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C\uB97C \uCC3E\uB294\uB2E4";
-    if (!state.clues.E && !state.ch2.leverSolved) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
+    if (!state.ch2.leverSolved) {
+      if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
+      return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 \uC138 \uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
+    }
     if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
-    if (!state.ch2.leverSolved) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 \uC138 \uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
-    if (!state.clues.F) return `\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38\uC5D0\uC11C ${fTitle}\uC744 \uC0B4\uD540\uB2E4`;
-    if (!state.ch2.keyBundleTaken) return "\uC885\uB8E8 \uC0C1\uB2E8, \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB97C \uCC59\uAE34\uB2E4";
-    return "\uC885\uB8E8 \uC0C1\uB2E8 \uC804\uB9DD\uBB38\uC73C\uB85C \uB098\uAC04\uB2E4";
+    return lookoutTask();
   }
   function ch2AreaAt(x, y) {
     const inRect = (r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
@@ -2350,15 +2386,6 @@
   }
   function simpleTree(node) {
     return { [node.id]: node };
-  }
-  function buildCh2MonologueTree(data, key) {
-    const id = key;
-    return simpleTree({
-      id,
-      speaker: "\uAC10\uCC30\uAD00",
-      portrait: "inspector",
-      lines: [...data.monologues[key]]
-    });
   }
   function buildCh2EnterTree(data, choice) {
     const base = [...data.monologues.enter_tower];
@@ -5815,6 +5842,13 @@
       __publicField(this, "tileTexRev", -1);
       /** 제2장 필터 OFF 반전 표지 캐시 — 원본 PNG는 그대로 두고, 발광 없는 말라붙은 암적색으로 눌러 구운 캔버스(assets.revision·크기별) */
       __publicField(this, "reliefSignTintCache", /* @__PURE__ */ new Map());
+      /** 컷신 카메라 — 플레이어 대신 문 위치(focus)를 화면 중앙에 둔다. 컷신이 끝나면 updateCamera 가 부르듯 자연스럽게 복귀한다. */
+      /** 카메라 추가 상승 오프셋(px) — 종줄 당김 순간 레버 벽이 보이도록 main 이 부드럽게 올렸다 내린다 */
+      __publicField(this, "cameraPanY", 0);
+      /** 이번 프레임 레버 벽 긁힘 자국 알파(검증용) */
+      __publicField(this, "ch2ScratchAlphaApplied", 0);
+      /** 성문 아치 통과 중(플레이어가 아치 개구부 안) 여부 */
+      __publicField(this, "gatePlayerInside", false);
       /** 보조 캐릭터 접지·반사용 캐시 */
       __publicField(this, "martaPixelCache", /* @__PURE__ */ new Map());
       /** 제1장 v4 신규 NPC 스프라이트 캐시(key = slot) */
@@ -5848,7 +5882,6 @@
     get camera() {
       return this.cam;
     }
-    /** 컷신 카메라 — 플레이어 대신 문 위치(focus)를 화면 중앙에 둔다. 컷신이 끝나면 updateCamera 가 부르듯 자연스럽게 복귀한다. */
     updateCutsceneCamera(dt, focus, map, snap = false) {
       const maxX = Math.max(0, map.widthPx - VIEW_W);
       const maxY = Math.max(0, map.heightPx - VIEW_H);
@@ -5869,7 +5902,7 @@
       const maxY = Math.max(0, map.heightPx - VIEW_H);
       const tx = clamp(player.x - VIEW_W / 2, 0, maxX);
       const minY = map.id === "village" ? 0 : -40;
-      const ty = clamp(player.y - VIEW_H / 2 - 8, minY, maxY);
+      const ty = clamp(player.y - VIEW_H / 2 - 8 - this.cameraPanY, minY, maxY);
       if (snap) {
         this.cam.x = tx;
         this.cam.y = ty;
@@ -5900,6 +5933,8 @@
       this.scareShadowActive = false;
       this.ch2HatShadowActive = false;
       this.lanternFlickerApplied = clamp(rs.lanternFlicker ?? 0, 0, 1);
+      this.ch2ScratchAlphaApplied = clamp(rs.ch2ScratchAlpha ?? 0, 0, 1);
+      this.gatePlayerInside = rs.mapId === "village" && rs.player.x > 420 && rs.player.x < 476 && rs.player.y > 462 && rs.player.y < 545;
       {
         const p0 = rs.player;
         const sample = {
@@ -5930,6 +5965,7 @@
         for (const pd of rs.scene.puddles) this.drawPuddleArea(ctx, rs, pd);
       }
       this.drawGroundShadows(ctx, rs);
+      if (rs.mapId === "belltower" && rs.monster.active) this.drawMonsterTrail(ctx, rs);
       const drawables = [];
       if (rs.mapId === "village") {
         drawables.push({
@@ -5945,7 +5981,7 @@
       }
       if (rs.mapId === "village" && this.assets.has("obj_gate_arch")) {
         drawables.push({
-          y: GATE.bottom,
+          y: this.gatePlayerInside ? 461.5 : GATE.bottom,
           fn: () => this.drawGateArch(ctx)
         });
       }
@@ -6204,7 +6240,7 @@
         this.drawGateMistSpill(ctx, rs, camX, camY);
       }
       this.drawWarmGlow(ctx, rs, camX, camY);
-      if (rs.mapId === "village") this.drawGateDepthShade(ctx, camX, camY);
+      if (rs.mapId === "village") this.drawGateDepthShade(ctx, camX, camY, this.gatePlayerInside ? 0.32 : 1);
       if (rs.mapId === "village") this.drawRain(ctx, rs.time, true);
       ctx.save();
       ctx.translate(-camX, -camY);
@@ -6214,6 +6250,8 @@
         this.drawScareShadow(ctx, rs.scareShadow);
       }
       this.drawMonsterEyes(ctx, rs);
+      if (rs.mapId === "belltower" && this.ch2ScratchAlphaApplied > 0.01) this.drawCh2LeverScratches(ctx, rs, this.ch2ScratchAlphaApplied);
+      this.drawRecordStamp(ctx, rs);
       if (rs.scareSil && rs.scareSil.alpha > 0.01) {
         this.scareSilActive = true;
         this.drawScareSilhouette(ctx, rs.scareSil.x, rs.scareSil.y, rs.scareSil.alpha, rs.time);
@@ -6221,6 +6259,8 @@
       this.drawInteractMarkers(ctx, rs);
       ctx.restore();
       this.drawVignette(ctx, rs);
+      if (rs.recordInkFx) this.drawRecordInkEdge(ctx, rs, rs.recordInkFx, rs.time, camX, camY);
+      if (rs.caughtGraceK != null) this.drawCaughtGraceEdge(ctx, rs.caughtGraceK, rs.time);
       if (rs.filterOff) this.drawFilterDistortion(ctx, rs);
       else {
         this.filterFxActive = false;
@@ -7920,8 +7960,8 @@
       const sy = Math.max(0, Math.min(cv.height - VIEW_H, camY));
       ctx.drawImage(cv, sx, sy, VIEW_W, VIEW_H, sx, sy, VIEW_W, VIEW_H);
     }
-    /** 안개·광휘 위에 아치 개구부 안쪽을 다시 어둡게 눌러 주는 터널 음영(화면 공간). */
-    drawGateDepthShade(ctx, camX, camY) {
+    /** 안개·광휘 위에 아치 개구부 안쪽을 다시 어둡게 눌러 주는 터널 음영(화면 공간). strength 1 = 기본, 통과 중에는 0.32 */
+    drawGateDepthShade(ctx, camX, camY, strength = 1) {
       const cx = GATE.cx - camX;
       const bottom = GATE.bottom - camY;
       const spring = GATE.spring - camY;
@@ -7944,11 +7984,12 @@
       ctx.save();
       archPath(2.2);
       ctx.clip();
+      const k = clamp(strength, 0, 1);
       const g = ctx.createLinearGradient(0, apex, 0, bottom);
-      g.addColorStop(0, "rgba(1,2,4,0.72)");
-      g.addColorStop(0.42, "rgba(2,3,5,0.56)");
-      g.addColorStop(0.78, "rgba(3,4,8,0.36)");
-      g.addColorStop(1, "rgba(4,6,10,0.18)");
+      g.addColorStop(0, `rgba(1,2,4,${(0.72 * k).toFixed(3)})`);
+      g.addColorStop(0.42, `rgba(2,3,5,${(0.56 * k).toFixed(3)})`);
+      g.addColorStop(0.78, `rgba(3,4,8,${(0.36 * k).toFixed(3)})`);
+      g.addColorStop(1, `rgba(4,6,10,${(0.18 * k).toFixed(3)})`);
       ctx.fillStyle = g;
       ctx.fillRect(cx - halfW - 1, apex - 2, halfW * 2 + 2, bottom - apex + 2);
       for (let i = 2; i >= 1; i--) {
@@ -9658,7 +9699,9 @@
       };
       for (let i = 0; i < rs.scene.lights.length; i++) {
         const l = rs.scene.lights[i];
-        const flick = easeFlicker(rs.time, i + 0.7, outdoor ? Math.min(1, l.flicker * 1.6 + 0.08) : l.flicker);
+        const nearM = rs.mapId === "belltower" && rs.monster.active ? clamp(1 - Math.hypot(l.x - rs.monster.x, l.y - rs.monster.y) / 110, 0, 1) : 0;
+        const nearFlick = nearM > 0.01 ? 1 + nearM * 0.24 * Math.sin(rs.time * 17.5 + l.x * 0.13) + nearM * 0.08 * Math.sin(rs.time * 29.3 + l.y) : 1;
+        const flick = easeFlicker(rs.time, i + 0.7, outdoor ? Math.min(1, l.flicker * 1.6 + 0.08) : l.flicker) * nearFlick;
         const outK = l.id === "l_lamp_3" && rs.lampOut ? clamp(1 - rs.lampOut, 0.04, 1) : 1;
         if (outK <= 0.05) continue;
         if (outdoor) {
@@ -9727,7 +9770,9 @@
       for (let i = 0; i < rs.scene.lights.length; i++) {
         const l = rs.scene.lights[i];
         const rgb = hexToRgb(l.color);
-        const flick = easeFlicker(rs.time, i + 0.7, l.flicker);
+        const nearM = rs.mapId === "belltower" && rs.monster.active ? clamp(1 - Math.hypot(l.x - rs.monster.x, l.y - rs.monster.y) / 110, 0, 1) : 0;
+        const nearFlick = nearM > 0.01 ? 1 + nearM * 0.24 * Math.sin(rs.time * 17.5 + l.x * 0.13) + nearM * 0.08 * Math.sin(rs.time * 29.3 + l.y) : 1;
+        const flick = easeFlicker(rs.time, i + 0.7, l.flicker) * nearFlick;
         const outK = l.id === "l_lamp_3" && rs.lampOut ? clamp(1 - rs.lampOut, 0, 1) : 1;
         const brightGlow = clamp(rs.brightness ?? 1, 0.5, 1.5);
         glow(l.x - camX, l.y - camY, l.radius * 0.85 * flick, rgb, 0.11 * outK * Math.min(1.35, 0.55 + brightGlow * 0.45));
@@ -9823,6 +9868,143 @@
       g.addColorStop(1, "rgba(124,94,214,0)");
       ctx.fillStyle = g;
       ctx.fillRect(hw.x - 42, hw.y - 16, 96, 108);
+      ctx.restore();
+    }
+    /** 제2장 종지기의 발그림자·먼지 흔적 — 바닥 y-정렬 패스보다 먼저 깔리는 간접 신호(필터 ON에도 보인다) */
+    drawMonsterTrail(ctx, rs) {
+      const m = rs.monster;
+      const trail = m.trail;
+      const t = rs.time;
+      ctx.save();
+      for (let i = 0; i < trail.length; i++) {
+        const p = trail[i];
+        const k = (i + 1) / trail.length;
+        const a = 0.16 * k + 0.05 * (0.5 + 0.5 * Math.sin(t * 2.4 + i));
+        ctx.fillStyle = `rgba(2,2,5,${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(Math.round(p.x), Math.round(p.y) - 1, 4.6 * k + 1.2, 1.8 * k + 0.6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (let i = Math.max(0, trail.length - 3); i < trail.length; i++) {
+        const p = trail[i];
+        const k = (i + 1) / trail.length;
+        const dx = i % 2 === 0 ? -2 : 2;
+        ctx.fillStyle = `rgba(154,150,140,${(0.08 * k).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.ellipse(Math.round(p.x) + dx, Math.round(p.y) - 1, 2.4, 1.1, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      const pulse = 0.4 + 0.2 * Math.sin(t * 4.2);
+      const g = ctx.createRadialGradient(m.x, m.y - 1, 2, m.x, m.y - 1, 15);
+      g.addColorStop(0, `rgba(2,2,4,${(0.34 + pulse * 0.16).toFixed(3)})`);
+      g.addColorStop(1, "rgba(2,2,4,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.ellipse(m.x, m.y - 1, 15, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    /** 제2장 중앙 종실 레버 위 돌벽의 긁힘 자국 — 순서(II → III → I)를
+     *  숫자·네모·색 표시 없이, 돌에 새긴 듯한 작은 긁힘 획 수(1·2·3획)로만 드러낸다. */
+    drawCh2LeverScratches(ctx, rs, alpha) {
+      const a = clamp(alpha, 0, 1);
+      if (a <= 0.01) return;
+      const order = [1, 2, 0];
+      for (const p of rs.scene.props) {
+        if (p.kind !== "ch2Lever") continue;
+        const idx = p.leverIndex ?? 0;
+        const rank = order.indexOf(idx) + 1;
+        if (rank <= 0) continue;
+        const cx = Math.round(p.x + 8);
+        const top = Math.round(p.y - 13);
+        const totalW = rank * 3;
+        for (let k = 0; k < rank; k++) {
+          const x0 = cx - Math.floor(totalW / 2) + k * 3;
+          for (let j = 0; j < 9; j++) {
+            const xx = x0 + Math.floor(j / 3.2);
+            px(ctx, xx + 1, top + j + 1, 1, 1, `rgba(3,4,7,${(0.72 * a).toFixed(3)})`);
+            px(ctx, xx, top + j, 1, 1, `rgba(212,206,190,${(0.66 * a).toFixed(3)})`);
+          }
+          px(ctx, x0, top, 1, 1, `rgba(244,238,220,${(0.8 * a).toFixed(3)})`);
+        }
+        ctx.fillStyle = `rgba(196,188,168,${(0.1 * a).toFixed(3)})`;
+        ctx.fillRect(cx - Math.ceil(totalW / 2) - 1, top + 10, totalW + 2, 1);
+      }
+    }
+    /** 「기록 확정」 잉크 도장 파동 — 플레이어 발치에서 황동 잉크 고리와 방울이 짧게 퍼진다 */
+    drawRecordStamp(ctx, rs) {
+      const k = rs.recordStampK;
+      if (k == null || k <= 0 || k >= 1) return;
+      const p = rs.player;
+      const cx = p.x;
+      const cy = p.y - 10;
+      const ease = 1 - Math.pow(1 - k, 2);
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 2; i++) {
+        const kk = clamp(k - i * 0.14, 0, 1);
+        if (kk <= 0) continue;
+        const r = 5 + kk * 22;
+        const a = (1 - kk) * (i === 0 ? 0.62 : 0.34);
+        ctx.strokeStyle = `rgba(240,200,130,${a.toFixed(3)})`;
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, r, r * 0.62, 0, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      for (let i = 0; i < 8; i++) {
+        const ang = i / 8 * Math.PI * 2 + 0.35;
+        const d = 6 + ease * 20 * (i % 2 === 0 ? 1 : 0.72);
+        const a = (1 - k) * 0.7;
+        px(ctx, Math.round(cx + Math.cos(ang) * d), Math.round(cy + Math.sin(ang) * d * 0.62), 1, 1, `rgba(246,222,168,${a.toFixed(3)})`);
+      }
+      ctx.restore();
+    }
+    /** 거꾸로 기록(암적색 잉크 맥동) / 바로잡기(옅은 황동 잔광) — 화면 테두리와 플레이어 주변 */
+    drawRecordInkEdge(ctx, rs, fx, time, camX, camY) {
+      const k = clamp(fx.k, 0, 1);
+      const env = Math.sin(k * Math.PI);
+      if (env <= 0.01) return;
+      const reversed = fx.kind === "reversed";
+      const pulse = 0.62 + 0.38 * Math.sin(time * 15.5);
+      const col = reversed ? [112, 16, 28] : [214, 178, 106];
+      const strength = reversed ? 1 : 0.5;
+      const aEdge = (reversed ? 0.46 * (0.55 + 0.45 * pulse) : 0.18) * env;
+      ctx.save();
+      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 62, VIEW_W / 2, VIEW_H / 2, 188);
+      g.addColorStop(0, `rgba(${col[0]},${col[1]},${col[2]},0)`);
+      g.addColorStop(0.7, `rgba(${col[0]},${col[1]},${col[2]},${(aEdge * 0.3 * strength).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${col[0]},${col[1]},${col[2]},${(aEdge * strength).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+      const px0 = rs.player.x - camX;
+      const py0 = rs.player.y - 12 - camY;
+      const rr = 10 + k * 24;
+      const ga = ctx.createRadialGradient(px0, py0, 2, px0, py0, rr);
+      if (reversed) {
+        ga.addColorStop(0, `rgba(150,22,32,${(0.34 * env * pulse).toFixed(3)})`);
+        ga.addColorStop(0.6, `rgba(96,12,22,${(0.2 * env).toFixed(3)})`);
+        ga.addColorStop(1, "rgba(60,6,14,0)");
+      } else {
+        ga.addColorStop(0, `rgba(224,190,120,${(0.2 * env).toFixed(3)})`);
+        ga.addColorStop(1, "rgba(180,150,90,0)");
+      }
+      ctx.fillStyle = ga;
+      ctx.fillRect(px0 - rr, py0 - rr, rr * 2, rr * 2);
+      ctx.restore();
+    }
+    /** 제2장 붙잡힘 유예 — 화면 테두리 암적색 맥동 (들켰다 → 사망 사이 1.2초) */
+    drawCaughtGraceEdge(ctx, k, time) {
+      const kk = clamp(k, 0, 1);
+      const pulse = 0.55 + 0.45 * Math.sin(time * 12.5);
+      const aEdge = (0.3 + 0.26 * pulse) * (0.55 + 0.45 * kk);
+      ctx.save();
+      const g = ctx.createRadialGradient(VIEW_W / 2, VIEW_H / 2, 52, VIEW_W / 2, VIEW_H / 2, 186);
+      g.addColorStop(0, "rgba(128,10,22,0)");
+      g.addColorStop(0.66, `rgba(128,10,22,${(aEdge * 0.34).toFixed(3)})`);
+      g.addColorStop(1, `rgba(150,12,26,${(aEdge * (0.72 + 0.28 * kk)).toFixed(3)})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, VIEW_W, VIEW_H);
       ctx.restore();
     }
     /**
@@ -11052,6 +11234,8 @@
       __publicField(this, "promptTexts", []);
       /** 사건 자막(noteSubtitle)에 그려진 텍스트(검증용) */
       __publicField(this, "noteTexts", []);
+      /** 필터 종료 비차단 자막(filterSubtitle)에 그려진 텍스트(검증용) */
+      __publicField(this, "filterTexts", []);
       __publicField(this, "martaPortraits");
       __publicField(this, "inspectorPortraits");
       __publicField(this, "formPreviews");
@@ -11141,6 +11325,7 @@
       this.pauseTexts = [];
       this.promptTexts = [];
       this.noteTexts = [];
+      this.filterTexts = [];
       this.dialogueTexts = [];
       this.dialogueMetrics = null;
       if (st.titleScreen) {
@@ -11163,6 +11348,7 @@
       this.drawToasts(st, s);
       if (st.openingSubtitle) this.drawOpeningSubtitle(st.openingSubtitle, s);
       if (st.noteSubtitle) this.drawNoteSubtitle(st.noteSubtitle, s);
+      if (st.filterSubtitle) this.drawFilterSubtitle(st.filterSubtitle, s);
       if (st.dialogueActive && st.dialogue) {
         this.drawDialogue(st, s);
       } else if (st.interactPrompt) {
@@ -11179,6 +11365,11 @@
     }
     drawHud(st, s) {
       const ctx = this.ctx;
+      const hudA = Math.max(0, Math.min(1, st.hudAlpha ?? 1));
+      if (hudA <= 0.01) {
+        this.hudTexts = [];
+        return;
+      }
       const captured = [];
       const origFillText = ctx.fillText;
       ctx.fillText = ((text, x, y, maxWidth) => {
@@ -11186,9 +11377,12 @@
         if (maxWidth === void 0) return origFillText.call(ctx, text, x, y);
         return origFillText.call(ctx, text, x, y, maxWidth);
       });
+      ctx.save();
+      ctx.globalAlpha = hudA;
       try {
         this.drawHudContent(st, s);
       } finally {
+        ctx.restore();
         ctx.fillText = origFillText;
         this.hudTexts = captured;
       }
@@ -11196,6 +11390,7 @@
     drawHudContent(st, s) {
       const ctx = this.ctx;
       const W = 320 * s;
+      const compact = !!st.compactMobile;
       const grad = ctx.createLinearGradient(0, 0, 0, 20 * s);
       grad.addColorStop(0, "rgba(4,5,9,0.78)");
       grad.addColorStop(0.62, "rgba(4,5,9,0.34)");
@@ -11205,26 +11400,26 @@
       const chapter = st.story.chapter;
       hs(ctx);
       ctx.textAlign = "left";
-      ctx.font = `700 ${5.4 * s}px ${SERIF}`;
+      ctx.font = `700 ${(compact ? 6 : 5.4) * s}px ${SERIF}`;
       ctx.fillStyle = GOLD;
       ctx.fillText(`ORDEL, ${chapter === 2 ? "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8" : CHAPTER_TITLE}`, 6 * s, 9.4 * s);
       ns(ctx);
       ctx.strokeStyle = "rgba(214,165,87,0.42)";
       ctx.lineWidth = Math.max(1, 0.24 * s);
       ctx.beginPath();
-      ctx.moveTo(6 * s, 11.4 * s);
-      ctx.lineTo(92 * s, 11.4 * s);
+      ctx.moveTo(6 * s, (compact ? 11.8 : 11.4) * s);
+      ctx.lineTo((compact ? 100 : 92) * s, (compact ? 11.8 : 11.4) * s);
       ctx.stroke();
       hs(ctx);
-      ctx.font = `500 ${5 * s}px ${SANS}`;
+      ctx.font = `500 ${(compact ? 5.6 : 5) * s}px ${SANS}`;
       ctx.fillStyle = GOLD_HI;
-      ctx.fillText("\u25C6", 6 * s, 18 * s);
+      ctx.fillText("\u25C6", 6 * s, (compact ? 18.9 : 18) * s);
       ctx.fillStyle = CREAM;
-      ctx.fillText(st.objective, 12.2 * s, 18 * s, Math.max(80 * s, W - 12.2 * s - 128 * s));
+      ctx.fillText(st.objective, 12.2 * s, (compact ? 18.9 : 18) * s, Math.max(80 * s, W - 12.2 * s - (compact ? 136 : 128) * s));
       ns(ctx);
       const story = st.story;
-      const fs = 4.8 * s;
-      const baseY = 9.6 * s;
+      const fs = (compact ? 5.4 : 4.8) * s;
+      const baseY = (compact ? 10.2 : 9.6) * s;
       let xr = W - 7 * s;
       const lanternAvail = st.lanternAvailable !== false;
       const off = !!st.lanternOff || st.hidden;
@@ -11234,9 +11429,9 @@
       xr = this.drawHudItem(ctx, `\uC5F4\uC1E0 ${keyCount}/${chapter === 2 ? 1 : 2}`, xr, baseY, fs, CREAM, 4.8 * s);
       ctx.textAlign = "left";
       ctx.textAlign = "right";
-      ctx.font = `400 ${3.2 * s}px ${SANS}`;
+      ctx.font = `400 ${(compact ? 3.6 : 3.2) * s}px ${SANS}`;
       ctx.fillStyle = "rgba(214,204,184,0.72)";
-      ctx.fillText(st.zoneLabel, W - 7 * s, 17.6 * s);
+      ctx.fillText(st.zoneLabel, W - 7 * s, (compact ? 18.4 : 17.6) * s);
       ctx.textAlign = "left";
     }
     /** 우상단 인라인 HUD 텍스트 항목 하나를 오른쪽 정렬로 그리고 다음 시작 x 를 반환 */
@@ -11275,25 +11470,68 @@
       const ctx = this.ctx;
       const visible = st.toasts.filter((t) => t.age < 2.6).slice(-2);
       const x0 = 6 * s;
-      let y = 22.6 * s;
+      let y = (st.compactMobile ? 24.4 : 22.6) * s;
       for (const t of visible) {
         const alpha = t.age < 2 ? Math.min(1, 0.25 + t.age / 0.25) : clamp2(1 - (t.age - 2) / 0.6, 0, 1);
         if (alpha <= 0) continue;
-        const fs = 3.2 * s;
+        const fs = (st.compactMobile ? 3.8 : 3.2) * s;
+        const reversed = t.tone === "reversed";
         ctx.font = `500 ${fs}px ${SANS}`;
         const tw = ctx.measureText(t.text).width;
         const w = Math.min(tw + 7.4 * s, 156 * s);
         const h = 5.6 * s;
         ctx.globalAlpha = alpha * 0.92;
-        ctx.fillStyle = "rgba(10,8,9,0.56)";
+        ctx.fillStyle = reversed ? "rgba(28,9,12,0.72)" : "rgba(10,8,9,0.56)";
         ctx.fillRect(x0, y, w, h);
-        px(ctx, x0, y, 0.9 * s, h, "rgba(214,165,87,0.78)");
-        ctx.fillStyle = "#e9e0cd";
+        px(ctx, x0, y, 0.9 * s, h, reversed ? "rgba(196,98,86,0.9)" : "rgba(214,165,87,0.78)");
+        ctx.fillStyle = reversed ? "#f3c8bb" : "#e9e0cd";
         ctx.textAlign = "left";
         ctx.fillText(t.text, x0 + 3.4 * s, y + 3.95 * s, w - 4.8 * s);
         ctx.globalAlpha = 1;
         y += h + 1.2 * s;
       }
+      ctx.textAlign = "left";
+    }
+    /** 제2장 필터 종료 자동 독백 — 이동을 막지 않는 비차단 자막(대화창 위쪽, 2줄 페어를 순차로) */
+    drawFilterSubtitle(sub, s) {
+      const ctx = this.ctx;
+      const W = 320 * s;
+      const H = 180 * s;
+      const text = sub.text;
+      let fs = (sub.count > 1 ? 4.6 : 4.8) * s;
+      ctx.font = `600 ${fs}px ${SERIF}`;
+      const maxW = W - 26 * s;
+      while (ctx.measureText(text).width > maxW && fs > 3.4 * s) {
+        fs -= 0.2 * s;
+        ctx.font = `600 ${fs}px ${SERIF}`;
+      }
+      const tw = Math.min(maxW, ctx.measureText(text).width);
+      const w = tw + 22 * s;
+      const h = 11.5 * s;
+      const x = W / 2 - w / 2;
+      const y = H - 58 * s;
+      ctx.save();
+      ctx.globalAlpha = sub.alpha;
+      const bg = ctx.createLinearGradient(x, 0, x + w, 0);
+      bg.addColorStop(0, "rgba(8,7,9,0)");
+      bg.addColorStop(0.14, "rgba(8,7,9,0.5)");
+      bg.addColorStop(0.86, "rgba(8,7,9,0.5)");
+      bg.addColorStop(1, "rgba(8,7,9,0)");
+      ctx.fillStyle = bg;
+      ctx.fillRect(x, y, w, h);
+      ctx.strokeStyle = "rgba(214,165,87,0.26)";
+      ctx.lineWidth = Math.max(1, 0.22 * s);
+      ctx.beginPath();
+      ctx.moveTo(x + w * 0.18, y + h);
+      ctx.lineTo(x + w * 0.82, y + h);
+      ctx.stroke();
+      ctx.textAlign = "center";
+      hs(ctx);
+      ctx.fillStyle = CREAM;
+      ctx.fillText(text, W / 2, y + 7.4 * s);
+      ns(ctx);
+      this.filterTexts = [text];
+      ctx.restore();
       ctx.textAlign = "left";
     }
     /** 1장 오프닝 혼자 독백 자막 — 하단 중앙의 얇고 은은한 반투명 바 + 드롭섀도 */
@@ -11404,7 +11642,8 @@
       const W = 320 * s;
       const H = 180 * s;
       const text = st.interactPrompt;
-      const fs = 5.4 * s;
+      const compact = !!st.compactMobile;
+      const fs = (compact ? 6 : 5.4) * s;
       const key = "E";
       const pulse = 0.72 + 0.28 * Math.sin(st.time * 5.2);
       ctx.font = `700 ${fs}px ${SANS}`;
@@ -11452,7 +11691,7 @@
       if (st.interactRecordable) {
         const hintText = "\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D";
         ctx.textAlign = "center";
-        ctx.font = `500 ${2.7 * s}px ${SANS}`;
+        ctx.font = `500 ${(compact ? 3.1 : 2.7) * s}px ${SANS}`;
         ctx.fillStyle = "rgba(0,0,0,0.72)";
         ctx.fillText(hintText, W / 2 + 0.15 * s, y - 1.1 * s + 0.2 * s);
         ctx.fillStyle = "rgba(228,196,130,0.92)";
@@ -11479,12 +11718,13 @@
       const ctx = this.ctx;
       const W = 320 * s;
       const name = st.story.chapter === 2 ? "\uC885\uC9C0\uAE30" : "\uACBD\uBE44 \uAECD\uC9C8";
+      const dir = st.story.chapter === 2 && st.monsterDir ? `  ${st.monsterDir}` : "";
       const map = {
-        chase: { txt: `!!  ${name} \uCD94\uACA9 \uC911`, col: "#ff6a55" },
-        suspicious: { txt: `?  ${name} \uC758\uC2EC`, col: "#e8c070" },
-        search: { txt: `?  ${name} \uC218\uC0C9`, col: "#e8c070" },
-        cooldown: { txt: `${name} \uBB3C\uB7EC\uB098\uB294 \uC911`, col: "#a9b7c9" },
-        patrol: { txt: `${name} \uBC30\uD68C`, col: "#a9b7c9" }
+        chase: { txt: `!!  ${name} \uCD94\uACA9 \uC911${dir}`, col: "#ff6a55" },
+        suspicious: { txt: `?  ${name} \uC758\uC2EC${dir}`, col: "#e8c070" },
+        search: { txt: `?  ${name} \uC218\uC0C9${dir}`, col: "#e8c070" },
+        cooldown: { txt: `${name} \uBB3C\uB7EC\uB098\uB294 \uC911${dir}`, col: "#a9b7c9" },
+        patrol: { txt: `${name} \uBC30\uD68C${dir}`, col: "#a9b7c9" }
       };
       const info = map[st.monsterState] ?? map.patrol;
       const fs = 3.4 * s;
@@ -12448,7 +12688,7 @@
           ctx.fillText(`\uD604\uC7AC \uC704\uCE58, ${pm.zoneLabel}`, W / 2, py0 + 35 * s);
           ctx.textAlign = "left";
           const bw = 116 * s;
-          const bh = 12.4 * s;
+          const bh = 10.8 * s;
           const bx = W / 2 - bw / 2;
           const items = [
             { id: "pauseResume", label: "\uACC4\uC18D\uD558\uAE30" },
@@ -12457,9 +12697,9 @@
             { id: "pauseTitle", label: "\uD0C0\uC774\uD2C0\uB85C" }
           ];
           for (let i = 0; i < items.length; i++) {
-            const by = (55 + i * 15.2) * s;
+            const by = (50 + i * 12.4) * s;
             const hi = this.menuSeq;
-            this.drawMenuButton(ctx, bx, by, bw, bh, s, items[i].label, { selected: pm.selected === hi, fsUnits: 4 });
+            this.drawMenuButton(ctx, bx, by, bw, bh, s, items[i].label, { selected: pm.selected === hi, fsUnits: 3.8 });
             this.pushMenuHit({ id: items[i].id, row: hi, x: bx, y: by, w: bw, h: bh });
           }
           const ps = st.story;
@@ -12469,18 +12709,44 @@
           const pkeyTotal = ps.chapter === 2 ? 1 : 2;
           const ptraceN = (ps.traces.clawMarks ? 1 : 0) + (ps.traces.dragTrail ? 1 : 0) + (ps.traces.tornLog ? 1 : 0) + (ps.traces.crushedHelmet ? 1 : 0);
           const pchoice = ps.ch1LedgerChoice === "close" ? "\uC7A5\uBD80\uB97C \uB36E\uC5C8\uB2E4" : ps.ch1LedgerChoice === "open" ? "\uC7A5\uBD80\uB97C \uD3BC\uCCE4\uB2E4" : "\uC7A5\uBD80 \uC120\uD0DD \uC5C6\uC74C";
+          const clueList = pm.clues ?? [];
           ctx.textAlign = "center";
-          ctx.font = `600 ${2.55 * s}px ${SANS}`;
+          ctx.font = `600 ${2.5 * s}px ${SANS}`;
           ctx.fillStyle = "rgba(214,165,87,0.88)";
-          ctx.fillText(`\uC7A5\uBD80 \uAE30\uB85D, \uB2E8\uC11C ${pclueN} / ${pclues.length}   \uC5F4\uC1E0 ${pkeyN} / ${pkeyTotal}   \uD754\uC801 ${ptraceN} / 4`, W / 2, py0 + 121 * s);
+          ctx.fillText(`\uAE30\uB85D \uC694\uC57D, \uB2E8\uC11C ${pclueN} / ${pclues.length}   \uC5F4\uC1E0 ${pkeyN} / ${pkeyTotal}   \uD754\uC801 ${ptraceN} / 4`, W / 2, py0 + 104.6 * s);
+          let listBottom = py0 + 104.6 * s;
+          if (clueList.length > 0) {
+            const listX = px0 + 9 * s;
+            const maxW = pw - 18 * s;
+            let ly = py0 + 111 * s;
+            for (const c of clueList) {
+              ctx.textAlign = "left";
+              ctx.font = `700 ${2.3 * s}px ${SANS}`;
+              ctx.fillStyle = c.reversed ? "rgba(226,140,124,0.95)" : "rgba(214,165,87,0.95)";
+              ctx.fillText(`${c.letter}  ${c.title}`, listX, ly);
+              ly += 3.15 * s;
+              ctx.font = `500 ${2.2 * s}px ${SANS}`;
+              ctx.fillStyle = c.reversed ? "#ec9684" : "rgba(226,216,196,0.9)";
+              const body = c.lines.join(" ");
+              const wrapped = this.wrapText(ctx, body, `500 ${2.2 * s}px ${SANS}`, maxW).slice(0, 2);
+              for (const ln of wrapped) {
+                ctx.fillText(ln, listX, ly);
+                ly += 2.95 * s;
+              }
+              ly += 0.9 * s;
+            }
+            listBottom = ly - 0.9 * s;
+          }
+          ctx.textAlign = "center";
+          const afterList = Math.max(listBottom + 4.4 * s, py0 + 113.4 * s);
           ctx.font = `400 ${2.45 * s}px ${SANS}`;
           ctx.fillStyle = "rgba(190,180,162,0.74)";
-          ctx.fillText(pchoice, W / 2, py0 + 126.4 * s);
-          ctx.font = `400 ${2.6 * s}px ${SANS}`;
+          ctx.fillText(pchoice, W / 2, afterList);
+          ctx.font = `400 ${2.5 * s}px ${SANS}`;
           ctx.fillStyle = "rgba(186,176,158,0.7)";
-          ctx.fillText("\uC138\uC774\uBE0C \uC874\uC744 \uC9C0\uB098\uBA74 \uC790\uB3D9 \uC800\uC7A5 / \uC218\uB3D9 \uAE30\uB85D\uC740 3\uCE78", W / 2, py0 + 136 * s);
+          ctx.fillText("\uC138\uC774\uBE0C \uC874\uC744 \uC9C0\uB098\uBA74 \uC790\uB3D9 \uC800\uC7A5 / \uC218\uB3D9 \uAE30\uB85D\uC740 3\uCE78", W / 2, afterList + 6.4 * s);
           ctx.fillStyle = "rgba(190,180,160,0.55)";
-          ctx.fillText("\u2191\u2193 \uC120\uD0DD / Enter \uD655\uC778 / Esc \uACC4\uC18D\uD558\uAE30", W / 2, py0 + 141 * s);
+          ctx.fillText("\u2191\u2193 \uC120\uD0DD / Enter \uD655\uC778 / Esc \uACC4\uC18D\uD558\uAE30", W / 2, Math.min(py0 + 155.5 * s, afterList + 12.2 * s));
           ctx.textAlign = "left";
         } else if (pm.screen === "slots") {
           ctx.font = `800 ${6.4 * s}px ${SERIF}`;
@@ -12556,9 +12822,10 @@
       const choices = dlg.options;
       const hasChoices = dlg.waitingChoice && choices.length > 0;
       const drawnTexts = [];
+      const compact = !!st.compactMobile;
       const boxX = 42 * s;
       const boxW = 244 * s;
-      const boxH = 36 * s;
+      const boxH = (compact ? 43 : 36) * s;
       const boxY = H - 4.5 * s - boxH;
       const bg = ctx.createLinearGradient(0, boxY, 0, boxY + boxH);
       bg.addColorStop(0, "rgba(18,14,14,0.93)");
@@ -12617,7 +12884,7 @@
         portraitKey = "none";
       }
       this.drawPixelBrassFrame(ctx, px0 - 1.5 * s, py0 - 1.5 * s, pf + 3 * s, pf + 3 * s, s, { studs: true, thin: true });
-      const badgeFs = 4.5 * s;
+      const badgeFs = (compact ? 5.1 : 4.5) * s;
       const badgeFont = `700 ${badgeFs}px ${SANS}`;
       ctx.font = badgeFont;
       const nameW = Math.max(26 * s, ctx.measureText(node.speaker).width + 11 * s);
@@ -12628,8 +12895,8 @@
       drawnTexts.push(node.speaker);
       const textX = px0 + pf + 4.6 * s;
       const textMaxW = boxX + boxW - 5.5 * s - textX;
-      const bodyFs = 5.3 * s;
-      const lineH = 7.7 * s;
+      const bodyFs = (compact ? 6.2 : 5.3) * s;
+      const lineH = (compact ? 8.8 : 7.7) * s;
       const bodyFont = `500 ${bodyFs}px ${SANS}`;
       const fullLines = this.wrapText(ctx, dlg.currentLine, bodyFont, textMaxW);
       const visibleChars = Math.floor(dlg.typed);
@@ -12640,10 +12907,10 @@
         shownLines.push(ln.slice(0, remaining));
         remaining -= ln.length;
       }
-      const maxLines = Math.max(1, Math.floor((boxH - 11 * s) / lineH));
+      const maxLines = Math.max(1, Math.floor((boxH - (compact ? 12.5 : 11) * s) / lineH));
       const totalLines = Math.min(fullLines.length, maxLines);
-      const areaTop = boxY + 5.2 * s;
-      const areaH = boxH - 10.4 * s;
+      const areaTop = boxY + (compact ? 6.2 : 5.2) * s;
+      const areaH = boxH - (compact ? 12.4 : 10.4) * s;
       const baseY = areaTop + Math.max(0, (areaH - totalLines * lineH) / 2) + bodyFs * 0.84;
       ctx.font = bodyFont;
       hs(ctx);
@@ -12677,7 +12944,7 @@
       this.hitboxes.push({ id: "advance", x: boxX, y: boxY, w: boxW, h: boxH });
       let choiceMetric = null;
       if (hasChoices) {
-        const baseFs = 4.5 * s;
+        const baseFs = (compact ? 5.2 : 4.5) * s;
         const selWeight = 700;
         const measureWidest = (fontPx) => {
           ctx.font = `${selWeight} ${fontPx}px ${SANS}`;
@@ -12696,9 +12963,9 @@
           widest = measureWidest(optFont);
         }
         const choiceW = Math.min(maxPanelW, Math.max(86 * s, gutter + widest + padL + padR));
-        const rowH = 11.4 * s;
+        const rowH = (compact ? 12.8 : 11.4) * s;
         const rowGap = 1.3 * s;
-        const pad = 3.6 * s;
+        const pad = (compact ? 4 : 3.6) * s;
         const chBoxH = pad * 2 + choices.length * rowH + (choices.length - 1) * rowGap;
         const chBoxX = boxX + boxW - choiceW;
         const chBoxY = Math.max(2 * s, boxY - 3.2 * s - chBoxH);
@@ -14069,7 +14336,7 @@
       ctx.restore();
       ctx.save();
       ctx.globalAlpha = Math.min(1, Math.max(0, (age - 0.38) / 0.42));
-      const btnW = 78 * s;
+      const btnW = 112 * s;
       const btnH = 9 * s;
       const btnX = cx - btnW / 2;
       const btnY = 138 * s;
@@ -14082,10 +14349,12 @@
       ctx.fillStyle = GOLD_HI;
       ctx.textAlign = "center";
       hs(ctx);
-      ctx.fillText("[R] \uB2E4\uC2DC \uC2DC\uC791, [M] \uC18C\uB9AC " + (st.muted ? "\uB054" : "\uCF2C"), cx, btnY + 5.9 * s);
+      ctx.fillText("[R] \uB2E4\uC2DC \uC2DC\uC791, [T] \uD0C0\uC774\uD2C0\uB85C, [M] \uC18C\uB9AC " + (st.muted ? "\uB054" : "\uCF2C"), cx, btnY + 5.9 * s);
       ns(ctx);
+      ctx.textAlign = "left";
+      this.hitboxes.push({ id: "restart", x: btnX, y: btnY, w: btnW * 0.42, h: btnH });
+      this.hitboxes.push({ id: "settleTitle", x: btnX + btnW * 0.42, y: btnY, w: btnW * 0.58, h: btnH });
       ctx.restore();
-      this.hitboxes.push({ id: "restart", x: btnX, y: btnY, w: btnW, h: btnH });
       this.setSettlementMetrics(texts, s, null, END_SCREEN_SPOILER_PATTERNS_CH2);
     }
     /** 제2장 개발자 뷰(?spoiler=1 · ?debug=1) — Ch.3 이후 상세·후반 스포일러·내부 수치를 노출 */
@@ -14997,6 +15266,31 @@
           this.noiseBurst(1.1, 0.045, 310);
           this.noiseBurst(0.85, 0.03, 520, 0.18);
           break;
+        case "recordStamp":
+          this.noiseBurst(0.045, 0.16, 1400);
+          this.tone(196, 0.09, "triangle", 0.11, 150);
+          this.tone(392, 0.26, "sine", 0.07, 384, 0.01);
+          this.tone(587.3, 0.32, "sine", 0.04, void 0, 0.035);
+          break;
+        case "reverseInk":
+          this.tone(329.6, 0.42, "triangle", 0.09, 233.1);
+          this.tone(466.2, 0.36, "sawtooth", 0.035, 329.6, 0.04);
+          this.tone(110, 0.5, "sine", 0.1, 146.8, 0.02);
+          this.noiseBurst(0.3, 0.085, 620, 0);
+          this.noiseBurst(0.22, 0.05, 880, 0.09);
+          break;
+        case "reclaim":
+          this.tone(233.1, 0.3, "triangle", 0.07, 329.6);
+          this.tone(329.6, 0.34, "sine", 0.075, 440, 0.05);
+          this.tone(659.25, 0.5, "sine", 0.05, void 0, 0.12);
+          this.noiseBurst(0.05, 0.09, 1800, 0.02);
+          break;
+        case "caughtGrace":
+          this.tone(58, 0.16, "sine", 0.18, 40);
+          this.noiseBurst(0.1, 0.07, 120);
+          this.tone(52, 0.18, "sine", 0.14, 36, 0.2);
+          this.noiseBurst(0.1, 0.055, 110, 0.2);
+          break;
         default:
           break;
       }
@@ -15713,6 +16007,14 @@
     { x: 150, y: 122 }
   ];
   var LEVER_SOLUTION = [0, 1, 0];
+  var CH2_REVERSED_TOAST = "\uAE30\uB85D\uC774 \uB4A4\uC9D1\uD600 \uC801\uD614\uB2E4. \uC885\uC774 \uBA4E\uC5C8\uC744 \uB54C \uB2E4\uC2DC \uC801\uC5B4\uC57C \uD55C\uB2E4.";
+  var CH2_FIXED_TOAST = "\uB4A4\uC9D1\uD78C \uAE30\uB85D\uC744 \uBC14\uB85C\uC7A1\uC558\uB2E4.";
+  var CH2_SCRATCH_TOTAL_SECONDS = 11;
+  var CH2_SCRATCH_FADE_SECONDS = 9;
+  var CH2_CAUGHT_GRACE_SECONDS = 1.25;
+  var FILTER_SUBTITLE_LINE_SECONDS = 4;
+  var ROPE_PAN_PX = 26;
+  var ROPE_PAN_DURATION = 1.35;
   function clamp01(v) {
     return v < 0 ? 0 : v > 1 ? 1 : v;
   }
@@ -15829,6 +16131,22 @@
       __publicField(this, "lastCh2Pull", null);
       /** 기록 확정 직후 무자막 연출 — 광장 램프 1회 점멸 + 성문 그림자 스침 */
       __publicField(this, "recordFx", null);
+      /** 「기록 확정」 잉크 도장 파동(0.5초) · 미세 히트스탑(0.08초) */
+      __publicField(this, "recordStampFx", null);
+      __publicField(this, "recordHitstop", 0);
+      /** 거꾸로 기록(암적색 잉크 맥동) / 바로잡기(옅은 황동) 전용 피드백 */
+      __publicField(this, "recordInkFx", null);
+      /** 제2장 spotted → 사망 판정 사이 유예 구간 */
+      __publicField(this, "caughtGrace", null);
+      /** 제2장 종줄 당김 직후 레버 벽 긁힘 자국 여운 남은 시간(초) */
+      __publicField(this, "ch2ScratchAfterglow", 0);
+      /** 종줄 당김 순간 카메라를 레버 벽 쪽으로 살짝 올리는 패닝 */
+      __publicField(this, "ropePan", null);
+      __publicField(this, "cameraPanYNow", 0);
+      /** 필터 종료 자동 독백 — 이동을 막지 않는 비차단 자막(2줄 페어를 순차로 4초씩) */
+      __publicField(this, "filterSubtitle", null);
+      /** 상단 HUD 페이드(오프닝 독백 중 0 → 본 조작 시작 시 서서히 1) */
+      __publicField(this, "hudFade", 1);
       /** 물웅덩이에 길게 눌러 기록을 시도했을 때의 고개 젓는 흔들림(무자막) */
       __publicField(this, "headShake", null);
       /** 2장 진입 첫 프레임 — 종루 계단 난간에 먼저 서 있는 감찰관 모자 그림자 */
@@ -15901,7 +16219,8 @@
         const vh = rotated ? window.innerWidth : window.innerHeight;
         const intScale = Math.max(1, Math.min(Math.floor(vw / 320), Math.floor(vh / 180)));
         const fit = Math.min(vw / 320, vh / 180);
-        const scale = intScale >= 2 ? intScale : Math.max(1, Math.round(fit * 1e4) / 1e4);
+        const touchLandscape = this.isTouchUi() && vw > vh && fit >= 2;
+        const scale = touchLandscape ? Math.round(fit * 1e4) / 1e4 : intScale >= 2 ? intScale : Math.max(1, Math.round(fit * 1e4) / 1e4);
         this.stageScale = scale;
         const w = 320 * scale;
         const h = 180 * scale;
@@ -15920,6 +16239,7 @@
         if (this.touchDetected) return;
         this.touchDetected = true;
         this.refreshViewModeUi();
+        this.layout();
       });
       __publicField(this, "onViewportChange", () => {
         if (this.cssLandscape && !this.isPortraitViewport()) {
@@ -16240,7 +16560,14 @@
           doorKnockSeen: !!this.story.ch2.doorKnockSeen,
           doorKnockCount: this.story.ch2.doorKnockCount || 0,
           ringerRelicSeen: !!this.story.ch2.ringerRelicSeen,
-          hooksLoaded: !!this.ch2Hooks
+          hooksLoaded: !!this.ch2Hooks,
+          scratchAfterglow: Math.round(this.ch2ScratchAfterglow * 100) / 100,
+          scratchAlphaApplied: Math.round(this.renderer.ch2ScratchAlphaApplied * 100) / 100,
+          ropePanActive: !!this.ropePan,
+          cameraPanY: Math.round(this.renderer.cameraPanY * 10) / 10,
+          caughtGrace: this.caughtGrace ? { active: true, t: Math.round(this.caughtGrace.t * 1e3) / 1e3, dur: this.caughtGrace.dur } : null,
+          filterSubtitleActive: !!this.filterSubtitle,
+          recordInkFx: this.recordInkFx ? { kind: this.recordInkFx.kind, t: Math.round(this.recordInkFx.t * 1e3) / 1e3, dur: this.recordInkFx.dur } : null
         }),
         debugTriggerBell: (source) => this.triggerBell(source || "debug"),
         debugEnterChapter2: () => this.enterChapter2(true),
@@ -16375,8 +16702,15 @@
           pause: [...this.ui.pauseTexts],
           prompt: [...this.ui.promptTexts],
           note: [...this.ui.noteTexts],
+          filterSub: [...this.ui.filterTexts],
           dialogue: [...this.ui.dialogueTexts]
         }),
+        /** 검증용: 제2장 붙잡힘 유예를 바로 시작한다 */
+        debugStartCaughtGrace: () => this.startCaughtGrace(),
+        /** 검증용: 현재 단서·열쇠 상태의 마감 결손 문장 */
+        debugMissingLedgerLine: () => this.story.chapter === 2 ? ch2MissingLedgerLine(this.story) : "",
+        /** 검증용: 지정한 구역 기준 제2장 목표 문구(상태 변화 없이 계산만) */
+        debugCh2Objective: (area) => this.story.chapter === 2 ? getCh2Objective(this.story, this.ch2Data, area) : "",
         /** 대화창·선택지 UI 메트릭(검증용) — 픽셀 폰트·각진 황동 이중 테두리·초상 정렬·선택지 여유 패딩·말줄임 0 */
         dialogueMetrics: () => this.ui.dialogueMetrics ? JSON.parse(JSON.stringify(this.ui.dialogueMetrics)) : null,
         /* ── 제1장 v4: NPC · 괴물 흔적 · 깜짝 연출 · 괴물 사운드 검증 API ── */
@@ -16601,6 +16935,7 @@
         }
         if (this.story.mode === "settlement") {
           if (hit?.id === "restart") this.restart();
+          else if (hit?.id === "settleTitle") this.toTitle();
           else if (hit?.id === "nextChapter") this.enterChapter2(false);
           return;
         }
@@ -16898,6 +17233,7 @@
       if (this.transition) return;
       if (this.story.mode === "settlement") {
         if (code === "KeyR") this.restart();
+        else if (code === "KeyT") this.toTitle();
         else if (this.story.chapter === 1 && (code === "Space" || code === "Enter" || code === "KeyN")) this.enterChapter2(false);
         else if (this.story.chapter === 2 && (code === "Enter" || code === "Space")) this.restart();
         else if (code === "Escape") this.openPause();
@@ -16979,7 +17315,7 @@
     }
     /* ───────────────────────────── 세이브 존 · 즉시 사망 · 이어하기 ───────────────────────────── */
     /** 세이브 존 체크포인트 기록 + localStorage 자동 저장 */
-    captureCheckpoint(zoneId) {
+    captureCheckpoint(zoneId, quiet = false) {
       if (!SAVE_ZONE_META[zoneId]) return;
       const snap = makeSnapshot(
         zoneId,
@@ -16990,6 +17326,7 @@
       this.checkpoint = snap;
       writeSave(snap);
       this.audio.play("save");
+      if (quiet) return;
       this.toast(zoneId === "ch1_guard_solved" ? "\uB808\uBC84 \uD574\uACB0" : `\uAE30\uB85D \uB0A8\uAE40, ${snap.label}`);
     }
     /** 탐색 중 세이브 존 진입 판정 */
@@ -17035,6 +17372,15 @@
       this.opening.active = false;
       this.hold = null;
       this.recordFx = null;
+      this.recordStampFx = null;
+      this.recordInkFx = null;
+      this.recordHitstop = 0;
+      this.caughtGrace = null;
+      this.ch2ScratchAfterglow = 0;
+      this.ropePan = null;
+      this.cameraPanYNow = 0;
+      this.filterSubtitle = null;
+      this.hudFade = 1;
       this.headShake = null;
       this.ch2HatShadow = null;
       this.transitionBell2 = null;
@@ -17238,6 +17584,9 @@
         case "pauseTitle":
           this.toTitle();
           break;
+        case "settleTitle":
+          this.toTitle();
+          break;
         case "slotSave1":
         case "slotSave2":
         case "slotSave3":
@@ -17379,6 +17728,11 @@
       this.pendingChaseIntro = null;
       this.scare = { active: null, t: 0, dur: 0, silPos: null, breathPlayed: false };
       this.opening.active = false;
+      this.filterSubtitle = null;
+      this.caughtGrace = null;
+      this.ropePan = null;
+      this.cameraPanYNow = 0;
+      this.recordHitstop = 0;
       this.transition = null;
       this.chapterTitleCard = null;
       this.checkpoint = this.checkpoint ?? readSave();
@@ -17437,6 +17791,7 @@
     startOpeningIntro() {
       this.mapId = "village";
       this.zoneId = "ordel_gate";
+      this.hudFade = 0;
       this.player.resetTo(OPENING_START.x, OPENING_START.y, "up");
       this.player.anim = "walk";
       this.player.animFrame = 1;
@@ -17605,6 +17960,7 @@
           this.noteSubtitle.t += dt;
           if (this.noteSubtitle.t > this.noteSubtitle.dur) this.noteSubtitle = null;
         }
+        this.renderer.cameraPanY = this.cameraPanYNow;
         if (this.doorCutscene) this.renderer.updateCutsceneCamera(dt, this.doorCutscene.focus, this.currentMap, false);
         else this.renderer.updateCamera(dt, this.player, this.currentMap, false);
         return;
@@ -17631,6 +17987,32 @@
         this.ch2HatShadow.t += dt;
         if (this.ch2HatShadow.t >= this.ch2HatShadow.dur) this.ch2HatShadow = null;
       }
+      if (this.recordStampFx) {
+        this.recordStampFx.t += dt;
+        if (this.recordStampFx.t >= this.recordStampFx.dur) this.recordStampFx = null;
+      }
+      if (this.recordInkFx) {
+        this.recordInkFx.t += dt;
+        if (this.recordInkFx.t >= this.recordInkFx.dur) this.recordInkFx = null;
+      }
+      if (this.ch2ScratchAfterglow > 0) this.ch2ScratchAfterglow = Math.max(0, this.ch2ScratchAfterglow - dt);
+      if (this.recordHitstop > 0) this.recordHitstop = Math.max(0, this.recordHitstop - dt);
+      if (this.filterSubtitle) {
+        const fs = this.filterSubtitle;
+        fs.t += dt;
+        if (fs.t >= fs.lineDur) {
+          fs.t -= fs.lineDur;
+          fs.index += 1;
+          if (fs.index >= fs.lines.length) this.filterSubtitle = null;
+        }
+      }
+      {
+        const target = this.opening.active ? 0 : 1;
+        const k = 1 - Math.exp(-dt * 5.5);
+        this.hudFade += (target - this.hudFade) * k;
+        if (Math.abs(target - this.hudFade) < 0.01) this.hudFade = target;
+      }
+      this.updateRopePan(dt);
       this.updateAnomaly(dt);
       this.updateScare(dt);
       if (this.pendingChaseIntro !== null) {
@@ -17685,7 +18067,7 @@
       const map = this.currentMap;
       this.zoneId = zoneFor(this.mapId, this.player.y);
       this.audio.setIndoor(this.mapId !== "village");
-      const canControl = this.story.mode === "explore" && !this.dialogue.active && !this.transition && !this.opening.active && !this.paused && !this.menuScreen && !this.doorCutscene;
+      const canControl = this.story.mode === "explore" && !this.dialogue.active && !this.transition && !this.opening.active && !this.paused && !this.menuScreen && !this.doorCutscene && this.recordHitstop <= 0;
       let step = { moved: false, stepped: false };
       if (this.opening.active) {
         this.updateOpeningIntro(dt);
@@ -17720,10 +18102,14 @@
                 this.audio.play("stinger");
                 this.toast("\uB4E4\uCF30\uB2E4! \uC228\uC5B4\uB77C!");
               },
-              onCaught: () => this.handleCaught(),
+              onCaught: () => {
+                if (this.story.chapter === 2) this.startCaughtGrace();
+                else this.handleCaught();
+              },
               onEvaded: () => this.handleEvaded()
             }
           );
+          if (this.story.chapter === 2) this.updateCaughtGrace(dt);
           this.audio.updateMonsterAudio(dt, {
             active: true,
             distance: Math.hypot(this.monster.x - this.player.x, this.monster.y - this.player.y),
@@ -17760,6 +18146,7 @@
         });
         if (!this.dialogue.active) this.currentInteract = null;
       }
+      this.renderer.cameraPanY = this.cameraPanYNow;
       if (this.doorCutscene) {
         this.renderer.updateCutsceneCamera(dt, this.doorCutscene.focus, map, false);
       } else {
@@ -18042,7 +18429,7 @@
     /* ───────────────────────────── 상호작용 ───────────────────────────── */
     /** 기록 확정 대상인가 — 봉쇄 명령서 · 근무표 · 빈 액자 · 벽면 자국, 물웅덩이(기록 불가), 제2장 단서 D/E/F */
     isRecordablePoint(id) {
-      if (this.mapId === "village") return id === "notice" || id === "puddle";
+      if (this.mapId === "village") return id === "notice";
       if (this.mapId === "guardhouse") return id === "roster" || id === "frame" || id === "hintWall";
       if (this.mapId === "belltower" && this.story.chapter === 2) return Object.prototype.hasOwnProperty.call(CH2_RECORDABLE_POINTS, id);
       return false;
@@ -18112,6 +18499,9 @@
       const beforeMismatch = guardMismatchRecorded(this.story);
       this.applyEffect(def.effect);
       this.toast(RECORD_CONFIRM_TOAST);
+      this.audio.play("recordStamp");
+      this.recordStampFx = { t: 0, dur: 0.5 };
+      this.recordHitstop = 0.08;
       if (def.key === "notice") {
         this.recordFx = { t: 0, dur: 1.7 };
         this.audio.play("windGust");
@@ -18148,11 +18538,21 @@
       if (res.changed && !st.clues[def.letter]) {
         this.applyEffect(def.effect);
       }
-      this.toast(RECORD_CONFIRM_TOAST);
-      if (res.reversed && res.pullMonster) {
+      this.recordHitstop = 0.08;
+      this.recordStampFx = { t: 0, dur: 0.5 };
+      if (res.reversed) {
+        this.toast(CH2_REVERSED_TOAST, "reversed");
+        this.audio.play("reverseInk");
         this.audio.play("distantStep");
-        this.approachCh2MonsterOneZone();
+        this.recordInkFx = { kind: "reversed", t: 0, dur: 1.5 };
+        if (res.pullMonster) this.approachCh2MonsterOneZone();
+      } else if (res.fixed) {
+        this.toast(CH2_FIXED_TOAST);
+        this.audio.play("reclaim");
+        this.recordInkFx = { kind: "fixed", t: 0, dur: 0.9 };
       } else if (res.changed) {
+        this.toast(RECORD_CONFIRM_TOAST);
+        this.audio.play("recordStamp");
         this.audio.play("chime");
       }
       return res.changed;
@@ -18499,21 +18899,26 @@
         this.showCh2FilterMonologue(next);
       }
     }
+    /**
+     * 제2장 필터 종료 자동 독백(filter_drop_first/repeat) — 하단 모달 대화창 대신
+     * 이동·상호작용을 항상 막지 않는 비차단 자막으로 2줄 페어를 순차로 보여 준다.
+     */
     showCh2FilterMonologue(kind) {
-      if (!this.ch2Data || this.dialogue.active || this.story.mode !== "explore" || this.doorCutscene) {
+      if (!this.ch2Data || this.story.mode !== "explore") {
         this.pendingCh2FilterMonologue = kind;
         return;
       }
       const ch2 = this.story.ch2;
+      const key = kind === "first" ? "filter_drop_first" : "filter_drop_repeat";
       if (kind === "first") {
         if (ch2.filterFirstShown) return;
         ch2.filterFirstShown = true;
-        this.openDialogue(buildCh2MonologueTree(this.ch2Data, "filter_drop_first"), "filter_drop_first");
       } else {
         if (ch2.filterRepeatShown) return;
         ch2.filterRepeatShown = true;
-        this.openDialogue(buildCh2MonologueTree(this.ch2Data, "filter_drop_repeat"), "filter_drop_repeat");
       }
+      const lines = this.ch2Data.monologues[key];
+      this.filterSubtitle = { lines: [...lines], index: 0, t: 0, lineDur: FILTER_SUBTITLE_LINE_SECONDS };
     }
     /** 중앙 종실 종추(종줄) 당기기 — 종이 울려 2.0초간 벽면 레버 순서가 드러난다. */
     pullBellRope() {
@@ -18522,6 +18927,8 @@
       if (ch2.ropeCooldown > 0) return;
       ch2.ropeCooldown = 0.8;
       this.triggerBell("rope");
+      this.ropePan = { t: 0, dur: ROPE_PAN_DURATION };
+      this.ch2ScratchAfterglow = CH2_SCRATCH_TOTAL_SECONDS;
       ch2.puzzleMessage = this.ch2Data.puzzle.pull_bell_hint;
       this.toast(this.ch2Data.puzzle.pull_bell_hint);
     }
@@ -18724,10 +19131,61 @@
       this.audio.play("stinger");
       this.toast("\uBB34\uAC70\uC6B4 \uBC1C\uC18C\uB9AC\uAC00 \uB2E4\uAC00\uC628\uB2E4");
     }
+    /** 제2장 spotted → 사망 판정 사이 유예 시작 — 화면 테두리 암적색 맥동 + 심장박동 SE */
+    startCaughtGrace() {
+      if (this.story.chapter !== 2 || this.story.mode !== "explore") return;
+      if (this.caughtGrace) return;
+      this.caughtGrace = { t: 0, dur: CH2_CAUGHT_GRACE_SECONDS };
+      this.audio.play("caughtGrace");
+      this.audio.play("stinger");
+    }
+    /** 제2장 붙잡힘 유예 — 도망치거나 숨으면 취소, 버티면 유예가 끝날 때 사망 */
+    updateCaughtGrace(dt) {
+      const g = this.caughtGrace;
+      if (!g) return;
+      if (this.story.mode !== "explore" || !this.monster.active) {
+        this.caughtGrace = null;
+        return;
+      }
+      const dist = Math.hypot(this.monster.x - this.player.x, this.monster.y - this.player.y);
+      if (this.player.hidden || this.player.shutterClosed || dist > 30) {
+        this.caughtGrace = null;
+        return;
+      }
+      g.t += dt;
+      if (g.t >= g.dur) {
+        this.caughtGrace = null;
+        this.handleCaught();
+      }
+    }
+    /** 종줄 당김 카메라 패닝 — 0.28초 올라가 0.95초 유지 뒤 1.35초에 복귀 */
+    updateRopePan(dt) {
+      const p = this.ropePan;
+      if (!p) {
+        this.cameraPanYNow = 0;
+        return;
+      }
+      p.t += dt;
+      let e = 0;
+      if (p.t < 0.28) {
+        const u = p.t / 0.28;
+        e = u * u * (3 - 2 * u);
+      } else if (p.t < 0.95) {
+        e = 1;
+      } else if (p.t < p.dur) {
+        const u = (p.t - 0.95) / (p.dur - 0.95);
+        e = 1 - u * u * (3 - 2 * u);
+      } else {
+        this.ropePan = null;
+      }
+      this.cameraPanYNow = ROPE_PAN_PX * e;
+    }
     /** 1회 붙잡힘 즉시 사망 — 붉은 플래시 + 사망 화면("붙잡혔다") + [R / 터치] 직전 기록으로 */
     handleCaught() {
       if (!this.monster.active || this.monster.state === "dormant") return;
       if (this.story.mode === "dead" || this.story.mode === "settlement") return;
+      this.caughtGrace = null;
+      this.recordHitstop = 0;
       this.currentHideSpot = null;
       this.player.hidden = false;
       this.player.hideSpotId = null;
@@ -18782,10 +19240,11 @@
       this.renderer.snapCamera(this.player, this.currentMap);
       this.zoneId = "ordel_guardhouse";
       this.story.stage = this.story.chaseTriggered && !this.story.chaseEvaded ? "chase" : "puzzle";
-      this.applyMapLantern(true);
+      this.applyMapLantern(false);
+      this.audio.play("lanternIgnite");
       this.audio.play("shutter");
-      this.toast("\uACBD\uBE44\uC2E4 \uB0B4\uBD80, \uBD81\uCABD \uBCBD\uC5D0 \uB808\uBC84 \uC138 \uAC1C\uAC00 \uAC78\uB824 \uC788\uB2E4");
-      this.captureCheckpoint("ch1_guard_entry");
+      this.captureCheckpoint("ch1_guard_entry", true);
+      this.toast("\uCC30\uCE75, \uB79C\uD134\uC744 \uAEBC\uB0B4 \uB4E0\uB2E4. \uBD81\uCABD \uBCBD\uC5D0 \uB808\uBC84 \uC138 \uAC1C\uAC00 \uAC78\uB824 \uC788\uB2E4");
     }
     leaveGuardhouse() {
       this.mapId = "village";
@@ -19130,9 +19589,28 @@
       this.currentInteract = null;
       this.audio.play("endToll");
     }
-    toast(text) {
-      this.toasts.push({ text, age: 0 });
+    toast(text, tone) {
+      if (this.toasts.some((t) => t.text === text && t.age < 1.2)) return;
+      this.toasts.push(tone ? { text, age: 0, tone } : { text, age: 0 });
       if (this.toasts.length > 5) this.toasts.shift();
+    }
+    /** 일시정지 기록 요약 — 수집한 제2장 단서 D/E/F 의 현재 문장(거꾸로 적힌 상태면 역문) */
+    pauseClueEntries() {
+      if (this.story.chapter !== 2 || !this.ch2Data) return [];
+      const out = [];
+      const defs = [
+        ["D", "clueD", "clue_d_schedule"],
+        ["E", "clueE", "clue_e_warden_log"],
+        ["F", "clueF", "clue_f_key_ledger"]
+      ];
+      for (const [letter, clueId, key] of defs) {
+        if (!this.story.clues[letter]) continue;
+        const c = this.ch2Data.clues[key];
+        const reversed = isCh2ClueReversed(this.story, clueId);
+        const lines = reversed ? c.lines.map((l) => Array.from(l).reverse().join("")) : [...c.lines];
+        out.push({ letter, title: c.title, lines, reversed });
+      }
+      return out;
     }
     /* ───────────────────────────── 렌더 ───────────────────────────── */
     render() {
@@ -19187,7 +19665,11 @@
         scareSil: this.scare.active === "whisper" && this.scare.silPos && this.scareSilAlpha > 0.01 ? { x: this.scare.silPos.x, y: this.scare.silPos.y, alpha: this.scareSilAlpha } : null,
         shakeX: shake.x,
         shakeY: shake.y,
-        doorCutscene
+        doorCutscene,
+        recordStampK: this.recordStampFx ? clamp01(this.recordStampFx.t / this.recordStampFx.dur) : null,
+        recordInkFx: this.recordInkFx ? { kind: this.recordInkFx.kind, k: clamp01(this.recordInkFx.t / this.recordInkFx.dur) } : null,
+        ch2ScratchAlpha: st.chapter === 2 && this.mapId === "belltower" && this.ch2ScratchAfterglow > 0 ? filterOff ? 1 : clamp01(this.ch2ScratchAfterglow / CH2_SCRATCH_FADE_SECONDS) : 0,
+        caughtGraceK: this.caughtGrace ? clamp01(this.caughtGrace.t / this.caughtGrace.dur) : null
       });
       const prompt = !inTitle && !this.menuScreen && st.mode === "explore" && !this.dialogue.active && !this.opening.active && this.currentInteract ? this.currentInteract.label : null;
       const promptRecordable = !!(prompt && this.currentInteract && this.currentInteract.kind === "point" && this.isRecordablePoint(this.currentInteract.id));
@@ -19205,7 +19687,23 @@
         const a = Math.max(0, Math.min(fin, fout));
         if (a > 0.01) noteSubtitle = { text: ns2.text, alpha: a };
       }
-      const ch2MonsterNear = st.chapter !== 2 || Math.hypot(this.monster.x - this.player.x, this.monster.y - this.player.y) < 200 || this.monster.active && this.monster.alertLevel > 0.25;
+      const ch2MonsterNear = st.chapter !== 2 || this.monster.active;
+      let monsterDir = null;
+      if (st.chapter === 2 && this.monster.active) {
+        const mdx = this.monster.x - this.player.x;
+        const mdy = this.monster.y - this.player.y;
+        monsterDir = Math.abs(mdx) > Math.abs(mdy) * 1.15 ? mdx < 0 ? "\u25C0 \uC67C\uCABD" : "\u25B6 \uC624\uB978\uCABD" : mdy < 0 ? "\u25B2 \uC704" : "\u25BC \uC544\uB798";
+      }
+      let filterSubView = null;
+      if (this.filterSubtitle) {
+        const fsb = this.filterSubtitle;
+        const line = fsb.lines[fsb.index] ?? "";
+        const fin = Math.min(1, fsb.t / 0.35);
+        const fout = Math.min(1, (fsb.lineDur - fsb.t) / 0.55);
+        const fa = Math.max(0, Math.min(fin, fout));
+        if (fa > 0.01) filterSubView = { text: line, alpha: fa, index: fsb.index, count: fsb.lines.length };
+      }
+      const compactMobile = this.isTouchUi() && this.stageScale < 3;
       const settingsView = { bgm: this.settings.bgm, se: this.settings.se, brightness: this.settings.brightness };
       const latest = inTitle ? latestSave() : null;
       const titleScreen = inTitle ? {
@@ -19231,7 +19729,7 @@
         dialogue: this.dialogue.active ? this.dialogue : null,
         dialogueActive: this.dialogue.active,
         choiceIndex: this.choiceIndex,
-        objective: st.chapter === 2 ? getCh2Objective(st, this.ch2Data) : getObjective(st),
+        objective: st.chapter === 2 ? getCh2Objective(st, this.ch2Data, this.mapId === "belltower" ? this.ch2Area : null) : getObjective(st),
         zoneLabel,
         interactPrompt: prompt,
         interactRecordable: promptRecordable,
@@ -19252,8 +19750,15 @@
         chapterTitleCard: this.chapterTitleCard ? { ...this.chapterTitleCard } : null,
         deathInfo: this.deathInfo ? { ...this.deathInfo } : null,
         openingSubtitle,
+        filterSubtitle: filterSubView,
+        hudAlpha: this.hudFade,
+        compactMobile,
+        monsterDir,
         titleScreen,
-        pauseMenu,
+        pauseMenu: pauseMenu ? {
+          ...pauseMenu,
+          clues: !inTitle && this.menuScreen === "pause" ? this.pauseClueEntries() : null
+        } : null,
         noteSubtitle
       });
       if (this.phase === "title" || this.menuScreen) {
@@ -19384,6 +19889,26 @@
         interactRecordable: !!(this.currentInteract && this.currentInteract.kind === "point" && this.isRecordablePoint(this.currentInteract.id)),
         playerShake: Math.round(this.headShakeAmp * 1e3) / 1e3,
         recordFx: this.recordFx ? { t: Math.round(this.recordFx.t * 1e3) / 1e3, dur: this.recordFx.dur, lampOut: Math.round(this.recordLampOut * 100) / 100, gateShadow: Math.round(this.recordGateShadow * 100) / 100 } : null,
+        recordStampFx: this.recordStampFx ? { t: Math.round(this.recordStampFx.t * 1e3) / 1e3, dur: this.recordStampFx.dur } : null,
+        recordInkFx: this.recordInkFx ? { kind: this.recordInkFx.kind, t: Math.round(this.recordInkFx.t * 1e3) / 1e3, dur: this.recordInkFx.dur } : null,
+        recordHitstop: Math.round(this.recordHitstop * 1e3) / 1e3,
+        caughtGrace: this.caughtGrace ? { active: true, t: Math.round(this.caughtGrace.t * 1e3) / 1e3, dur: this.caughtGrace.dur } : null,
+        ch2ScratchAfterglow: Math.round(this.ch2ScratchAfterglow * 100) / 100,
+        ch2ScratchAlphaApplied: Math.round(this.renderer.ch2ScratchAlphaApplied * 100) / 100,
+        gatePlayerInside: this.renderer.gatePlayerInside,
+        ropePan: this.ropePan ? { t: Math.round(this.ropePan.t * 1e3) / 1e3, dur: this.ropePan.dur } : null,
+        cameraPanY: Math.round(this.renderer.cameraPanY * 10) / 10,
+        hudAlpha: Math.round(this.hudFade * 100) / 100,
+        compactMobile: this.isTouchUi() && this.stageScale < 3,
+        filterSubtitle: this.filterSubtitle ? {
+          active: true,
+          index: this.filterSubtitle.index,
+          count: this.filterSubtitle.lines.length,
+          line: this.filterSubtitle.lines[this.filterSubtitle.index] ?? "",
+          lines: [...this.filterSubtitle.lines],
+          t: Math.round(this.filterSubtitle.t * 1e3) / 1e3,
+          lineDur: this.filterSubtitle.lineDur
+        } : null,
         ch2HatShadow: this.ch2HatShadow ? { active: this.renderer.ch2HatShadowActive, alpha: Math.round(this.ch2HatShadowAlpha * 100) / 100 } : null,
         tenthLineBells: { plan: this.tenthLineBellPlan, played: this.tenthLineBellsPlayed },
         puddleReflection: {
