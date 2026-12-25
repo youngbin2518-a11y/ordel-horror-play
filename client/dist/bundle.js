@@ -386,19 +386,19 @@
     props.push({
       id: "p_confessional",
       kind: "confessional",
-      x: 220,
-      y: 312,
-      w: 20,
-      h: 38,
-      solid: { x: 220, y: 314, w: 20, h: 36 }
+      x: 212,
+      y: 306,
+      w: 46,
+      h: 56,
+      solid: { x: 214, y: 330, w: 42, h: 32 }
     });
     props.push({
       id: "p_ruinedwall",
       kind: "ruinedWall",
       x: 560,
-      y: 440,
+      y: 428,
       w: 72,
-      h: 30,
+      h: 42,
       solid: { x: 560, y: 444, w: 72, h: 26 }
     });
     const crates = [
@@ -483,10 +483,11 @@
       {
         id: "hide_confession",
         label: "\uACE0\uD574\uC18C",
-        interact: { x: 248, y: 340 },
-        radius: 22,
-        hide: { x: 230, y: 338 },
-        exit: { x: 250, y: 350 }
+        // 리모델링된 고해소(212..258 × 306..362) 문 앞 — 상호작용 26 반경, 안쪽 중심 (232,342), 나오면 문 앞 (234,376)
+        interact: { x: 234, y: 370 },
+        radius: 26,
+        hide: { x: 232, y: 342 },
+        exit: { x: 234, y: 376 }
       },
       {
         id: "hide_shadow",
@@ -548,13 +549,15 @@
       { id: "p_desk", kind: "desk", x: 116, y: 38, w: 66, h: 28, solid: { x: 118, y: 44, w: 62, h: 20 } },
       { id: "p_shelf", kind: "shelf", x: 16, y: 4, w: 28, h: 24 },
       {
+        // 2026-12-25: 철제 캐비닛 22×42 → 28×53 (주인공 32×34 셀보다 확실히 큰 은신함 — 몸이 들어갈 크기)
+        // 그려진 사각형 20..48 × 115..168 (서쪽 벽 16 쪽에 밀착), 밑동 충돌 136..168
         id: "p_cabinet",
         kind: "cabinet",
-        x: 24,
-        y: 130,
-        w: 20,
-        h: 38,
-        solid: { x: 24, y: 136, w: 20, h: 32 }
+        x: 20,
+        y: 115,
+        w: 28,
+        h: 53,
+        solid: { x: 21, y: 136, w: 26, h: 32 }
       },
       { id: "p_crate_in", kind: "crate", x: 256, y: 160, w: 16, h: 16, solid: { x: 257, y: 168, w: 14, h: 8 } },
       { id: "p_barrel_in", kind: "barrel", x: 273, y: 127, w: 14, h: 17, solid: { x: 274, y: 135, w: 12, h: 9 } },
@@ -569,10 +572,10 @@
       {
         id: "hide_cabinet",
         label: "\uCCA0\uC81C \uCE90\uBE44\uB2DB",
-        interact: { x: 50, y: 158 },
+        interact: { x: 52, y: 158 },
         radius: 24,
         hide: { x: 34, y: 150 },
-        exit: { x: 52, y: 162 }
+        exit: { x: 54, y: 164 }
       }
     ];
     const interactPoints = [
@@ -619,14 +622,14 @@
     props.push({
       id: "p_ch2_confessional",
       kind: "confessional",
-      x: 52,
-      y: 324,
-      w: 20,
-      h: 38,
-      solid: { x: 53, y: 330, w: 18, h: 30 }
+      x: 48,
+      y: 308,
+      w: 46,
+      h: 56,
+      solid: { x: 50, y: 332, w: 42, h: 32 }
     });
-    props.push({ id: "p_ch2_crate_a", kind: "crate", x: 52, y: 228, w: 24, h: 22, solid: { x: 53, y: 236, w: 22, h: 14 } });
-    props.push({ id: "p_ch2_crate_b", kind: "crate", x: 74, y: 236, w: 18, h: 16, solid: { x: 75, y: 242, w: 16, h: 10 } });
+    props.push({ id: "p_ch2_crate_a", kind: "crate", x: 48, y: 211, w: 50, h: 45, solid: { x: 50, y: 232, w: 46, h: 24 } });
+    props.push({ id: "p_ch2_crate_b", kind: "crate", x: 48, y: 272, w: 28, h: 25, solid: { x: 50, y: 283, w: 24, h: 14 } });
     props.push({ id: "p_ch2_clue_d", kind: "clueSheet", x: 418, y: 111, w: 28, h: 20, variant: 0 });
     props.push({ id: "p_ch2_bell", kind: "bell", x: 348, y: 228, w: 104, h: 132 });
     props.push({ id: "p_ch2_rope", kind: "bellRope", x: 396, y: 318, w: 8, h: 62 });
@@ -642,7 +645,7 @@
     props.push({ id: "p_ch2_deco_sconce1", kind: "ch2Deco", x: 480, y: 234, w: 12, h: 20, variant: 0 });
     props.push({ id: "p_ch2_deco_stain0", kind: "ch2Deco", x: 250, y: 214, w: 40, h: 26, variant: 5 });
     props.push({ id: "p_ch2_deco_stain1", kind: "ch2Deco", x: 494, y: 214, w: 40, h: 26, variant: 5 });
-    props.push({ id: "p_ch2_deco_stain2", kind: "ch2Deco", x: 520, y: 204, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_deco_stain2", kind: "ch2Deco", x: 540, y: 196, w: 26, h: 34, variant: 6 });
     props.push({ id: "p_ch2_deco_wax0", kind: "ch2Deco", x: 294, y: 280, w: 24, h: 12, variant: 2 });
     props.push({ id: "p_ch2_deco_wax1", kind: "ch2Deco", x: 482, y: 282, w: 24, h: 12, variant: 2 });
     props.push({ id: "p_ch2_deco_rope", kind: "ch2Deco", x: 508, y: 332, w: 26, h: 14, variant: 1 });
@@ -653,11 +656,11 @@
     props.push({ id: "p_ch2_cor_sconce_l1", kind: "ch2Deco", x: 32, y: 372, w: 12, h: 20, variant: 0 });
     props.push({ id: "p_ch2_cor_sconce_r0", kind: "ch2Deco", x: 222, y: 332, w: 12, h: 20, variant: 0 });
     props.push({ id: "p_ch2_cor_stain_l0", kind: "ch2Deco", x: 6, y: 318, w: 40, h: 26, variant: 5 });
-    props.push({ id: "p_ch2_cor_stain_l1", kind: "ch2Deco", x: 16, y: 262, w: 26, h: 34, variant: 6 });
+    props.push({ id: "p_ch2_cor_stain_l1", kind: "ch2Deco", x: 16, y: 250, w: 26, h: 34, variant: 6 });
     props.push({ id: "p_ch2_cor_stain_r0", kind: "ch2Deco", x: 182, y: 256, w: 40, h: 26, variant: 5 });
     props.push({ id: "p_ch2_cor_stain_r1", kind: "ch2Deco", x: 196, y: 326, w: 26, h: 34, variant: 6 });
     props.push({ id: "p_ch2_cor_wax0", kind: "ch2Deco", x: 146, y: 364, w: 24, h: 12, variant: 2 });
-    props.push({ id: "p_ch2_cor_rope0", kind: "ch2Deco", x: 66, y: 372, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_cor_rope0", kind: "ch2Deco", x: 148, y: 344, w: 26, h: 14, variant: 1 });
     props.push({ id: "p_ch2_cor_brazier0", kind: "ch2Deco", x: 150, y: 292, w: 20, h: 26, variant: 3 });
     props.push({
       id: "p_ch2_cor_crate0",
@@ -671,7 +674,7 @@
     });
     props.push({ id: "p_ch2_cor_crack0", kind: "ch2Deco", x: 88, y: 352, w: 48, h: 26, variant: 8 });
     props.push({ id: "p_ch2_cor_crack1", kind: "ch2Deco", x: 66, y: 268, w: 48, h: 26, variant: 8 });
-    props.push({ id: "p_ch2_cor_sconce_t0", kind: "ch2Deco", x: 168, y: 106, w: 12, h: 20, variant: 0 });
+    props.push({ id: "p_ch2_cor_sconce_t0", kind: "ch2Deco", x: 196, y: 106, w: 12, h: 20, variant: 0 });
     props.push({ id: "p_ch2_cor_stain_t0", kind: "ch2Deco", x: 140, y: 80, w: 40, h: 26, variant: 5 });
     props.push({ id: "p_ch2_cor_stain_t1", kind: "ch2Deco", x: 470, y: 108, w: 26, h: 34, variant: 6 });
     props.push({ id: "p_ch2_cor_wax_t0", kind: "ch2Deco", x: 330, y: 192, w: 24, h: 12, variant: 2 });
@@ -702,7 +705,7 @@
     props.push({ id: "p_ch2_ent_stain0", kind: "ch2Deco", x: 64, y: 640, w: 40, h: 26, variant: 5 });
     props.push({ id: "p_ch2_ent_stain1", kind: "ch2Deco", x: 270, y: 636, w: 26, h: 34, variant: 6 });
     props.push({ id: "p_ch2_ent_wax0", kind: "ch2Deco", x: 196, y: 598, w: 24, h: 12, variant: 2 });
-    props.push({ id: "p_ch2_ent_rope0", kind: "ch2Deco", x: 274, y: 578, w: 26, h: 14, variant: 1 });
+    props.push({ id: "p_ch2_ent_rope0", kind: "ch2Deco", x: 258, y: 580, w: 26, h: 14, variant: 1 });
     props.push({
       id: "p_ch2_ent_crate0",
       kind: "ch2Deco",
@@ -748,18 +751,20 @@
       {
         id: "hide_ch2_confession",
         label: "\uACE0\uD574\uC18C",
-        interact: { x: 78, y: 354 },
-        radius: 24,
-        hide: { x: 62, y: 350 },
-        exit: { x: 84, y: 366 }
+        // 리모델링 고해소(48..94 × 308..364) 문 앞 — 상호작용 26 반경, 안쪽 (70,344), 나오기 (72,377)
+        interact: { x: 72, y: 372 },
+        radius: 26,
+        hide: { x: 70, y: 344 },
+        exit: { x: 72, y: 377 }
       },
       {
         id: "hide_ch2_crates",
         label: "\uBAA9\uC7AC \uBCF4\uAD00\uD568",
-        interact: { x: 82, y: 262 },
-        radius: 24,
-        hide: { x: 68, y: 248 },
-        exit: { x: 88, y: 270 }
+        // 큰 상자 더미(50..96 × 215..256) 앞 — 기둥 타일(80..96 × 256..272) 서쪽 빈 floor(70,268)에서 상호작용
+        interact: { x: 70, y: 268 },
+        radius: 26,
+        hide: { x: 72, y: 238 },
+        exit: { x: 72, y: 270 }
       },
       {
         id: "hide_ch2_pillar",
@@ -3449,19 +3454,20 @@
       }
       case "ruinedWall": {
         for (let i = 0; i < w; i += 8) {
-          const bh = 12 + Math.floor(hash2(i, 7, 3) * 16);
+          const bh = Math.round(h * (0.4 + hash2(i, 7, 3) * 0.52));
           px(ctx, x + i, y + h - bh, 8, bh, "#333640");
           px(ctx, x + i, y + h - bh, 8, 1, "#4a4f5e");
           px(ctx, x + i, y + h - bh, 1, bh, "#40444f");
           px(ctx, x + i + 7, y + h - bh, 1, bh, "#1c1f28");
         }
-        for (let r = 0; r < 4; r++) px(ctx, x, y + h - 6 - r * 7, w, 1, "#1a1d25");
+        const rows = Math.max(1, Math.floor((h - 6) / 7));
+        for (let r = 0; r < rows; r++) px(ctx, x, y + h - 6 - r * 7, w, 1, "#1a1d25");
         for (let i = 0; i < 7; i++) {
           const gx = 4 + Math.floor(hash2(i, 11, 5) * (w - 8));
-          px(ctx, x + gx, y + h - 10 - Math.floor(hash2(i, 13, 7) * 12), 2, 2, PAL.plague);
+          px(ctx, x + gx, y + h - 10 - Math.floor(hash2(i, 13, 7) * (h - 18)), 2, 2, PAL.plague);
           if (i % 2 === 0) px(ctx, x + gx + 6, y + h - 4, 5, 3, "#2c3b32");
         }
-        px(ctx, x + w - 14, y + 2, 12, 18, "#2f323c");
+        px(ctx, x + w - 14, y + 2, 12, Math.round(h * 0.55), "#2f323c");
         px(ctx, x + w - 14, y + 2, 12, 1, "#4a4f5e");
         break;
       }
@@ -6695,12 +6701,12 @@
         return;
       }
       if (kind === "cart" && this.drawObject(ctx, "obj_cart", p.x + p.w / 2, p.y + p.h, 78)) return;
-      if (kind === "cabinet" && this.drawObject(ctx, "obj_cabinet", p.x + p.w / 2, p.y + p.h, 22)) return;
-      if (kind === "confessional" && this.drawObjectContain(ctx, "obj_ch2_confessional", p.x - 2, p.y - 6, p.w + 4, p.h + 10)) return;
+      if (kind === "cabinet" && this.drawObject(ctx, "obj_cabinet", p.x + p.w / 2, p.y + p.h, 28)) return;
+      if (kind === "confessional" && this.drawObjectExact(ctx, "obj_ch2_confessional", p.x, p.y, p.w, p.h)) return;
       if (kind === "crate" && p.id === "p_crate_0" && this.drawObject(ctx, "obj_prop_sack", p.x + p.w / 2 + 1, p.y + p.h + 1, 24)) return;
       if (kind === "crate" && p.id === "p_crate_1" && this.drawObject(ctx, "obj_prop_cask", p.x + p.w / 2, p.y + p.h + 1, 18)) return;
-      if (kind === "crate" && p.id.startsWith("p_ch2_crate") && this.drawObjectContain(ctx, "obj_ch2_storage", p.x - 2, p.y - 3, p.w + 4, p.h + 5)) return;
-      if (kind === "pillar" && this.drawObjectContain(ctx, "obj_ch2_pillar", p.x - 3, p.y - 8, p.w + 6, p.h + 14)) return;
+      if (kind === "crate" && p.id.startsWith("p_ch2_crate") && this.drawObjectExact(ctx, "obj_ch2_storage", p.x, p.y, p.w, p.h)) return;
+      if (kind === "pillar" && this.drawObjectContain(ctx, "obj_ch2_pillar", p.x - 4, p.y - 10, p.w + 8, p.h + 18)) return;
       if (kind === "clueSheet") {
         const v = p.variant ?? 0;
         const clueKey = v === 0 ? "obj_ch2_clue_d" : v === 1 ? "obj_ch2_clue_e" : v === 2 ? "obj_ch2_clue_f" : "obj_ch2_marta_note";
