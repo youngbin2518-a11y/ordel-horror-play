@@ -5845,7 +5845,7 @@
       /** 컷신 카메라 — 플레이어 대신 문 위치(focus)를 화면 중앙에 둔다. 컷신이 끝나면 updateCamera 가 부르듯 자연스럽게 복귀한다. */
       /** 카메라 추가 상승 오프셋(px) — 종줄 당김 순간 레버 벽이 보이도록 main 이 부드럽게 올렸다 내린다 */
       __publicField(this, "cameraPanY", 0);
-      /** 이번 프레임 레버 벽 긁힘 자국 알파(검증용) */
+      /** 이번 프레임 레버 벽 긁힘 자국 알파(검증용) — 흰 긁힘 자국 완전 제거로 항상 0 */
       __publicField(this, "ch2ScratchAlphaApplied", 0);
       /** 성문 아치 통과 중(플레이어가 아치 개구부 안) 여부 */
       __publicField(this, "gatePlayerInside", false);
@@ -5933,7 +5933,7 @@
       this.scareShadowActive = false;
       this.ch2HatShadowActive = false;
       this.lanternFlickerApplied = clamp(rs.lanternFlicker ?? 0, 0, 1);
-      this.ch2ScratchAlphaApplied = clamp(rs.ch2ScratchAlpha ?? 0, 0, 1);
+      this.ch2ScratchAlphaApplied = 0;
       this.gatePlayerInside = rs.mapId === "village" && rs.player.x > 420 && rs.player.x < 476 && rs.player.y > 462 && rs.player.y < 545;
       {
         const p0 = rs.player;
@@ -6250,7 +6250,6 @@
         this.drawScareShadow(ctx, rs.scareShadow);
       }
       this.drawMonsterEyes(ctx, rs);
-      if (rs.mapId === "belltower" && this.ch2ScratchAlphaApplied > 0.01) this.drawCh2LeverScratches(ctx, rs, this.ch2ScratchAlphaApplied);
       this.drawRecordStamp(ctx, rs);
       if (rs.scareSil && rs.scareSil.alpha > 0.01) {
         this.scareSilActive = true;
@@ -9903,33 +9902,6 @@
       ctx.ellipse(m.x, m.y - 1, 15, 6, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
-    }
-    /** 제2장 중앙 종실 레버 위 돌벽의 긁힘 자국 — 순서(II → III → I)를
-     *  숫자·네모·색 표시 없이, 돌에 새긴 듯한 작은 긁힘 획 수(1·2·3획)로만 드러낸다. */
-    drawCh2LeverScratches(ctx, rs, alpha) {
-      const a = clamp(alpha, 0, 1);
-      if (a <= 0.01) return;
-      const order = [1, 2, 0];
-      for (const p of rs.scene.props) {
-        if (p.kind !== "ch2Lever") continue;
-        const idx = p.leverIndex ?? 0;
-        const rank = order.indexOf(idx) + 1;
-        if (rank <= 0) continue;
-        const cx = Math.round(p.x + 8);
-        const top = Math.round(p.y - 13);
-        const totalW = rank * 3;
-        for (let k = 0; k < rank; k++) {
-          const x0 = cx - Math.floor(totalW / 2) + k * 3;
-          for (let j = 0; j < 9; j++) {
-            const xx = x0 + Math.floor(j / 3.2);
-            px(ctx, xx + 1, top + j + 1, 1, 1, `rgba(3,4,7,${(0.72 * a).toFixed(3)})`);
-            px(ctx, xx, top + j, 1, 1, `rgba(212,206,190,${(0.66 * a).toFixed(3)})`);
-          }
-          px(ctx, x0, top, 1, 1, `rgba(244,238,220,${(0.8 * a).toFixed(3)})`);
-        }
-        ctx.fillStyle = `rgba(196,188,168,${(0.1 * a).toFixed(3)})`;
-        ctx.fillRect(cx - Math.ceil(totalW / 2) - 1, top + 10, totalW + 2, 1);
-      }
     }
     /** 「기록 확정」 잉크 도장 파동 — 플레이어 발치에서 황동 잉크 고리와 방울이 짧게 퍼진다 */
     drawRecordStamp(ctx, rs) {
