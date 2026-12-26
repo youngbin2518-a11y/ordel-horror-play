@@ -5981,7 +5981,7 @@
       }
       if (rs.mapId === "village" && this.assets.has("obj_gate_arch")) {
         drawables.push({
-          y: this.gatePlayerInside ? 461.5 : GATE.bottom,
+          y: GATE.bottom,
           fn: () => this.drawGateArch(ctx)
         });
       }
@@ -6084,7 +6084,9 @@
         const shakeDx = shakeK > 1e-3 ? Math.round(Math.sin(rs.time * 46) * 1.5 * shakeK) : 0;
         drawables.push({
           // 실내(경비실·종루)는 북쪽 벽걸이 소품(레버·근무표·액자)보다 항상 앞에 그려져 벽에 붙어도 캐릭터가 가리지 않는다
-          y: rs.mapId === "village" ? p.y : Math.max(p.y, 30),
+          // 성문 아치 통과 중(gatePlayerInside)에는 아치(540) 바로 뒤에 문지방 앞 돌턱(550)보다 앞 순서로 캐릭터만 올려
+          // 아치는 원래 모습 그대로 두고 캐릭터 실루엣만 개구부 앞에 보이게 한다.
+          y: rs.mapId === "village" ? this.gatePlayerInside ? GATE.bottom + 0.25 : p.y : Math.max(p.y, 30),
           fn: () => {
             const look = {
               cloakStage: rs.story.cloakStage,
@@ -12084,10 +12086,10 @@
           this.drawRivetPlate(ctx, boxX, boxY, boxW, boxH, s);
           const QUOTE = '"\uAE30\uB85D\uB418\uC9C0 \uC54A\uC740 \uC5ED\uC0AC\uB294 \uAD34\uBB3C\uC774 \uB41C\uB2E4."';
           const BODY = [
-            "\uAC10\uCC30\uAD00, \uBD09\uC1C4\uAC00 \uB05D\uB09C \uB9C8\uC744\uC758 \uB9C8\uC9C0\uB9C9 \uC7A5\uBD80\uB97C \uB2EB\uC73C\uB7EC \uC654\uB2E4.",
-            "\uD30C\uACAC \uAE30\uB85D\uC740 \uC544\uD649 \uC904\uC5D0\uC11C \uB04A\uACBC\uACE0, \uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.",
-            "\uC8FC\uBBFC\uB4E4\uC740 \uC774\uB984\uC744 \uBB3B\uC9C0 \uB9D0\uB77C\uACE0 \uD558\uBA70, \uBCBD\uC5D0\uB294 \uBE48 \uC561\uC790\uB9CC \uB0A8\uC558\uB2E4.",
-            "\uC228\uC744 \uC8FD\uC774\uACE0, \uD754\uC801\uC744 \uCC3E\uACE0, \uAE30\uB85D\uD560 \uAC83\uACFC \uBE44\uC6B8 \uAC83\uC744 \uC815\uD558\uB77C.",
+            "\uD608\uD654\uBCD1\uC73C\uB85C \uC624\uB798\uC804\uC5D0 \uBD09\uC1C4\uB41C \uB9C8\uC744, \uC624\uB974\uB378.",
+            "\uC885\uACB0 \uC11C\uBA85\uB9CC \uCC0D\uACE0 \uD558\uB8E8 \uB9CC\uC5D0 \uB3CC\uC544\uC62C \uD30C\uACAC\uC778 \uC904 \uC54C\uC558\uB2E4.",
+            "\uD558\uC9C0\uB9CC \uBA3C\uC800 \uAC04 \uAC10\uCC30\uAD00 \uC544\uD649 \uBA85\uC758 \uBCF5\uADC0 \uAE30\uB85D\uC774 \uC5C6\uB2E4.",
+            "\uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uACE0, \uB0A8\uBB38\uC740 \uC7A5\uBD80\uB97C \uB9DE\uCDB0\uC57C\uB9CC \uC5F4\uB9B0\uB2E4.",
             "\uC774\uACF3\uC744 \uBE60\uC838\uB098\uAC04 \uC0AC\uB78C\uC740 \uC544\uC9C1 \uC5C6\uB2E4."
           ];
           const quoteBase = 38.1 * s;
@@ -14523,6 +14525,11 @@
       __publicField(this, "muted", false);
       __publicField(this, "heartbeatTimer", 0);
       __publicField(this, "failed", false);
+      /* ── iOS / iPadOS Safari 오디오 잠금 해제 진단 ── */
+      __publicField(this, "unlockCount", 0);
+      __publicField(this, "resumeCount", 0);
+      __publicField(this, "silentPulseCount", 0);
+      __publicField(this, "audioSessionType", null);
       /** 화면 밖 아쿠스매틱 사운드 스케줄러 상태 */
       __publicField(this, "ambienceTimer", 1.8);
       __publicField(this, "ambienceEvents", []);
@@ -14619,16 +14626,73 @@
         }
       }
     }
-    /** 첫 사용자 입력 때 호출 — AudioContext 생성 + resume + 앰비언트 시작 + 파일 디코딩 시작 */
-    unlock() {
-      if (this.ctx || this.failed) {
-        if (this.ctx) {
+    /** iOS 17+ Safari Audio Session — 'playback' 이면 무음 스위치(무음 모드)와 무관하게 웹 오디오가 재생된다 */
+    applyIosAudioSession() {
+      try {
+        const nav = navigator;
+        if (nav.audioSession && typeof nav.audioSession === "object") {
+          nav.audioSession.type = "playback";
+          this.audioSessionType = typeof nav.audioSession.type === "string" ? nav.audioSession.type : "playback";
+        }
+      } catch {
+      }
+    }
+    hasIosAudioSession() {
+      try {
+        const nav = navigator;
+        return !!nav.audioSession && typeof nav.audioSession === "object";
+      } catch {
+        return false;
+      }
+    }
+    /** 1-샘플 무음 버퍼를 destination 으로 한 번 재생 — iOS Safari 구버전·특정 WebKit 에서 오디오 잠금을 확실히 푼다 */
+    playSilentPulse() {
+      if (!this.ctx || this.silentPulseCount > 0) return;
+      try {
+        const ctx = this.ctx;
+        const buf = ctx.createBuffer(1, 1, ctx.sampleRate || 44100);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.onended = () => {
           try {
-            if (this.ctx.state === "suspended") void this.ctx.resume().catch(() => void 0);
+            src.disconnect();
           } catch {
           }
-          if (!this.decodeStarted) void this.tryDecodeLoaded();
+        };
+        src.start(0);
+        this.silentPulseCount++;
+      } catch {
+      }
+    }
+    /** ctx.state 가 running 이 아니면 항상 resume() — 'suspended' 뿐 아니라 iOS 의 'interrupted' 상태도 복구한다 */
+    resumeContext() {
+      if (!this.ctx) return;
+      try {
+        if (this.ctx.state !== "running") {
+          void this.ctx.resume().catch(() => void 0);
+          this.resumeCount++;
         }
+      } catch {
+      }
+    }
+    /** 백그라운드·탭 전환에서 돌아왔을 때(resumeIfNeeded) — iOS 'interrupted' 포함, running 이 아니면 항상 resume() */
+    resumeIfNeeded() {
+      if (this.failed) return;
+      this.applyIosAudioSession();
+      this.resumeContext();
+    }
+    /** 첫 사용자 입력 때 호출 — AudioContext 생성 + resume + 앰비언트 시작 + 파일 디코딩 시작 */
+    unlock() {
+      this.unlockCount++;
+      if (this.failed) return;
+      if (this.ctx) {
+        if (this.ctx.state !== "running") {
+          this.applyIosAudioSession();
+          this.resumeContext();
+        }
+        if (this.silentPulseCount === 0) this.playSilentPulse();
+        if (!this.decodeStarted) void this.tryDecodeLoaded();
         return;
       }
       try {
@@ -14637,6 +14701,7 @@
           this.failed = true;
           return;
         }
+        this.applyIosAudioSession();
         this.ctx = new Ctor();
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : 0.5;
@@ -14656,16 +14721,66 @@
         this.noiseBuffer = this.makeNoise(this.ctx);
         this.startAmbient();
         this.ensureCh2MonsterSignature();
-        try {
-          void this.ctx.resume().catch(() => void 0);
-        } catch {
-        }
+        this.resumeContext();
+        this.playSilentPulse();
         void this.tryDecodeLoaded();
       } catch {
         this.failed = true;
         this.ctx = null;
         this.master = null;
       }
+    }
+    /** 응답·디코딩이 오래 걸려도 영원히 멈추지 않도록 제한 시간 뒤 폴백값으로 넘긴다 */
+    waitOr(p, ms, fallback) {
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (v) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(v);
+        };
+        const timer = setTimeout(() => finish(fallback), ms);
+        p.then((v) => finish(v), () => finish(fallback));
+      });
+    }
+    /** decodeAudioData — Promise 형·콜백 형(구형 WebKit) 모두 지원, 8초를 넘기면 포기하고 기존 합성음 폴백 유지 */
+    decodeBuffer(ctx, ab, key) {
+      return new Promise((resolve) => {
+        let done = false;
+        const finish = (buf) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          resolve(buf);
+        };
+        const timer = setTimeout(() => {
+          this.loadError = `${key}: decode timeout`;
+          finish(null);
+        }, 8e3);
+        try {
+          const ret = ctx.decodeAudioData(
+            ab,
+            (buf) => finish(buf ?? null),
+            (err) => {
+              this.loadError = `${key}: ${String(err)}`;
+              finish(null);
+            }
+          );
+          if (ret && typeof ret.then === "function") {
+            ret.then(
+              (buf) => finish(buf ?? null),
+              (err) => {
+                this.loadError = `${key}: ${String(err)}`;
+                finish(null);
+              }
+            );
+          }
+        } catch (err) {
+          this.loadError = `${key}: ${String(err)}`;
+          finish(null);
+        }
+      });
     }
     /** 미리 받아 둔 ArrayBuffer 들을 decodeAudioData → 준비된 트랙부터 바로 연결·페이드인 */
     async tryDecodeLoaded() {
@@ -14675,15 +14790,16 @@
         this.preload();
         const ctx = this.ctx;
         const entries = this.audioEntries();
-        const raw = await Promise.all(entries.map(async (e) => ({ key: e.key, ab: await (this.preloaded.get(e.key) ?? Promise.resolve(null)) })));
+        const raw = await Promise.all(
+          entries.map(async (e) => ({
+            key: e.key,
+            ab: await this.waitOr(this.preloaded.get(e.key) ?? Promise.resolve(null), 8e3, null)
+          }))
+        );
         for (const { key, ab } of raw) {
           if (!ab || !this.ctx) continue;
-          try {
-            const buf = await ctx.decodeAudioData(ab.slice(0));
-            this.onDecoded(key, buf);
-          } catch (err) {
-            this.loadError = `${key}: ${String(err)}`;
-          }
+          const buf = await this.decodeBuffer(ctx, ab.slice(0), key);
+          if (buf) this.onDecoded(key, buf);
         }
       } catch (err) {
         this.loadError = String(err);
@@ -15519,6 +15635,15 @@
         bgmBusGain: this.bgmGain ? round3(this.bgmGain.gain.value) : null,
         seBusGain: this.seGain ? round3(this.seGain.gain.value) : null,
         contextState: this.ctx ? this.ctx.state : "none",
+        /* iOS / iPadOS Safari 오디오 잠금 해제 진단 — state('interrupted' 포함) · audioSession.type · unlock 호출 수 */
+        iosUnlock: {
+          state: this.ctx ? this.ctx.state : "none",
+          audioSessionType: this.audioSessionType,
+          hasAudioSession: this.hasIosAudioSession(),
+          unlockCount: this.unlockCount,
+          resumeCount: this.resumeCount,
+          silentPulsePlayed: this.silentPulseCount > 0
+        },
         loadError: this.loadError,
         /* 실내/야외 빗소리 로우패스 */
         rainIndoor: this.rainIndoor,
@@ -16017,6 +16142,7 @@
   ];
   var OPENING_TOTAL = OPENING_LEAD_IN + OPENING_LINES.reduce((a, l) => a + l.dur + OPENING_LINE_GAP, 0);
   var CONTROL_STORAGE_KEY = "ordel.controls";
+  var KAKAO_BANNER_KEY = "ordel.kakaoBannerDismissed";
   var DEFAULT_CONTROLS = { joystickAlpha: 0.28, controlMode: "floating" };
   var JOY_DEADZONE = 0.2;
   var SETTINGS_KEY = "ordel.settings";
@@ -16095,6 +16221,15 @@
       __publicField(this, "overlayDismissed", false);
       __publicField(this, "viewToggleEl", null);
       __publicField(this, "orientOverlayEl", null);
+      /** 앰비언트 배경 캔버스 — 16:9 스테이지 바깥 여백을 월드 장면의 블러 빛으로 채운다 */
+      __publicField(this, "backdropCanvas", null);
+      __publicField(this, "backdropCtx", null);
+      __publicField(this, "backdropVisible", false);
+      __publicField(this, "backdropLastMs", -1);
+      /** KakaoTalk 인앱 브라우저에서만 뜨는 Safari 원터치 열기 안내 상태 */
+      __publicField(this, "kakaoBannerShown", false);
+      /** 카톡 Safari 열기 버튼으로 마지막에 시도한 URL (검증용) */
+      __publicField(this, "kakaoLastOpenUrl", "");
       __publicField(this, "fade", 0);
       __publicField(this, "flash", 0);
       __publicField(this, "openingShown", false);
@@ -16198,7 +16333,7 @@
         const vh = rotated ? window.innerWidth : window.innerHeight;
         const intScale = Math.max(1, Math.min(Math.floor(vw / 320), Math.floor(vh / 180)));
         const fit = Math.min(vw / 320, vh / 180);
-        const touchLandscape = this.isTouchUi() && vw > vh && fit >= 2;
+        const touchLandscape = this.isTouchUi() && vw > vh && fit > 1;
         const scale = touchLandscape ? Math.round(fit * 1e4) / 1e4 : intScale >= 2 ? intScale : Math.max(1, Math.round(fit * 1e4) / 1e4);
         this.stageScale = scale;
         const w = 320 * scale;
@@ -16208,11 +16343,13 @@
         this.stageEl.style.width = `${w}px`;
         this.stageEl.style.height = `${h}px`;
         this.stageEl.style.setProperty("--u", `${scale}px`);
+        this.stageEl.classList.toggle("stage-flush-y", h >= vh - 1.5);
         this.worldCanvas.style.width = `${w}px`;
         this.worldCanvas.style.height = `${h}px`;
         const dpr = Math.min(2, window.devicePixelRatio || 1);
         this.ui.resize(scale, dpr);
         this.renderer.snapCamera(this.player, this.currentMap);
+        this.updateBackdropLayout(w < vw - 1.5 || h < vh - 1.5, vw, vh);
       });
       __publicField(this, "onFirstTouch", () => {
         if (this.touchDetected) return;
@@ -16295,6 +16432,12 @@
       this.uiCanvas = uiC;
       this.viewToggleEl = document.getElementById("view-toggle");
       this.orientOverlayEl = document.getElementById("orient-overlay");
+      this.backdropCanvas = document.getElementById("backdrop");
+      try {
+        this.backdropCtx = this.backdropCanvas ? this.backdropCanvas.getContext("2d") : null;
+      } catch {
+        this.backdropCtx = null;
+      }
       this.maps = {
         village: buildVillageMap(),
         guardhouse: buildGuardhouseMap(),
@@ -16320,6 +16463,7 @@
       this.controls = this.loadControlSettings();
       this.bindViewMode();
       this.bindEvents();
+      this.initKakaoBanner();
       this.applyControlSettings();
       this.applyMapLantern(false);
       this.settings = this.loadSettings();
@@ -16483,7 +16627,13 @@
           stageCssW: this.stageCssW,
           stageCssH: this.stageCssH,
           innerW: window.innerWidth,
-          innerH: window.innerHeight
+          innerH: window.innerHeight,
+          backdropVisible: this.backdropVisible,
+          backdropCssW: this.backdropCanvas ? this.backdropCanvas.clientWidth : 0,
+          backdropCssH: this.backdropCanvas ? this.backdropCanvas.clientHeight : 0,
+          kakaoBannerVisible: this.kakaoBannerShown,
+          kakaoUa: (navigator.userAgent || "").indexOf("KAKAOTALK") >= 0,
+          kakaoLastOpenUrl: this.kakaoLastOpenUrl
         }),
         /** 클라이언트(물리 화면) 좌표 → 스테이지 로컬 CSS 좌표 (CSS 회전 보정 포함) */
         clientPoint: (clientX, clientY) => this.clientToStagePoint(clientX, clientY),
@@ -16730,6 +16880,88 @@
     get currentScene() {
       return this.scenes[this.mapId];
     }
+    /** 바깥 여백 앰비언트 배경 레이아웃 — 스테이지 뒤에 월드 화면을 cover 로 그릴 캔버스 크기·회전을 잡는다 */
+    updateBackdropLayout(show, vw, vh) {
+      const el = this.backdropCanvas;
+      this.backdropVisible = show && !!el && !!this.backdropCtx;
+      if (!el) return;
+      if (!this.backdropVisible) {
+        el.classList.remove("show");
+        el.classList.remove("css-landscape");
+        return;
+      }
+      const long = 320;
+      const bw = vw >= vh ? long : Math.max(48, Math.round(long * vw / Math.max(1, vh)));
+      const bh = vw >= vh ? Math.max(48, Math.round(long * vh / Math.max(1, vw))) : long;
+      if (el.width !== bw) el.width = bw;
+      if (el.height !== bh) el.height = bh;
+      el.style.width = `${vw}px`;
+      el.style.height = `${vh}px`;
+      el.classList.toggle("css-landscape", this.cssLandscape);
+      el.classList.add("show");
+      this.backdropLastMs = -1;
+    }
+    /** 앰비언트 배경 갱신 — 월드 캔버스를 cover 로 확대해 그린다(약 7fps, 블러라 느린 갱신으로 충분) */
+    renderBackdrop() {
+      if (!this.backdropVisible || !this.backdropCtx || !this.backdropCanvas) return;
+      if (this.backdropLastMs >= 0 && this.timeMs - this.backdropLastMs < 140) return;
+      this.backdropLastMs = this.timeMs;
+      try {
+        const cv = this.backdropCanvas;
+        const bw = cv.width;
+        const bh = cv.height;
+        const sw = this.worldCanvas.width || 320;
+        const sh = this.worldCanvas.height || 180;
+        if (!bw || !bh) return;
+        const k = Math.max(bw / sw, bh / sh);
+        const dw = sw * k;
+        const dh = sh * k;
+        this.backdropCtx.imageSmoothingEnabled = true;
+        this.backdropCtx.globalAlpha = 1;
+        this.backdropCtx.drawImage(this.worldCanvas, (bw - dw) / 2, (bh - dh) / 2, dw, dh);
+      } catch {
+      }
+    }
+    /** KakaoTalk 인앱 브라우저 전용 — Safari 원터치 열기 안내 배너. KAKAOTALK UA 가 아니면 완전 숨김 */
+    initKakaoBanner() {
+      try {
+        const ua = navigator.userAgent || "";
+        if (ua.indexOf("KAKAOTALK") < 0) return;
+        const el = document.getElementById("kakao-open-banner");
+        if (!el) return;
+        let dismissed = false;
+        try {
+          dismissed = window.sessionStorage.getItem(KAKAO_BANNER_KEY) === "1";
+        } catch {
+          dismissed = false;
+        }
+        if (dismissed) return;
+        const openBtn = document.getElementById("kakao-open-safari");
+        openBtn?.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          try {
+            this.kakaoLastOpenUrl = "kakaotalk://web/openExternal?url=" + encodeURIComponent(window.location.href);
+            window.location.href = this.kakaoLastOpenUrl;
+          } catch {
+          }
+        });
+        const closeBtn = document.getElementById("kakao-open-close");
+        closeBtn?.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          el.classList.remove("show");
+          this.kakaoBannerShown = false;
+          try {
+            window.sessionStorage.setItem(KAKAO_BANNER_KEY, "1");
+          } catch {
+          }
+        });
+        el.classList.add("show");
+        this.kakaoBannerShown = true;
+      } catch {
+      }
+    }
     /* ───────────────────────────── 모바일 가로 3단 폴백 ───────────────────────────── */
     /** 입력 방식 감지 — coarse pointer 이거나 실제 터치/터치 포인터가 한 번이라도 들어오면 터치 UI */
     isTouchUi() {
@@ -16882,6 +17114,16 @@
       window.addEventListener("pointerdown", (e) => {
         if (e.pointerType === "touch") this.onFirstTouch();
       }, true);
+      window.addEventListener("touchend", () => this.audio.unlock(), { passive: true });
+      window.addEventListener("click", () => this.audio.unlock(), { passive: true });
+      window.addEventListener("touchstart", () => this.audio.unlock(), { passive: true });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") this.audio.resumeIfNeeded();
+      });
+      window.addEventListener("pageshow", () => {
+        this.audio.resumeIfNeeded();
+        this.layout();
+      });
       this.uiCanvas.addEventListener("pointermove", (e) => {
         if (!this.dialogue.active || !this.dialogue.waitingChoice) return;
         const p = this.toUiPoint(e);
@@ -19744,6 +19986,7 @@
         const n = this.menuHitboxes().length;
         if (n > 0 && this.menuIndex >= n) this.menuIndex = 0;
       }
+      this.renderBackdrop();
     }
     /* ───────────────────────────── 디버그 ───────────────────────────── */
     debugState() {
