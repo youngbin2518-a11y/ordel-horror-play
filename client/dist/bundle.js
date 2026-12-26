@@ -2021,8 +2021,8 @@
     chapter: 2,
     ringer_relic: {
       lines: [
-        "\uC190\uB54C\uAC00 \uBC34 \uC791\uC740 \uC190\uC885\uC774 \uBABB\uC5D0 \uAC78\uB824 \uC788\uB2E4. \uC885\uC9C0\uAE30\uC758 \uAC83\uC774 \uBD84\uBA85\uD55C\uB370, \uC1E0\uAC00 \uC544\uC9C1 \uBBF8\uC9C0\uADFC\uD558\uB2E4.",
-        "\uC885\uC9C0\uAE30 \uBD80\uC7AC \uC911. \uC190\uC885\uC740 \uD68C\uC218 \uBAA9\uB85D\uC5D0 \uC5C6\uB2E4."
+        "\uBABB\uC5D0 \uC190\uB54C\uAC00 \uBC34 \uC791\uC740 \uC190\uC885\uC774 \uAC78\uB824 \uC788\uB2E4. \uC885\uC9C0\uAE30\uAC00 \uB298 \uB2EC\uACE0 \uB2E4\uB2C8\uB358 \uBB3C\uAC74\uC774\uB2E4. \uC1E0\uAC00 \uC544\uC9C1 \uBBF8\uC9C0\uADFC\uD558\uB2E4.",
+        "\uC1E0\uAC00 \uCC28\uAC11\uC9C0 \uC54A\uB2E4\uB294 \uAC74 \uBC29\uAE08\uAE4C\uC9C0 \uB204\uAC00 \uB4E4\uACE0 \uC788\uC5C8\uB2E4\uB294 \uB73B\uC774\uB2E4. \uC885\uC9C0\uAE30\uB294 \uC9C0\uAE08 \uC774 \uC790\uB9AC\uC5D0 \uC5C6\uB2E4."
       ],
       seen_line: "\uC190\uC885\uB3C4 \uAE30\uB85D\uD310\uB3C4 \uADF8\uB300\uB85C\uB2E4. \uD68D\uC740 \uB2E4\uC12F \uAC1C\uC5D0\uC11C \uB298\uC9C0 \uC54A\uC558\uB2E4."
     }
@@ -2439,7 +2439,7 @@
       onEnter: alreadyTaken ? void 0 : "ch2KeyBundle",
       lines: alreadyTaken ? ["\uBE48 \uC5F4\uC1E0 \uAC78\uC774\uB9CC \uB0A8\uC544 \uC788\uB2E4. \uC774\uBBF8 \uAFB8\uB7EC\uBBF8\uB97C \uCC59\uACBC\uB2E4."] : [
         "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB2E4. \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uC640 \uAC19\uC740 \uAC01\uC778\uC778\uB370, \uBC1C\uAE09 \uBC88\uD638\uB9CC \uAE01\uD600 \uC788\uB2E4.",
-        "\uD5C8\uB9AC \uACE0\uB9AC\uC5D0 \uCC28\uC790 \uBB34\uAC8C\uAC00 \uB298\uC5C8\uB2E4. \uC7A5\uBD80\uC5D0\uB3C4 \uAC19\uC740 \uBB34\uAC8C\uAC00 \uC801\uD600 \uC788\uC744 \uAC83\uC774\uB2E4.",
+        "\uD5C8\uB9AC \uACE0\uB9AC\uC5D0 \uCC28 \uBCF4\uB2C8 \uBB35\uC9C1\uD558\uB2E4. \uC774 \uC5F4\uC1E0\uB85C \uC704\uCABD \uC804\uB9DD\uBB38\uC744 \uC5F4 \uC218 \uC788\uC744 \uAC70\uB2E4.",
         "   [\uC5F4\uC1E0, \uC885\uB8E8 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8]"
       ]
     });
@@ -5784,12 +5784,12 @@
       /** 검증용 렌더 상태 — 벽면 힌트가 랜턴에 비쳐 보이는지 / 괴물 투구 슬릿 잔광이 발광 레이어에 그려지는지(뒷모습 up 이면 꺼짐) */
       __publicField(this, "hintWallLit", false);
       __publicField(this, "monsterEyesVisible", false);
-      /** 반사 유예 — 물에 비치는 반사상이 실제 주인공보다 늦게 따라오는 시간(초) */
-      __publicField(this, "puddleLagDelay", 0.33);
-      /** 반사 유예 검증 정보 — 실제로 늦게 따라온 반사상이 그려졌는지 */
+      /** 2026-12-26 복구: 물웅덩이 반사상은 이전 버전의 또렷한 거울 반사(지연 0초)로 되돌렸다 — 호환용 필드 */
+      __publicField(this, "puddleLagDelay", 0);
+      /** 물웅덩이 반사상 검증 정보 — 이번 프레임에 거울 반사상이 그려졌는지 */
       __publicField(this, "puddleReflectionInfo", {
         active: false,
-        lagSeconds: 0.33,
+        lagSeconds: 0,
         sampleAge: 0,
         sampleX: 0,
         sampleY: 0,
@@ -5802,9 +5802,6 @@
       });
       /** 제2장 진입 첫 프레임 모자 그림자가 이번 프레임 그려졌는지 */
       __publicField(this, "ch2HatShadowActive", false);
-      /** 반사 유예 히스토리 링 버퍼 — (시간, 좌표, 방향, 걷기 프레임) */
-      __publicField(this, "poseHistory", []);
-      __publicField(this, "faceToneCache", /* @__PURE__ */ new Map());
       /** 제2장: 종소리 2초 필터 OFF 왜곡 오버레이가 이번 프레임에 그려졌는지 */
       __publicField(this, "filterFxActive", false);
       /** 검증용: 이번 프레임 물웅덩이 반사 왜곡 진폭(px) — 1장 '장부를 펼친다' 초반 소폭 상승 확인 */
@@ -5914,7 +5911,6 @@
     }
     snapCamera(player, map) {
       this.updateCamera(0, player, map, true);
-      this.poseHistory = [];
     }
     render(rs) {
       const ctx = this.ctx;
@@ -5935,20 +5931,6 @@
       this.lanternFlickerApplied = clamp(rs.lanternFlicker ?? 0, 0, 1);
       this.ch2ScratchAlphaApplied = 0;
       this.gatePlayerInside = rs.mapId === "village" && rs.player.x > 420 && rs.player.x < 476 && rs.player.y > 462 && rs.player.y < 545;
-      {
-        const p0 = rs.player;
-        const sample = {
-          t: rs.time,
-          x: p0.x,
-          y: p0.y,
-          dir: p0.dir,
-          frame: p0.anim === "walk" ? p0.animFrame || 1 : 0,
-          moving: p0.anim === "walk"
-        };
-        const last = this.poseHistory[this.poseHistory.length - 1];
-        if (!last || Math.abs(last.t - rs.time) > 1e-4) this.poseHistory.push(sample);
-        while (this.poseHistory.length > 0 && rs.time - this.poseHistory[0].t > 1.2) this.poseHistory.shift();
-      }
       ctx.save();
       ctx.translate(-camX, -camY);
       this.drawGround(ctx, rs, camX, camY);
@@ -9035,7 +9017,7 @@
     drawPuddleCore(ctx, rs, p, isVillage, glass) {
       const player = rs.player;
       if (isVillage) {
-        this.puddleReflectionInfo = { ...this.puddleReflectionInfo, active: false, faceBlurred: false, historyCount: this.poseHistory.length };
+        this.puddleReflectionInfo = { ...this.puddleReflectionInfo, active: false, faceBlurred: false, lagSeconds: 0, sampleAge: 0, historyCount: 0 };
       }
       const warpedBase = rs.story.appearance.reflectionWarp > 0 || rs.story.endingHookArmed;
       const warpLevel = isVillage ? warpedBase ? 2 : 0 : Math.max(rs.story.appearance.reflectionWarp > 0 ? 1 : 0, rs.filterOff ? 2 : 0);
@@ -9073,14 +9055,11 @@
       if (near) {
         const waterY = p.y + 6;
         const softWarp = !glass && warpLevel === 1 && rs.story.chapter === 2 && rs.story.ch1LedgerChoice === "open" && rs.story.playMs < CH2_LEDGER_OPEN_EARLY_MS;
-        const useLag = isVillage && !glass && warpLevel === 0;
         this.drawMirrorReflection(ctx, rs, p, {
           puddleMask,
           glass,
           warp: warpLevel,
-          softWarp,
-          useLag,
-          faceBlur: useLag
+          softWarp
         });
         if (warpLevel >= 2) {
           const reflH = 22;
@@ -9229,9 +9208,8 @@
       return { headX: cx + lean * 0.22, headY: waterY + Math.round(h * (flipY ? 0.8 : 0.2)), width: w };
     }
     /* ─────────────────────────── 물웅덩이 거울 반사(flipY) ─────────────────────────── */
-    /** 현재 플레이어의 걷기 시트 셀(행=방향, 열=프레임) — 엔티티 드로잉과 같은 규칙.
-     *  pose(반사 유예 샘플)를 넘기면 현재가 아니라 그 시점의 방향·걷기 프레임을 쓴다. */
-    playerSheetState(rs, pose) {
+    /** 현재 플레이어의 걷기 시트 셀(행=방향, 열=프레임) — 엔티티 드로잉과 같은 규칙. */
+    playerSheetState(rs) {
       const p = rs.player;
       const outdoorBare = !!rs.outdoorNoLantern || !p.hasLantern;
       const variantIdx = rs.story.cloakStage >= 6 ? 2 : rs.story.appearance.cloakTear >= 1 || rs.story.appearance.waistGear >= 1 ? 1 : 0;
@@ -9239,43 +9217,11 @@
       if (outdoorBare && variantIdx === 0 && this.assets.has("inspector_ch1_nolantern")) key = "inspector_ch1_nolantern";
       const sheet = CHAR_SHEET_FOR[key];
       if (!sheet || !this.assets.has(sheet)) return null;
-      const col = pose ? pose.moving ? pose.frame || 1 : 0 : p.anim === "walk" ? p.animFrame || 1 : 0;
-      return { sheet, row: WALK_ROW[pose ? pose.dir : p.dir], col };
+      const col = p.anim === "walk" ? p.animFrame || 1 : 0;
+      return { sheet, row: WALK_ROW[p.dir], col };
     }
-    /** 반사상 색 보정(어둡고 채도 낮게 + 차가운 물빛) — 셀 단위 캐시.
-     *  faceBlur=true 면 얼굴 부분만 비에 번지고 어둡게 흐려지고 모자·망토 실루엣은 선명하게 남긴다. */
-    reflectionTone(sheet, row, col, faceBlur = false) {
-      if (faceBlur) {
-        const ck2 = `${sheet}|${row}|${col}|face`;
-        const hit = this.faceToneCache.get(ck2);
-        if (hit) return hit;
-        const base = this.reflectionTone(sheet, row, col, false);
-        if (!base) return null;
-        const cell = this.assets.walkCell(sheet);
-        if (!cell) return null;
-        const { cw, ch } = cell;
-        const cv2 = makeCanvas(cw, ch);
-        const c = cv2.getContext("2d");
-        c.imageSmoothingEnabled = false;
-        c.drawImage(base, 0, 0);
-        const fy = Math.round(ch * 0.24);
-        const fh = Math.round(ch * 0.28);
-        c.save();
-        c.beginPath();
-        c.rect(0, fy, cw, fh);
-        c.clip();
-        c.globalCompositeOperation = "source-atop";
-        c.filter = "blur(1.3px) brightness(0.6) saturate(0.18)";
-        c.drawImage(base, 0, 0);
-        c.filter = "none";
-        c.fillStyle = "rgba(8,18,28,0.52)";
-        c.fillRect(0, fy, cw, fh);
-        c.fillStyle = "rgba(130,160,180,0.14)";
-        for (let i = 0; i < 3; i++) c.fillRect(0, fy + 2 + i * 2, cw, 1);
-        c.restore();
-        this.faceToneCache.set(ck2, cv2);
-        return cv2;
-      }
+    /** 반사상 색 보정(어둡고 채도 낮게 + 차가운 물빛) — 셀 단위 캐시. */
+    reflectionTone(sheet, row, col) {
       const ck = `${sheet}|${row}|${col}`;
       let cv = this.reflectionToneCache.get(ck);
       if (!cv) {
@@ -9299,8 +9245,9 @@
     }
     /**
      * 발밑 기준 scale(1,-1) 거울 반사 — 사각 판을 삭제하고 캐릭터를 수면 아래로 꺼꾸로 잠그며,
-     * 행 단위 사인파 곡선 물결 왜지과 아래로 갈수록 옅어지는 투명도를 적용해
-     * 웅덩이 영역 내부로만 클리핑한다. 화면에 보이는 웅덩이 근처만 계산한다.
+     * 행 단위 사인파 곡선 물결 왜곡과 아래로 갈수록 옅어지는 투명도를 적용해
+     * 웅덩이 영역 내부로만 클립한다. 화면에 보이는 웅덩이 근처만 계산한다.
+     * (2026-12-26: 반사 유예 지연·얼굴 번짐을 걷어 내고 이전 버전의 또렷한 반사로 복구)
      */
     drawMirrorReflection(ctx, rs, p, opts) {
       const camX = Math.round(this.cam.x);
@@ -9309,40 +9256,24 @@
       const pl = rs.player;
       if (pl.hidden) return;
       if (pl.x < p.x - 44 || pl.x > p.x + p.w + 44 || pl.y < p.y - 64 || pl.y > p.y + p.h + 46) return;
-      let pose = null;
-      let sampleAge = 0;
-      if (opts.useLag && this.poseHistory.length > 0) {
-        const targetT = rs.time - this.puddleLagDelay;
-        let chosen = this.poseHistory[0];
-        for (const s of this.poseHistory) {
-          if (s.t <= targetT + 1e-6) chosen = s;
-          else break;
-        }
-        pose = { x: chosen.x, y: chosen.y, dir: chosen.dir, frame: chosen.frame, moving: chosen.moving };
-        sampleAge = Math.max(0, rs.time - chosen.t);
-      }
-      const poseX = pose ? pose.x : pl.x;
-      const poseY = pose ? pose.y : pl.y;
-      const state = this.playerSheetState(rs, pose ? { dir: pose.dir, frame: pose.frame, moving: pose.moving } : void 0);
+      const state = this.playerSheetState(rs);
       if (!state) return;
       const cell = this.assets.walkCell(state.sheet);
-      const tone = this.reflectionTone(state.sheet, state.row, state.col, !!opts.faceBlur);
+      const tone = this.reflectionTone(state.sheet, state.row, state.col);
       if (!cell || !tone) return;
-      if (opts.useLag) {
-        this.puddleReflectionInfo = {
-          active: true,
-          lagSeconds: this.puddleLagDelay,
-          sampleAge: Math.round(sampleAge * 1e3) / 1e3,
-          sampleX: Math.round(poseX * 10) / 10,
-          sampleY: Math.round(poseY * 10) / 10,
-          curX: Math.round(pl.x * 10) / 10,
-          curY: Math.round(pl.y * 10) / 10,
-          sampleDir: state.row === WALK_ROW.left ? "left" : state.row === WALK_ROW.right ? "right" : state.row === WALK_ROW.up ? "up" : "down",
-          curDir: pl.dir,
-          faceBlurred: !!opts.faceBlur,
-          historyCount: this.poseHistory.length
-        };
-      }
+      this.puddleReflectionInfo = {
+        active: true,
+        lagSeconds: 0,
+        sampleAge: 0,
+        sampleX: Math.round(pl.x * 10) / 10,
+        sampleY: Math.round(pl.y * 10) / 10,
+        curX: Math.round(pl.x * 10) / 10,
+        curY: Math.round(pl.y * 10) / 10,
+        sampleDir: state.row === WALK_ROW.left ? "left" : state.row === WALK_ROW.right ? "right" : state.row === WALK_ROW.up ? "up" : "down",
+        curDir: pl.dir,
+        faceBlurred: false,
+        historyCount: 0
+      };
       const { cw, ch } = cell;
       if (!this.reflectionScratch) this.reflectionScratch = makeCanvas(VIEW_W, VIEW_H);
       const sctx = this.reflectionScratch.getContext("2d");
@@ -9351,8 +9282,8 @@
       sctx.globalCompositeOperation = "source-over";
       sctx.clearRect(0, 0, VIEW_W, VIEW_H);
       sctx.imageSmoothingEnabled = false;
-      const baseX = Math.round(poseX - cw / 2) - camX;
-      const feetY = Math.round(poseY) - camY;
+      const baseX = Math.round(pl.x - cw / 2) - camX;
+      const feetY = Math.round(pl.y) - camY;
       const deep = opts.warp >= 2;
       let amp = deep ? 2.4 : 1.25;
       let speed = deep ? 3 : 1.9;
@@ -9370,8 +9301,7 @@
         if (vy < -1 || vy > VIEW_H) continue;
         const u = r / ch;
         const shift = Math.sin(rs.time * speed + r * freq) * amp * (0.3 + 0.9 * u);
-        let rowAlpha = Math.max(0.2, topAlpha * (1 - u * 0.46));
-        if (opts.faceBlur && u > 0.46 && u < 0.78) rowAlpha *= 0.74;
+        const rowAlpha = Math.max(0.2, topAlpha * (1 - u * 0.46));
         sctx.globalAlpha = rowAlpha;
         sctx.drawImage(tone, 0, ch - 1 - r, cw, 1, baseX + Math.round(shift), vy, cw, 1);
       }
@@ -10706,8 +10636,8 @@
       portrait: "inspector",
       onEnter: "openingMove",
       lines: [
-        "\uC544\uCE58 \uC548\uC740 \uB354 \uC5B4\uB461\uB2E4. \uC548\uAC1C\uAC00 \uC9D9\uACE0, \uC778\uAE30\uCC99\uC774\uB77C\uACE4 \uBE57\uC18C\uB9AC\uBFD0\uC774\uB2E4.",
-        "\uC816\uC740 \uC790\uAC08\uC744 \uBC1F\uC73C\uBA70 \uAD11\uC7A5\uC73C\uB85C \uB4E0\uB2E4. \uC131\uBB38 \uC548\uCABD\uC5D0\uC11C \uAE30\uB85D\uC744 \uB9DE\uCDB0\uC57C \uD55C\uB2E4."
+        "\uC544\uCE58 \uC548\uC740 \uB354 \uC5B4\uB461\uB2E4. \uC548\uAC1C\uAC00 \uC9D9\uACE0, \uB4E4\uB9AC\uB294 \uC18C\uB9AC\uB77C\uACE4 \uBE57\uC18C\uB9AC\uBFD0\uC774\uB2E4.",
+        "\uC131\uBB38\uC744 \uC5F4\uB824\uBA74 \uC774 \uC548\uC758 \uAE30\uB85D\uC744 \uB9DE\uCDB0\uC57C \uD55C\uB2E4. \uC816\uC740 \uC790\uAC08\uC744 \uBC1F\uACE0 \uAD11\uC7A5\uC73C\uB85C \uB4E4\uC5B4\uAC04\uB2E4."
       ]
     });
   }
@@ -10717,14 +10647,14 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       lines: alreadySeen ? [
-        "\uC774\uBBF8 \uC77D\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
+        "\uC544\uAE4C \uADF8 \uBD09\uC1C4 \uBA85\uB839\uC11C\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
         "\uACA9\uB9AC \uB4F1\uAE09 \uAC11. \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778. \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958.",
-        "\uBD89\uC740 \uC904\uC740 \uC5EC\uC804\uD788 \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0 \uC704\uC5D0\uB9CC \uADF8\uC5B4\uC838 \uC788\uB2E4."
+        "\uBD89\uC740 \uC904\uC740 \uC9C0\uAE08\uB3C4 \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0 \uC704\uC5D0\uB9CC \uADF8\uC5B4\uC838 \uC788\uB2E4."
       ] : [
-        "\uBE44\uC5D0 \uC816\uC740 \uBD09\uC1C4 \uBA85\uB839\uC11C\uB2E4. \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
+        "\uBE44\uC5D0 \uC816\uC740 \uC885\uC774\uAC00 \uAC8C\uC2DC\uD310\uC5D0 \uBD99\uC5B4 \uC788\uB2E4. \uBD09\uC1C4 \uBA85\uB839\uC11C, \uC624\uB974\uB378 \uBD09\uC1C4\uAD6C \uC81C9\uD638.",
         "\uACA9\uB9AC \uB4F1\uAE09 \uAC11. \uC794\uB958 \uAC1C\uCCB4 \uBBF8\uD655\uC778. \uD3D0\uAE30 \uC5EC\uBD80 \uBCF4\uB958.",
-        "\uC5EC\uBC31\uC758 \uBC1C\uB839 \uC11C\uBA85\uC740 \uBE57\uBB3C\uC5D0 \uBC88\uC838 \uC788\uB2E4. \uB204\uAC00, \uC5B8\uC81C \uB0B4\uB9B0 \uBA85\uB839\uC778\uC9C0 \uC77D\uC744 \uC218 \uC5C6\uB2E4.",
-        "\uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0 \uC704\uC5D0\uB9CC \uBD89\uC740 \uC904\uC774 \uB0A8\uC558\uB2E4."
+        "\uB9E8 \uC544\uB798\uC5D0 \uBD89\uC740 \uC904\uC774 \uADF8\uC5B4\uC838 \uC788\uB2E4. \uB0B4\uBD80 \uAC1C\uBC29 \uAE08\uC9C0.",
+        "\uBC1C\uB839 \uC11C\uBA85\uC740 \uBE57\uBB3C\uC5D0 \uBC88\uC838 \uC788\uB2E4. \uB204\uAC00, \uC5B8\uC81C \uB0B4\uB838\uB294\uC9C0 \uC54C \uC218 \uC5C6\uB2E4."
       ]
     });
   }
@@ -10737,10 +10667,34 @@
         martaStage: "initial",
         onEnter: "martaFirst",
         lines: [
-          "\uC624\uC168\uAD70\uC694, \uAC10\uCC30\uAD00\uB2D8. \uBB38\uC774 \uC7A0\uAE34 \uB4A4\uB85C\uB294 \uBC14\uB78C\uB9CC \uB4DC\uB098\uB4ED\uB2C8\uB2E4.",
-          "\uBE75\uB3C4 \uC57D\uB3C4 \uB2E4 \uC2DD\uC5C8\uC73C\uB2C8, \uBCFC\uC77C\uB9CC \uC9E7\uAC8C \uBCF4\uC2DC\uC8E0.",
+          "\uC5B4\uBA38, \uAC10\uCC30\uAD00\uB2D8\uC774\uC2DC\uAD70\uC694. \uC131\uBB38 \uC548\uC73C\uB85C \uC815\uB9D0 \uBC1C\uC744 \uB4E4\uC774\uC2E4 \uC904\uC740 \uBAB0\uB790\uC5B4\uC694.",
+          "\uBE75\uB3C4 \uC57D\uB3C4 \uB2E4 \uC2DD\uC5C8\uB294\uB370. \uBCFC\uC77C\uB9CC \uC9E7\uAC8C \uBCF4\uC2DC\uC8E0."
+        ],
+        next: "ask"
+      },
+      ask: {
+        id: "ask",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uBC16\uC5D0\uC11C \uC628 \uAC10\uCC30\uAD00\uC785\uB2C8\uB2E4. \uC131\uBB38\uC774 \uC5F4\uB9AC\uC9C0 \uC54A\uC544 \uB4E4\uC5B4\uC654\uC2B5\uB2C8\uB2E4. \uC774 \uB9C8\uC744\uC5D0 \uBB34\uC2A8 \uC77C\uC774 \uC788\uC5C8\uC2B5\uB2C8\uAE4C?"],
+        next: "evade"
+      },
+      evade: {
+        id: "evade",
+        speaker: "\uB9C8\uB974\uD0C0",
+        portrait: "marta",
+        martaStage: "initial",
+        lines: [
+          "\uC624\uB798\uC804\uC5D0 \uBCD1\uC774 \uB3CC\uC558\uB2E4\uACE0\uB9CC \uD574\uC694. \uC800\uB294 \uADF8 \uB4A4\uB85C \uBE75 \uAD7D\uB294 \uC77C\uB9CC \uD588\uC2B5\uB2C8\uB2E4.",
           "\uADF8\uB798\uB3C4 \uD654\uB355\uC740 \uC544\uC9C1 \uAEBC\uC9C0\uC9C0 \uC54A\uC558\uC5B4\uC694. \uC774 \uC9D1\uC740 \uBD88\uC744 \uB193\uB294 \uC77C\uC744 \uC78A\uC9C0 \uBABB\uD558\uAC70\uB4E0\uC694."
         ],
+        next: "ask2"
+      },
+      ask2: {
+        id: "ask2",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uAC70\uB9AC\uC5D0\uB294 \uC0AC\uB78C\uC774 \uC544\uBB34\uB3C4 \uC5C6\uB358\uB370\uC694. \uC8FC\uBBFC\uB4E4\uC740 \uC5B4\uB514\uB85C \uAC14\uC2B5\uB2C8\uAE4C?"],
         next: "key"
       },
       key: {
@@ -10749,22 +10703,36 @@
         portrait: "marta",
         martaStage: "initial",
         onEnter: "martaFarewell",
-        next: "guide",
+        next: "ask3",
         lines: [
-          "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uC81C\uAC00 \uC7A0\uAC00 \uB450\uC5C8\uC5B4\uC694. \uC774 \uC5F4\uC1E0\uB97C \uCC59\uAE30\uC138\uC694.",
-          "\uC624\uB798 \uB2EB\uC544 \uB454 \uBB38\uC77C\uC218\uB85D \uC5F4\uC1E0\uB294 \uCC28\uAC11\uC2B5\uB2C8\uB2E4. \uB3CC\uB9B4 \uB54C \uB180\uB77C\uC9C0 \uB9C8\uC138\uC694.",
+          "\uB2E4\uB4E4 \uAC01\uC790 \uC790\uB9AC\uC5D0 \uC788\uC5B4\uC694. \uB098\uAC00\uC9C0\uB294 \uC54A\uACE0\uC694. \uC800\uB3C4 \uADF8\uB0E5 \uC5EC\uAE30 \uC788\uC744 \uBFD0\uC774\uACE0\uC694.",
+          "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uC81C\uAC00 \uC7A0\uAC00 \uB450\uC5C8\uC5B4\uC694. \uC774 \uC5F4\uC1E0\uB97C \uCC59\uAE30\uC138\uC694. \uAC70\uAE30\uC11C\uBD80\uD130 \uBCF4\uC2DC\uBA74 \uB429\uB2C8\uB2E4.",
           "[\uC5F4\uC1E0 1, \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0]"
         ]
+      },
+      ask3: {
+        id: "ask3",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uACE0\uB9D9\uC2B5\uB2C8\uB2E4. \uACBD\uBE44\uC2E4 \uCABD\uC5D0\uB294 \uB204\uAC00 \uC788\uC2B5\uB2C8\uAE4C?"],
+        next: "guide"
       },
       guide: {
         id: "guide",
         speaker: "\uB9C8\uB974\uD0C0",
         portrait: "marta",
         martaStage: "initial",
+        next: "note",
         lines: [
           "\uD1A0\uB9C8\uC2A4\uC5D0\uAC8C\uB294 \uBA3C\uC800 \uB4E4\uB974\uC138\uC694. \uADF8 \uC0AC\uB78C\uC740 \uBC1C\uC18C\uB9AC\uB97C \uC798 \uAE30\uC5B5\uD569\uB2C8\uB2E4.",
           "\uC544\uADF8\uB124\uC2A4 \uB178\uC778\uC5D0\uAC8C\uB294 \uC885\uB8E8 \uC774\uC57C\uAE30\uB97C \uB4E4\uC73C\uC138\uC694. \uB2E4\uB9CC, \uC774\uB984\uC744 \uBB3B\uC9C0\uB294 \uB9C8\uC138\uC694."
         ]
+      },
+      note: {
+        id: "note",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uC774\uB984\uC744 \uBB3B\uC9C0 \uB9D0\uB77C. \uC9C0\uAE08 \uADF8\uB7F0 \uB9D0\uC744 \uD558\uB294 \uC0AC\uB78C\uC740 \uBB34\uC5B8\uAC00 \uC228\uAE30\uACE0 \uC788\uB2E4."]
       }
     };
   }
@@ -10774,9 +10742,10 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "clueB",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC62E\uACA8 \uC801\uC740 \uC218\uB808 \uC7A5\uBD80\uB2E4. \uBB34\uAC8C\uB294 \uADF8\uB300\uB85C, \uC774\uB984\uC740 \uC5EC\uC804\uD788 \uC5C6\uB2E4."] : [
-        "\uC218\uB808 \uC606\uC5D0 \uB193\uC778 \uC7A5\uBD80\uB2E4. \uC774\uB984\uC740 \uC5C6\uACE0 \uBB34\uAC8C\uB9CC \uB0A8\uC544 \uC788\uB2E4.",
-        "\uB9C8\uC9C0\uB9C9 \uC904\uC5D0\uB294 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uAC00 \uC5C6\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4. \uADF8\uB7F0\uB370 \uC9D0\uC758 \uBB34\uAC8C\uB294 \uB0A0\uB9C8\uB2E4 \uB2EC\uB790\uB2E4.",
+      lines: alreadySeen ? ["\uC544\uAE4C \uADF8 \uC218\uB808 \uC7A5\uBD80\uB2E4. \uC774\uB984\uC740 \uC5C6\uACE0 \uBB34\uAC8C\uB9CC \uC801\uD600 \uC788\uC5C8\uB2E4. \uC9D0\uC758 \uBB34\uAC8C\uAC00 \uB0A0\uB9C8\uB2E4 \uB2EC\uB790\uB2E4\uB294 \uB300\uBAA9\uC774 \uC790\uAFB8 \uAC78\uB9B0\uB2E4."] : [
+        "\uC218\uB808 \uC606\uC5D0 \uBC30\uAE09 \uC7A5\uBD80\uAC00 \uB193\uC5EC \uC788\uB2E4. \uC774\uB984\uC740 \uC5C6\uACE0 \uBB34\uAC8C\uB9CC \uC801\uD600 \uC788\uB2E4.",
+        "\uB9C8\uC9C0\uB9C9 \uC904\uC5D0\uB294 \uC131\uBB38 \uBC16\uC73C\uB85C \uB098\uAC04 \uC790\uAC00 \uC5C6\uB2E4\uACE0 \uB418\uC5B4 \uC788\uB2E4. \uADF8\uB7F0\uB370 \uC9D0\uC758 \uBB34\uAC8C\uB294 \uB0A0\uB9C8\uB2E4 \uB2EC\uB790\uB2E4.",
+        "\uB098\uAC04 \uC0AC\uB78C\uC774 \uC5C6\uB294\uB370 \uBB34\uAC8C\uAC00 \uC904\uC5C8\uB2E4. \uB204\uAD70\uAC00 \uBAB0\uB798 \uC131\uBB38\uC744 \uB118\uC5C8\uB2E4\uB294 \uB73B\uC774\uB2E4.",
         "[\uB2E8\uC11C B, \uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80]"
       ]
     });
@@ -10787,9 +10756,10 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "clueC",
-      lines: alreadySeen ? ["\uC774\uBBF8 \uC62E\uACA8 \uC801\uC740 \uCC98\uBC29\uC804\uC774\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88. \uADF8 \uBB38\uAD6C\uAC00 \uB208\uC5D0 \uB0A8\uB294\uB2E4."] : [
-        "\uC57D\uC81C\uC18C \uCC3D\uD131\uC5D0 \uCC98\uBC29\uC804\uC774 \uBD99\uC5B4 \uC788\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88, \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0.",
-        "\uD574\uC5F4\uC81C\uB77C\uACE0 \uC801\uD600 \uC788\uC9C0\uB9CC, \uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D \uAC19\uC9C0 \uC54A\uB2E4. \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uB204\uB974\uB294 \uCC98\uBC29\uC774\uB2E4.",
+      lines: alreadySeen ? ["\uC544\uAE4C \uADF8 \uCC98\uBC29\uC804\uC774\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88. \uBC16\uC73C\uB85C \uB098\uAC00\uC9C0 \uB9D0\uB77C\uB294 \uBB38\uAD6C\uAC00 \uB208\uC5D0 \uBC1F\uD78C\uB2E4."] : [
+        "\uC57D\uC81C\uC18C \uCC3D\uD131\uC5D0 \uCC98\uBC29\uC804\uC774 \uBD99\uC5B4 \uC788\uB2E4. \uBD89\uC740 \uAF43\uC78E, \uD558\uB8E8 \uC138 \uBC88. \uBCF5\uC6A9\uC790 \uC678\uBD80 \uC774\uB3D9 \uAE08\uC9C0.",
+        "\uD574\uC5F4\uC81C\uB77C\uACE0 \uC801\uD600 \uC788\uC9C0\uB9CC, \uC5F4\uC744 \uB0B4\uB9AC\uB294 \uC57D \uAC19\uC9C0\uB294 \uC54A\uB2E4. \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uBD99\uC7A1\uC544 \uB450\uB294 \uCC98\uBC29\uC5D0 \uAC00\uAE5D\uB2E4.",
+        "\uC5F4\uC774 \uB0B4\uB824\uAC00\uB294 \uC57D\uC774\uB77C\uBA74 \uC65C \uBC16\uC73C\uB85C \uBABB \uB098\uAC00\uAC8C \uD560\uAE4C. \uC774 \uC57D\uC758 \uBAA9\uC801\uC740 \uC5F4\uC774 \uC544\uB2CC \uAC83 \uAC19\uB2E4.",
         "[\uB2E8\uC11C C, \uC57D\uC81C\uC18C \uCC98\uBC29\uC804]"
       ]
     });
@@ -10865,8 +10835,9 @@
         portrait: "inspector",
         onEnter: "hintRoster",
         lines: [
-          "\uADFC\uBB34\uD45C\uC5D0\uB294 \uB450 \uAD50\uB300\uC758 \uC774\uB984\uC774 \uC801\uD600 \uC788\uACE0, \uC138 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.",
-          "\uC5EC\uBC31\uC5D0 \uAD50\uB300 \uC778\uC6D0\uC774 \uD55C \uBA85\uC529 \uBAA8\uC790\uB780\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4. \uC789\uD06C\uAC00 \uBC88\uC9C4 \uC790\uB9AC\uAC00 \uC138 \uAD70\uB370\uB2E4."
+          "\uBCBD\uC5D0 \uADFC\uBB34\uD45C\uAC00 \uAC78\uB824 \uC788\uB2E4. \uB450 \uAD50\uB300\uC758 \uC774\uB984 \uC606\uC5D0, \uC138 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4.",
+          "\uC5EC\uBC31\uC5D0 \uAD50\uB300 \uC778\uC6D0\uC774 \uD55C \uBA85\uC529 \uBAA8\uC790\uB780\uB2E4\uACE0 \uC801\uD600 \uC788\uB2E4. \uC789\uD06C\uAC00 \uBC88\uC9C4 \uC790\uB9AC\uAC00 \uC138 \uAD70\uB370\uB2E4.",
+          "\uB450 \uC0AC\uB78C\uC774 \uC124 \uC790\uB9AC\uC5D0 \uC138 \uBC88\uC9F8 \uC774\uB984\uC774 \uC788\uC5B4\uC57C \uD55C\uB2E4\uB294 \uB9D0\uC774\uB2E4. \uB204\uAC00 \uC9C0\uC6B4 \uAC78\uAE4C."
         ]
       });
     }
@@ -10878,7 +10849,8 @@
         onEnter: "hintFrame",
         lines: [
           "\uBE48 \uC561\uC790\uC5D0\uB294 \uBABB \uC790\uAD6D \uC14B\uC774 \uB0A8\uC544 \uC788\uB2E4. \uB192\uC774\uAC00 \uC870\uAE08\uC529 \uB2E4\uB974\uB2E4.",
-          "\uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uC5D0\uB294 \uBA3C\uC9C0\uAC00 \uC549\uC9C0 \uC54A\uC558\uB2E4. \uB204\uAC00 \uB9E4\uC77C \uB2E6\uC544 \uB0B8 \uAC83\uCC98\uB7FC."
+          "\uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uC5D0\uB294 \uBA3C\uC9C0\uAC00 \uC549\uC9C0 \uC54A\uC558\uB2E4. \uB204\uAC00 \uB9E4\uC77C \uB2E6\uC544 \uB0B8 \uAC83\uCC98\uB7FC.",
+          "\uC5C6\uB294 \uADF8\uB9BC\uC744 \uB2E6\uB294 \uC0AC\uB78C\uC774 \uC788\uC5C8\uB2E4\uB294 \uB73B\uC774\uB2E4. \uADF8 \uC0AC\uB78C\uC740 \uC9C0\uAE08 \uC5B4\uB514\uC5D0 \uC788\uC744\uAE4C."
         ]
       });
     }
@@ -10892,7 +10864,7 @@
         if (!lanternOn) {
           return ["\uBCBD\uBA74\uC774 \uC5B4\uB461\uB2E4. \uB79C\uD134 \uBD88\uBE5B\uC744 \uBE44\uCD94\uBA74 \uC790\uAD6D\uC774 \uB5A0\uC624\uB97C \uAC83 \uAC19\uB2E4."];
         }
-        return ["\uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uBCF4\uC778\uB2E4. \uB0AE\uC740 \uACF3, \uB192\uC740 \uACF3, \uB2E4\uC2DC \uB0AE\uC740 \uACF3."];
+        return ["\uB79C\uD134 \uBD88\uBE5B\uC744 \uBE44\uCD94\uC790 \uBCBD\uBA74\uC5D0 \uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uB5A0\uC624\uB978\uB2E4. \uB0AE\uC740 \uACF3, \uB192\uC740 \uACF3, \uB2E4\uC2DC \uB0AE\uC740 \uACF3."];
       }
     });
   }
@@ -10906,7 +10878,7 @@
       speaker: "\uAC10\uCC30\uAD00",
       portrait: "inspector",
       onEnter: "key2",
-      lines: ["\uC11C\uB958\uD568\uC774 \uC5F4\uB9AC\uBA70 \uC885\uB8E8 \uC9C0\uD558 \uBE57\uC7A5\uC1E0\uB97C \uCC59\uACBC\uB2E4.", "[\uC5F4\uC1E0 2, \uC885\uB8E8 \uC9C0\uD558 \uBE57\uC7A5\uC1E0]"]
+      lines: ["\uC11C\uB958\uD568\uC774 \uC5F4\uB9B0\uB2E4. \uC548\uC5D0\uC11C \uC885\uB8E8 \uC9C0\uD558 \uBE57\uC7A5\uC1E0\uB97C \uAEBC\uB0C8\uB2E4. \uC190\uC5D0 \uBB35\uC9C1\uD558\uAC8C \uAC78\uB9B0\uB2E4.", "[\uC5F4\uC1E0 2, \uC885\uB8E8 \uC9C0\uD558 \uBE57\uC7A5\uC1E0]"]
     });
   }
   function buildChaseWarningTree() {
@@ -10923,7 +10895,7 @@
       speaker: "\uB9C8\uB974\uD0C0",
       portrait: "marta",
       martaStage: "initial",
-      lines: ["\uC544\uC9C1 \uC885\uB8E8 \uACC4\uB2E8 \uAE30\uB85D\uC774 \uB0A8\uC558\uC5B4\uC694. \uB2E4\uB140\uC628 \uB4A4\uC5D0 \uB2E4\uC2DC \uC624\uC138\uC694."]
+      lines: ["\uC885\uB8E8 \uC9C0\uD558 \uACC4\uB2E8\uC5D0 \uC544\uC9C1 \uB0A8\uAE38 \uAE30\uB85D\uC774 \uC788\uC5B4\uC694. \uB2E4\uB140\uC624\uC2E0 \uB4A4\uC5D0 \uB2E4\uC2DC \uC624\uC138\uC694."]
     });
   }
   function getBellStairStartId(state) {
@@ -10953,7 +10925,7 @@
         onEnter: "recordCheckpoint",
         lines: [
           "\uBE57\uC7A5\uC744 \uAC78\uACE0 \uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uACBC\uB2E4. \uD39C \uB05D\uC774 \uBBF8\uC138\uD558\uAC8C \uB5A8\uB9B0\uB2E4.",
-          "\uB9C8\uB974\uD0C0\uAC00 \uAE30\uB2E4\uB9AC\uB294 \uCABD\uC5D0\uC11C \uD76C\uBBF8\uD55C \uAE30\uCC99\uC774 \uB290\uAEF4\uC9C4\uB2E4."
+          "\uAD11\uC7A5 \uCABD\uC5D0\uC11C \uD76C\uBBF8\uD55C \uC778\uAE30\uCC99\uC774 \uB290\uAEF4\uC9C4\uB2E4. \uB3CC\uC544\uAC00\uC11C \uB9C8\uB974\uD0C0\uB97C \uB9CC\uB098\uC57C\uACA0\uB2E4."
         ]
       },
       bellDone: {
@@ -10972,9 +10944,9 @@
       onEnter: "puddle",
       lines: () => {
         if (state.appearance.reflectionWarp > 0 || state.endingHookArmed) {
-          return ["\uC218\uBA74 \uC18D \uADF8\uB9BC\uC790\uAC00 \uD55C \uBC15\uC790 \uB2A6\uAC8C \uACE0\uAC1C\uB97C \uB4E0\uB2E4."];
+          return ["\uC218\uBA74 \uC18D \uAC80\uC740 \uADF8\uB9BC\uC790\uAC00 \uD55C \uBC15\uC790 \uB2A6\uAC8C \uACE0\uAC1C\uB97C \uB4E0\uB2E4. \uBD89\uC740 \uB208\uC774 \uB098\uB97C \uBCF8\uB2E4."];
         }
-        return ["\uC218\uBA74\uC5D0 \uBAA8\uC790\uC640 \uB9DD\uD1A0\uAC00 \uBE44\uCE5C\uB2E4."];
+        return ["\uC218\uBA74\uC5D0 \uB0B4 \uBAA8\uC2B5\uC774 \uADF8\uB300\uB85C \uBE44\uCE5C\uB2E4. \uBAA8\uC790\uB3C4 \uB9DD\uD1A0\uB3C4, \uC5BC\uAD74\uAE4C\uC9C0."];
       }
     });
   }
@@ -10988,46 +10960,140 @@
         onEnter: "npcThomas",
         lines: () => firstTime ? [
           "\uC0B4\uC544 \uC788\uB294 \uC0AC\uB78C\uC774 \uC544\uC9C1 \uC788\uAD70. \uB09C \uD1A0\uB9C8\uC2A4\uB2E4. \uC870\uC6A9\uD788 \uB9D0\uD574. \uBC14\uAE65 \uC18C\uB9AC\uAC00 \uB108\uBB34 \uC798 \uB4E4\uB824.",
-          "\uC5F4\uC1E0\uAC00 \uC788\uC73C\uBA74 \uB3D9\uCABD \uACBD\uBE44\uC2E4\uB85C \uAC00 \uBD10. \uADFC\uBB34\uD45C\uB294 \uBBFF\uC9C0 \uB9C8. \uAD50\uB300 \uC778\uC6D0\uC774 \uD55C \uBA85\uC529 \uBAA8\uC790\uB77C.",
-          "\uC561\uC790 \uBABB \uC790\uAD6D\uC744 \uBD10. \uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uBCF4\uB2E4, \uBE44\uC5B4 \uC788\uB294 \uC790\uB9AC\uAC00 \uB354 \uC815\uD655\uD574.",
-          "\uC544\uADF8\uB124\uC2A4\uD55C\uD14C\uB3C4 \uAC00 \uBD10. \uADF8 \uB178\uC778\uC740 \uC9C0\uC6B4 \uAE30\uB85D\uC744 \uC544\uC9C1 \uC190\uC5D0 \uB4E4\uACE0 \uC788\uC5B4."
+          "\uBC29\uAE08\uB3C4 \uCC3D\uBC16\uC5D0\uC11C \uB0B4 \uC774\uB984\uC744 \uBD88\uB800\uB2E4. \uB300\uB2F5\uD558\uC9C0 \uB9C8."
         ] : ["\uB610 \uC654\uAD70. \uBB38 \uCABD\uC5D0\uC11C \uAE30\uCC99\uC774 \uB4E4\uB824\uB3C4 \uD06C\uAC8C \uB300\uB2F5\uD558\uC9C0 \uB9C8.", "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uB85C \uC5F4\uBA74 \uB41C\uB2E4."],
+        next: () => firstTime ? "ask" : "guide"
+      },
+      ask: {
+        id: "ask",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uC131\uBB38\uC774 \uC5F4\uB9AC\uC9C0 \uC54A\uC2B5\uB2C8\uB2E4. \uBC16\uC73C\uB85C \uB098\uAC00\uB824\uBA74 \uC5B4\uB5BB\uAC8C \uD574\uC57C \uD558\uC8E0?"],
+        next: "answer"
+      },
+      answer: {
+        id: "answer",
+        speaker: "\uD1A0\uB9C8\uC2A4",
+        portrait: "thomas",
+        lines: [
+          "\uBB38\uC740 \uC7A5\uBD80\uAC00 \uB9DE\uC544\uC57C \uC5F4\uB824. \uB9C8\uB974\uD0C0\uAC00 \uC5F4\uC1E0\uB97C \uC92C\uB2E4\uBA74 \uB3D9\uCABD \uACBD\uBE44\uC2E4\uBD80\uD130 \uAC00 \uBD10.",
+          "\uADFC\uBB34\uD45C\uB294 \uBBFF\uC9C0 \uB9C8. \uAD50\uB300 \uC778\uC6D0\uC774 \uD55C \uBA85\uC529 \uBAA8\uC790\uB77C."
+        ],
+        next: "ask2"
+      },
+      ask2: {
+        id: "ask2",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uACBD\uBE44\uC2E4\uC5D0\uC11C \uBB34\uC5C7\uC744 \uCC3E\uC544\uC57C \uD569\uB2C8\uAE4C?"],
+        next: "hint"
+      },
+      hint: {
+        id: "hint",
+        speaker: "\uD1A0\uB9C8\uC2A4",
+        portrait: "thomas",
+        lines: [
+          "\uC561\uC790 \uBABB \uC790\uAD6D\uC744 \uBD10. \uADF8\uB9BC\uC774 \uC788\uB358 \uC790\uB9AC\uBCF4\uB2E4, \uBE44\uC5B4 \uC788\uB294 \uC790\uB9AC\uAC00 \uB354 \uC815\uD655\uD574.",
+          "\uC544\uADF8\uB124\uC2A4\uD55C\uD14C\uB3C4 \uAC00 \uBD10. \uADF8 \uB178\uC778\uC740 \uC9C0\uC6B0\uB2E4 \uB9CC \uAE30\uB85D\uC744 \uC544\uC9C1 \uC190\uC5D0 \uB4E4\uACE0 \uC788\uC5B4."
+        ],
+        next: "leave"
+      },
+      leave: {
+        id: "leave",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uACE0\uB9D9\uC2B5\uB2C8\uB2E4. \uBB38 \uCABD\uC740 \uB0B4\uAC00 \uC0B4\uD3B4\uBCF4\uC8E0."],
         next: "guide"
       },
       guide: {
         id: "guide",
         speaker: "\uD1A0\uB9C8\uC2A4",
         portrait: "thomas",
-        lines: () => state.npcs.agnes ? ["\uC88B\uC544. \uB4A4\uB3CC\uC544\uBCF4\uC9C0 \uB9D0\uACE0 \uC6C0\uC9C1\uC5EC."] : ["\uC544\uADF8\uB124\uC2A4\uD55C\uD14C \uC885\uB8E8 \uAE30\uB85D\uC744 \uBB3C\uC5B4\uBD10."]
+        lines: () => state.npcs.agnes ? ["\uC88B\uC544. \uB4A4\uB3CC\uC544\uBCF4\uC9C0 \uB9D0\uACE0 \uC6C0\uC9C1\uC5EC."] : ["\uC544\uADF8\uB124\uC2A4\uD55C\uD14C \uAC00 \uBD10. \uC885\uB8E8 \uCABD \uC774\uC57C\uAE30\uB77C\uBA74 \uADF8 \uB178\uC778\uC774 \uAC00\uC7A5 \uC798 \uC54C\uC544."]
       }
     };
   }
   function buildAgnesTree(state) {
     const firstTime = !state.npcs.agnes;
     const traceCount = ["clawMarks", "dragTrail", "tornLog", "crushedHelmet"].filter((id) => state.traces[id]).length;
-    return simpleTree2({
-      id: "start",
-      speaker: "\uC544\uADF8\uB124\uC2A4",
-      portrait: "agnes",
-      onEnter: "npcAgnes",
-      lines: () => {
-        const out = firstTime ? [
+    return {
+      start: {
+        id: "start",
+        speaker: "\uC544\uADF8\uB124\uC2A4",
+        portrait: "agnes",
+        onEnter: "npcAgnes",
+        lines: () => firstTime ? [
           "\uBC1C\uC790\uAD6D\uC774 \uC816\uC5C8\uB124\uC694. \uC774 \uB9C8\uC744\uC740 \uAE30\uB85D\uBCF4\uB2E4 \uC0AC\uB78C\uC774 \uBA3C\uC800 \uC904\uC5C8\uC2B5\uB2C8\uB2E4.",
-          "\uC57D\uC81C\uC18C\uC758 \uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC744 \uB4DC\uC2DC\uBA74 \uC5F4\uC740 \uAC00\uB77C\uC549\uC8E0. \uB300\uC2E0 \uC5B4\uC81C \uC77C\uBD80\uD130 \uBA3C\uC800 \uD750\uB824\uC9D1\uB2C8\uB2E4.",
-          "\uBD89\uC740 \uAF43\uC78E\uC744 \uD558\uB8E8 \uC138 \uBC88, \uBC16\uC73C\uB85C \uB098\uAC00\uC9C0 \uB9D0\uB77C\uB294 \uCC98\uBC29\uC774\uC5C8\uC5B4\uC694. \uAE30\uC5B5\uC774 \uC7A6\uC544\uB4E4\uBA74, \uC544\uBB34\uB3C4 \uB354\uB294 \uBB3B\uC9C0 \uBABB\uD558\uB2C8\uAE4C\uC694.",
-          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4 \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694.",
-          "\uADF8 \uC790\uB9AC\uC5D0 \uB0A8\uC740 \uAC74 \uC0C1\uCC98\uAC00 \uC544\uB2C8\uB77C \uACB9\uCE5C \uBB34\uAC8C\uC608\uC694."
-        ] : [
-          "\uC544\uC9C1 \uC885\uC18C\uB9AC\uB97C \uACF1\uC539\uACE0 \uACC4\uC2DC\uAD70\uC694. \uC624\uB798 \uC11C \uC788\uC9C0\uB294 \uB9C8\uC138\uC694.",
-          "\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC740 \uC5F4\uC744 \uAC00\uB77C\uC549\uD788\uC9C0\uB9CC, \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9C0\uAC8C \uD569\uB2C8\uB2E4."
-        ];
-        if (traceCount >= 2) out.push("\uD754\uC801\uC744 \uBC8C\uC368 \uC5EC\uB7FF \uBCF4\uC168\uAD70\uC694. \uC190\uC5D0 \uC7AC\uAC00 \uBB3B\uAE30 \uC804\uC5D0 \uBA48\uCD94\uC138\uC694.");
-        out.push(
-          state.keys.rustyGuardKey ? "\uC5F4\uC1E0\uB294 \uCC59\uAE30\uC168\uC73C\uB2C8 \uB4E4\uC5B4\uAC00 \uBCF4\uC138\uC694. \uB2E4\uB9CC, \uBE48\uCE78\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694. \uBE48\uCE78\uC740 \uADF8\uB300\uB85C \uB450\uC138\uC694."
-        );
-        return out;
+          "\uC608\uBC30\uB2F9 \uBB38\uC740 \uC624\uB798\uC804\uC5D0 \uC7A0\uACBC\uC5B4\uC694. \uAD81\uAE08\uD55C \uAC8C \uC788\uC73C\uBA74 \uC800\uD55C\uD14C \uBB3C\uC5B4\uBCF4\uC138\uC694."
+        ] : ["\uB2E4\uC2DC \uC624\uC168\uAD70\uC694. \uC885\uC18C\uB9AC\uAC00 \uC544\uC9C1 \uADC0\uC5D0 \uB0A8\uC544 \uC788\uB098 \uBD10\uC694.", "\uC608\uBC30\uB2F9 \uBB38\uC740 \uADF8\uB300\uB85C \uC7A0\uACA8 \uC788\uC2B5\uB2C8\uB2E4."],
+        next: () => firstTime ? "ask" : "guide"
+      },
+      ask: {
+        id: "ask",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uAC70\uB9AC\uC5D0 \uC0AC\uB78C\uC774 \uC544\uBB34\uB3C4 \uC5C6\uB358\uB370\uC694. \uC8FC\uBBFC\uB4E4\uC740 \uC5B4\uB514\uB85C \uAC14\uC2B5\uB2C8\uAE4C?"],
+        next: "answer"
+      },
+      answer: {
+        id: "answer",
+        speaker: "\uC544\uADF8\uB124\uC2A4",
+        portrait: "agnes",
+        lines: [
+          "\uB2E4\uB4E4 \uC9D1 \uC548\uC5D0\uC11C \uB098\uC624\uC9C0 \uC54A\uC544\uC694. \uC5B4\uC81C \uC77C\uB3C4 \uC624\uB298 \uC77C\uCC98\uB7FC \uC78A\uC5B4\uBC84\uB9AC\uB2C8, \uB098\uAC08 \uC0DD\uAC01\uBD80\uD130 \uC5C6\uC5B4\uC9D1\uB2C8\uB2E4.",
+          "\uC57D\uC81C\uC18C\uC5D0\uC11C \uC8FC\uB294 \uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC744 \uB9C8\uC2DC\uBA74 \uC5F4\uC740 \uAC00\uB77C\uC549\uC8E0. \uB300\uC2E0 \uC5B4\uC81C \uC77C\uBD80\uD130 \uBA3C\uC800 \uD750\uB824\uC9D1\uB2C8\uB2E4."
+        ],
+        next: "ask2"
+      },
+      ask2: {
+        id: "ask2",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uADF8 \uBB3C\uC740 \uB204\uAC00 \uCC98\uBC29\uD569\uB2C8\uAE4C?"],
+        next: "answer2"
+      },
+      answer2: {
+        id: "answer2",
+        speaker: "\uC544\uADF8\uB124\uC2A4",
+        portrait: "agnes",
+        lines: [
+          "\uCC98\uBC29\uC740 \uBD89\uC740 \uAF43\uC78E\uC744 \uD558\uB8E8 \uC138 \uBC88, \uBC16\uC73C\uB85C\uB294 \uB098\uAC00\uC9C0 \uB9D0\uB77C\uB294 \uAC83\uC774\uC5C8\uC5B4\uC694.",
+          "\uAE30\uC5B5\uC774 \uC7A6\uC544\uB4E4\uBA74 \uC544\uBB34\uB3C4 \uB354\uB294 \uBB3B\uC9C0 \uBABB\uD558\uB2C8\uAE4C\uC694. \uBB3B\uC9C0 \uBABB\uD558\uB2C8 \uB9C8\uC744\uC740 \uC774\uB807\uAC8C \uC870\uC6A9\uD558\uACE0\uC694."
+        ],
+        next: "ask3"
+      },
+      ask3: {
+        id: "ask3",
+        speaker: "\uAC10\uCC30\uAD00",
+        portrait: "inspector",
+        lines: ["\uC885\uB8E8\uC5D0\uC11C\uB294 \uC65C \uC790\uAFB8 \uC885\uC774 \uC6B8\uB9BD\uB2C8\uAE4C?"],
+        next: "answer3"
+      },
+      answer3: {
+        id: "answer3",
+        speaker: "\uC544\uADF8\uB124\uC2A4",
+        portrait: "agnes",
+        lines: [
+          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4\uC5D0\uC57C \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694.",
+          "\uADF8\uB54C \uBCF4\uC774\uB294 \uAC74 \uD3C9\uC18C\uC758 \uB9C8\uC744\uC774 \uC544\uB2C8\uC5D0\uC694. \uC885\uC774 \uC6B8\uB9AC\uB294 \uB3D9\uC548\uC740 \uC544\uBB34\uAC83\uB3C4 \uBBFF\uC9C0 \uB9C8\uC138\uC694."
+        ],
+        next: "guide"
+      },
+      guide: {
+        id: "guide",
+        speaker: "\uC544\uADF8\uB124\uC2A4",
+        portrait: "agnes",
+        lines: () => {
+          const out = [];
+          if (!firstTime) out.push("\uBD89\uC740 \uC78E \uB2EC\uC778 \uBB3C\uC740 \uC5F4\uC744 \uAC00\uB77C\uC549\uD788\uC9C0\uB9CC, \uC5B4\uC81C \uC77C\uBD80\uD130 \uD750\uB824\uC9C0\uAC8C \uD569\uB2C8\uB2E4. \uB4DC\uC2DC\uC9C0 \uB9C8\uC138\uC694.");
+          if (traceCount >= 2) out.push("\uD754\uC801\uC744 \uBC8C\uC368 \uC5EC\uB7FF \uBCF4\uC168\uAD70\uC694. \uC190\uC5D0 \uC7AC\uAC00 \uBB3B\uAE30 \uC804\uC5D0 \uBA48\uCD94\uC138\uC694.");
+          out.push(
+            state.keys.rustyGuardKey ? "\uB3D9\uCABD \uACBD\uBE44\uC2E4\uC5D0 \uAC00\uC2DC\uBA74 \uADFC\uBB34\uD45C\uC5D0 \uBE48 \uC774\uB984\uC774 \uD558\uB098 \uC788\uC744 \uAC70\uC608\uC694. \uADF8 \uBE48\uCE78\uC5D0 \uB2F9\uC2E0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694." : "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uC5F4\uC1E0\uB294 \uBE75\uC9D1\uC758 \uB9C8\uB974\uD0C0\uC5D0\uAC8C\uC11C \uBC1B\uC73C\uC138\uC694. \uADFC\uBB34\uD45C\uC5D0 \uBE48 \uC774\uB984\uC774 \uD558\uB098 \uC788\uC744 \uD150\uB370, \uAC70\uAE30\uC5D0 \uC774\uB984\uC744 \uC4F0\uC9C0\uB294 \uB9C8\uC138\uC694."
+          );
+          return out;
+        }
       }
-    });
+    };
   }
   function silentNpcReply(id, alreadySeen) {
     if (id === "wellVillager") {
@@ -11040,34 +11106,38 @@
       clawMarks: {
         effect: "traceClaw",
         lines: [
-          "\uC57C\uAC04 \uC131\uBCBD \uC811\uADFC \uAE08\uC9C0. \uBABB\uC73C\uB85C \uBC15\uC544 \uB454 \uACBD\uACE0\uC7A5 \uC544\uB7AB\uB2E8\uC774 \uCC22\uACBC\uACE0, \uADF8 \uC790\uB9AC\uC5D0 \uB9C8\uB978 \uD54F\uC790\uAD6D\uC774 \uB0A8\uC558\uB2E4.",
+          "\uC131\uBCBD\uC5D0 \uBABB\uC73C\uB85C \uBC15\uC544 \uB454 \uACBD\uACE0\uC7A5\uC774 \uCC22\uACA8 \uC788\uB2E4. \uC57C\uAC04 \uC131\uBCBD \uC811\uADFC \uAE08\uC9C0. \uADF8 \uC544\uB798\uB294 \uC77D\uC744 \uC218 \uC5C6\uB2E4.",
+          "\uCC22\uAE34 \uC544\uB7AB\uB2E8 \uAC00\uC7A5\uC790\uB9AC\uC5D0 \uB9C8\uB978 \uD54F\uC790\uAD6D\uC774 \uB0A8\uC558\uB2E4. \uB204\uAC00 \uC774 \uC885\uC774\uB97C \uBB3C\uC5B4\uB72F\uC740 \uAC78\uAE4C.",
           "[\uD754\uC801, \uCC22\uC5B4\uC9C4 \uACBD\uACE0\uC7A5]"
         ],
-        again: ["\uC131\uBCBD\uC5D0 \uBC15\uD78C \uACBD\uACE0\uC7A5\uC740 \uADF8\uB300\uB85C\uB2E4. \uCC22\uAE34 \uC544\uB7AB\uB2E8\uC5D0 \uB9C8\uB978 \uD54F\uC790\uAD6D\uC774 \uB0A8\uC544 \uC788\uB2E4."]
+        again: ["\uC544\uAE4C \uADF8 \uACBD\uACE0\uC7A5\uC774\uB2E4. \uC57C\uAC04 \uC131\uBCBD \uC811\uADFC \uAE08\uC9C0. \uCC22\uAE34 \uC544\uB7AB\uB2E8\uC758 \uB9C8\uB978 \uD54F\uC790\uAD6D\uC740 \uADF8\uB300\uB85C\uB2E4."]
       },
       dragTrail: {
         effect: "traceDrag",
         lines: [
-          "\uACBD\uBE44\uC2E4 \uC55E \uB3CC\uBC14\uB2E5\uC5D0 \uC9D9\uC740 \uD53C\uAC00 \uACE0\uC600\uB2E4. \uD55C \uC0AC\uB78C \uBAAB\uC778\uB370 \uBC1C\uC790\uAD6D\uC774 \uACB9\uCCD0 \uC788\uB2E4.",
+          "\uACBD\uBE44\uC2E4 \uB3CC\uACC4\uB2E8 \uC55E\uC5D0 \uC9D9\uC740 \uD53C\uAC00 \uACE0\uC5EC \uC788\uB2E4. \uD55C \uC0AC\uB78C \uBAAB\uC778\uB370 \uBC1C\uC790\uAD6D\uC774 \uACB9\uCCD0 \uC788\uB2E4.",
+          "\uD54F\uBB3C\uC774 \uC544\uC9C1 \uB9C8\uB974\uC9C0 \uC54A\uC558\uB2E4. \uB458\uC774 \uD55C\uAEBC\uBC88\uC5D0 \uC774 \uC790\uB9AC\uB97C \uBC97\uC5B4\uB0AC\uB2E4\uB294 \uB73B\uC774\uB2E4. \uC5B4\uB514\uB85C \uAC14\uC744\uAE4C.",
           "[\uD754\uC801, \uACBD\uBE44\uC2E4 \uBB38 \uC55E\uC758 \uD53C \uC6C5\uB369\uC774]"
         ],
-        again: ["\uD53C \uC6C5\uB369\uC774\uB294 \uC544\uC9C1 \uB9C8\uB974\uC9C0 \uC54A\uC558\uB2E4. \uBC1C\uC790\uAD6D\uC774 \uACB9\uCE5C \uC790\uB9AC\uAC00 \uC720\uB09C\uD788 \uAC80\uB2E4."]
+        again: ["\uC544\uAE4C \uADF8 \uD53C \uC6C5\uB369\uC774\uB2E4. \uC544\uC9C1 \uB9C8\uB974\uC9C0 \uC54A\uC558\uB2E4. \uBC1C\uC790\uAD6D\uC774 \uACB9\uCE5C \uC790\uB9AC\uAC00 \uC720\uB09C\uD788 \uAC80\uB2E4."]
       },
       tornLog: {
         effect: "traceLog",
         lines: [
-          "\uAD50\uB300 \uC778\uC6D0 \uBD88\uC77C\uCE58. \uB300\uB2F5\uD558\uC9C0 \uB9D0 \uAC83. \uB4B7\uC7A5\uC740 \uC816\uC5B4 \uC9C0\uC6CC\uC84C\uB2E4.",
+          "\uACBD\uBE44\uC2E4 \uBCBD\uC5D0 \uBABB\uC73C\uB85C \uBC15\uC544 \uB454 \uC21C\uCC30 \uC77C\uC9C0\uB2E4. \uAD50\uB300 \uC778\uC6D0 \uBD88\uC77C\uCE58. \uB300\uB2F5\uD558\uC9C0 \uB9D0 \uAC83.",
+          "\uC544\uB798 \uC904\uC740 \uBE44\uC5D0 \uC816\uC5B4 \uC77D\uC744 \uC218 \uC5C6\uB2E4. \uB300\uB2F5\uD558\uC9C0 \uB9D0\uB77C\uB2C8, \uB204\uAD6C\uC5D0\uAC8C \uD558\uB358 \uB9D0\uC774\uC5C8\uC744\uAE4C.",
           "[\uD754\uC801, \uCC22\uC5B4\uC9C4 \uC21C\uCC30 \uC77C\uC9C0]"
         ],
-        again: ["\uCC22\uC5B4\uC9C4 \uC77C\uC9C0\uC758 \uB4B7\uC7A5\uC740 \uC5EC\uC804\uD788 \uC816\uC5B4 \uC788\uB2E4. \uB300\uB2F5\uD558\uC9C0 \uB9D0 \uAC83, \uADF8 \uC904\uB9CC \uB0A8\uC544 \uC788\uB2E4."]
+        again: ["\uC544\uAE4C \uADF8 \uCC22\uC5B4\uC9C4 \uC77C\uC9C0\uB2E4. \uAD50\uB300 \uC778\uC6D0 \uBD88\uC77C\uCE58. \uB300\uB2F5\uD558\uC9C0 \uB9D0 \uAC83. \uC816\uC740 \uB4B7\uC7A5\uC740 \uC5EC\uC804\uD788 \uC77D\uC744 \uC218 \uC5C6\uB2E4."]
       },
       crushedHelmet: {
         effect: "traceHelmet",
         lines: [
-          "\uC548\uC5D0\uC11C \uBC00\uC5B4\uB0B8 \uB4EF \uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C\uB2E4. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC11C\uB298\uD558\uB2E4.",
+          "\uC774\uAC74, \uACBD\uBE44\uBCD1 \uD22C\uAD6C\uC796\uC544. \uC815\uBA74\uC774 \uD1B5\uC9F8\uB85C \uCC0C\uADF8\uB7EC\uC84C\uC5B4. \uC548\uCABD\uC5D0 \uD53C\uAC00 \uBB3B\uC5B4 \uC788\uC5B4.",
+          "\uC0AC\uB78C\uC774 \uC4F4 \uCC44\uB85C \uC774\uB807\uAC8C \uBD80\uB7EC\uC9C0\uC9C0\uB294 \uC54A\uB294\uB2E4. \uC4F4 \uC0AC\uB78C\uC740 \uC5B4\uB514\uB85C \uAC04 \uAC70\uC9C0.",
           "[\uD754\uC801, \uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C]"
         ],
-        again: ["\uCC0C\uADF8\uB7EC\uC9C4 \uD22C\uAD6C\uB294 \uADF8\uB300\uB85C\uB2E4. \uACE8\uBAA9 \uC548\uCABD\uC774 \uC5EC\uC804\uD788 \uC11C\uB298\uD558\uB2E4."]
+        again: ["\uD53C\uAC00 \uC544\uC9C1 \uB2E4 \uB9C8\uB974\uC9C0 \uC54A\uC558\uB2E4. \uC548\uC5D0\uC11C \uBC00\uB824\uB09C \uC790\uAD6D\uC774 \uADF8\uB300\uB85C \uB0A8\uC544 \uC788\uB2E4. \uC624\uB798 \uB4E4\uC5EC\uB2E4\uBCF4\uACE0 \uC2F6\uC9C0 \uC54A\uB2E4."]
       }
     };
     const def = defs[id];
@@ -16133,11 +16203,11 @@
   var OPENING_LEAD_IN = 0.45;
   var OPENING_LINE_GAP = 0.15;
   var OPENING_LINES = [
-    { text: "\uD608\uD654\uBCD1\uC73C\uB85C \uC624\uB798\uC804\uC5D0 \uBD09\uC1C4\uB41C \uB9C8\uC744\uC774\uB2E4. \uC885\uACB0 \uC11C\uBA85\uB9CC \uCC0D\uACE0 \uD558\uB8E8 \uB9CC\uC5D0 \uB3CC\uC544\uC624\uB77C\uB294 \uD30C\uACAC\uC774\uC5C8\uB2E4.", dur: 4.4 },
-    { text: "\uC218\uCCA9\uC744 \uD3BC\uCE58\uC790, \uC55E\uC120 \uAC10\uCC30\uAD00 \uC544\uD649 \uC904\uC758 \uBCF5\uADC0 \uAE30\uB85D\uC774 \uB04A\uACA8 \uC788\uB2E4.", dur: 3.6 },
-    { text: "\uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4. \uBA85\uB839\uC11C\uC758 \uBC1C\uB839 \uC11C\uBA85\uB3C4 \uBE44\uC5D0 \uBC88\uC838 \uD750\uB9BF\uD558\uB2E4.", dur: 3.8 },
-    { text: "\uB0A8\uBB38 \uCCA0\uBB38\uC740 \uC7A5\uBD80\uB97C \uB300\uC870\uD558\uACE0 \uBD09\uC778 \uBC88\uD638\uB97C \uB9DE\uCDB0\uC57C\uB9CC \uBC14\uAE65\uC73C\uB85C \uC5F4\uB9B0\uB2E4.", dur: 3.8 },
-    { text: "\uB3CC\uC544\uAC08 \uC218 \uC5C6\uB2E4. \uC816\uC740 \uC790\uAC08\uC744 \uBC1F\uACE0 \uC544\uCE58 \uC548\uC73C\uB85C \uB4E0\uB2E4.", dur: 3.1 },
+    { text: "\uD608\uD654\uBCD1\uC73C\uB85C \uBD09\uC1C4\uB41C \uB9C8\uC744, \uC624\uB974\uB378. \uC885\uACB0 \uC11C\uB958\uC5D0 \uC11C\uBA85\uB9CC \uCC0D\uACE0 \uD558\uB8E8 \uB9CC\uC5D0 \uB3CC\uC544\uC624\uB77C\uB294 \uD30C\uACAC\uC774\uC5C8\uB2E4.", dur: 4.6 },
+    { text: "\uC131\uBB38 \uC55E\uC5D0\uC11C \uC218\uCCA9\uC744 \uD3C8\uB2E4. \uC55E\uC11C \uD30C\uACAC\uB41C \uAC10\uCC30\uAD00 \uC544\uD649 \uBA85\uC758 \uAE30\uB85D\uC740 \uAC70\uAE30\uC11C \uB04A\uACBC\uB2E4. \uB3CC\uC544\uC628 \uC904\uC774 \uC5C6\uB2E4.", dur: 4.4 },
+    { text: "\uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4. \uB0B4 \uC774\uB984\uC774 \uB4E4\uC5B4\uAC08 \uC790\uB9AC\uB2E4. \uBC1C\uB839 \uC11C\uBA85\uC740 \uBE57\uBB3C\uC5D0 \uBC88\uC838 \uC77D\uC744 \uC218 \uC5C6\uB2E4.", dur: 4.2 },
+    { text: "\uB0A8\uBB38 \uCCA0\uBB38\uC740 \uC7A5\uBD80\uB97C \uB300\uC870\uD558\uACE0 \uBD09\uC778 \uBC88\uD638\uB97C \uB9DE\uCDB0\uC57C \uC5F4\uB9B0\uB2E4. \uADF8 \uC7A5\uBD80\uB294 \uC774 \uC548\uC5D0 \uC788\uB2E4.", dur: 4 },
+    { text: "\uB3CC\uC544\uAC08 \uC218 \uC5C6\uB2E4. \uC816\uC740 \uC790\uAC08\uC744 \uBC1F\uACE0 \uC544\uCE58 \uC548\uC73C\uB85C \uB4E4\uC5B4\uAC04\uB2E4.", dur: 3.1 },
     { text: "\uADF8\uB7F0\uB370 \uC131\uBB38 \uC548\uCABD\uC5D0\uC11C \uBE75 \uAD7D\uB294 \uB0C4\uC0C8\uAC00 \uB09C\uB2E4.", dur: 2.9 }
   ];
   var OPENING_TOTAL = OPENING_LEAD_IN + OPENING_LINES.reduce((a, l) => a + l.dur + OPENING_LINE_GAP, 0);
@@ -19086,7 +19156,7 @@
         pending: () => {
           this.story.ch2.enterMonologueShown = true;
           this.triggerBell("tutorial");
-          this.toast("\uC885\uC774 \uC6B8\uB9B0\uB2E4. \uC815\uC0C1\uC131 \uD544\uD130\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
+          this.toast("\uC885\uC774 \uC6B8\uB9B0\uB2E4. \uC2DC\uC57C\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
           if (ledgerChoice === "open" && !this.story.ch2.ledgerEchoPlayed) {
             this.pendingScare = { kind: "whisper", delay: 1.5, ch2Echo: true, gain: CH2_LEDGER_ECHO_GAIN };
           }
