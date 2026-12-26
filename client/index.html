@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#050508">
+<!-- iOS 홈 화면 웹앱(전체화면) 메타 — 카톡에서 Safari로 열고 "홈 화면에 추가"했을 때 주소창 없이 실행 -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="오르델">
+<meta name="mobile-web-app-capable" content="yes">
 <title>오르델(Ordel) 1장 안개 광장</title>
 <style>
   /* 중세 다크 호러 세리프 — SIL OFL 상업용 무료, 로컬 woff2 번들(오프라인·무지연) */
@@ -32,6 +37,8 @@
     margin: 0;
     padding: 0;
     height: 100%;
+    /* iOS Safari 주소창·툴바가 접히고 펴질 때 하단 버튼이 잘리지 않도록 동적 뷰포트 높이를 쓴다 */
+    height: 100dvh;
     background: #040407;
     overflow: hidden;
     font-family: "Gowun Batang", "Noto Serif CJK KR", "Noto Serif KR", "Nanum Myeongjo", "Batang", serif;
@@ -45,6 +52,30 @@
     justify-content: center;
     touch-action: manipulation;
   }
+  /* 앰비언트 배경 — 스테이지가 화면을 다 채우지 못하는 기기(아이폰·아이패드 가로/세로)에서
+     월드 화면을 cover 로 확대한 블러·감광 레이어로 검은 여백을 장면 빛으로 이어 준다.
+     터치·입력은 받지 않고, 논리 UI 안전영역(320×180)과 스테이지 배율은 그대로 유지한다. */
+  #backdrop {
+    position: fixed;
+    left: 0;
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    z-index: 0;
+    display: none;
+    pointer-events: none;
+    background: #040407;
+    /* 밤 장면이라 원본은 매우 어둡다 — 블러와 함께 밝기를 올려 스테이지 바깥으로 장면 빛이 번지게 한다 */
+    filter: blur(16px) brightness(2.2) saturate(1.3) contrast(1.04);
+    transform-origin: center center;
+  }
+  #backdrop.show { display: block; }
+  #backdrop.css-landscape {
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
   #stage {
     --u: 4px;
     --joy-alpha: 0.28;
@@ -52,6 +83,7 @@
     --btn-alpha: 0.32;
     --btn-active-alpha: 0.70;
     position: relative;
+    z-index: 1;
     width: 1280px;
     height: 720px;
     background: #08090d;
@@ -280,11 +312,17 @@
     pointer-events: none;
   }
   #stage.touch-ui #touch-top-buttons { display: flex; }
-  /* 세로 유지 모드(회전 없음)에서는 스테이지 밖 뷰포트 우상단에 띄워 HUD 를 가리지 않는다 */
+  /* 세로 유지·가로 모두 회전 없는 터치 모드에서는 뷰포트 우상단 모서리로 띄워 스테이지 HUD 를 가리지 않는다 */
   #stage.touch-ui[data-orientation="normal"] #touch-top-buttons {
     position: fixed;
-    top: max(8px, env(safe-area-inset-top, 0px));
-    right: max(8px, env(safe-area-inset-right, 0px));
+    top: max(2px, env(safe-area-inset-top, 0px));
+    right: max(4px, env(safe-area-inset-right, 0px));
+  }
+  /* 터치 가로에서 스테이지가 화면 높이를 꽉 채울 때(stage-flush-y)는 우상단 여백에 아이콘형(Ⅱ)만 두어
+     우상단 HUD 글자(열쇠·랜턴)와 겹치지 않게 한다 */
+  @media (orientation: landscape) {
+    #stage.touch-ui[data-orientation="normal"].stage-flush-y #btn-pause-label { display: none; }
+    #stage.touch-ui[data-orientation="normal"].stage-flush-y #btn-pause { padding: 6px 9px; }
   }
   #view-toggle, #btn-pause {
     pointer-events: auto;
@@ -397,9 +435,71 @@
     line-height: 1.4;
     color: rgba(185, 177, 160, 0.72);
   }
+  /* ── KakaoTalk 인앱 브라우저 전용 — Safari 원터치 열기 안내 (KAKAOTALK UA 일 때만 표시) ── */
+  #kakao-open-banner {
+    position: fixed;
+    left: max(6px, env(safe-area-inset-left, 0px));
+    top: max(6px, env(safe-area-inset-top, 0px));
+    z-index: 60;
+    display: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 5px;
+    width: 120px;
+    max-width: calc(100vw - 12px);
+    padding: 5px 5px 5px 8px;
+    box-sizing: border-box;
+    background: rgba(10, 9, 12, 0.88);
+    border: 1px solid rgba(214, 165, 87, 0.84);
+    box-shadow: inset 0 0 0 2px rgba(8, 7, 9, 0.55), 0 2px 10px rgba(0, 0, 0, 0.6);
+    color: #f0e6d0;
+    font: 500 10.5px/1.36 "Gowun Batang", "Noto Serif CJK KR", "Noto Serif KR", serif;
+    word-break: keep-all;
+    pointer-events: auto;
+  }
+  #kakao-open-banner.show { display: flex; }
+  #kakao-open-banner .kakao-banner-text {
+    flex: 1 1 100%;
+    display: block;
+    color: #efe4cf;
+  }
+  #kakao-open-safari {
+    flex: 1 1 auto;
+    display: inline-block;
+    padding: 5px 6px;
+    box-sizing: border-box;
+    text-align: center;
+    text-decoration: none;
+    color: #1b130d;
+    background: linear-gradient(180deg, #e5bb72, #b98843);
+    border: 1px solid #f0cd8a;
+    font: 700 10.5px/1.2 "Gowun Batang", "Noto Serif CJK KR", "Noto Serif KR", serif;
+    white-space: nowrap;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  #kakao-open-close {
+    flex: 0 0 auto;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    box-sizing: border-box;
+    appearance: none;
+    -webkit-appearance: none;
+    background: rgba(30, 26, 24, 0.9);
+    border: 1px solid rgba(214, 165, 87, 0.6);
+    color: #e8dcc4;
+    font: 700 13px/1 sans-serif;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
+  <!-- 앰비언트 배경 캔버스 — 여백을 월드 장면의 블러 빛으로 채운다(main.ts renderBackdrop) -->
+  <canvas id="backdrop" aria-hidden="true"></canvas>
   <div id="stage" aria-label="오르델 제1장 게임 화면">
     <canvas id="world" width="320" height="180"></canvas>
     <canvas id="ui" width="1280" height="720"></canvas>
@@ -461,6 +561,12 @@
       </div>
       <p class="orient-note">세로로 계속해도 플레이에는 문제없어요. 다시 돌리면 이 안내는 사라져요</p>
     </div>
+  </div>
+  <!-- KakaoTalk 인앱 브라우저 전용 — Safari 원터치 열기 안내 (KAKAOTALK UA 가 아니면 완전 숨김) -->
+  <div id="kakao-open-banner" role="dialog" aria-label="Safari로 열기 안내">
+    <span class="kakao-banner-text">전체화면은 Safari에서 여는 편이 좋습니다</span>
+    <a id="kakao-open-safari" href="#" role="button">Safari로 열기</a>
+    <button id="kakao-open-close" type="button" aria-label="안내 닫기">×</button>
   </div>
   <script src="./dist/bundle.js"></script>
 </body>
