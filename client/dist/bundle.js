@@ -2325,7 +2325,7 @@
     if (state.mode === "settlement" || state.stage === "ch2_settlement") return "\uC885\uB8E8 \uAE30\uB85D\uC744 \uB36E\uB294\uB2E4";
     const inEntrance = area ? area === "entrance" : state.stage === "ch2_entrance";
     if (inEntrance) {
-      if (!state.ch2.martaNoteRead) return "\uBE57\uC7A5\uBB38 \uC548, \uB9C8\uB974\uD0C0 \uCABD\uC9C0\uC640 \uBC14\uB2E5 \uBB3C\uC6C5\uB369\uC774\uB97C \uC0B4\uD540\uB2E4";
+      if (!state.ch2.martaNoteRead) return "\uBE57\uC7A5\uBB38 \uC548\uCABD\uC758 \uCABD\uC9C0\uC640 \uBB3C\uC6C5\uB369\uC774\uB97C \uC0B4\uD540\uB2E4";
       return "\uC678\uACFD \uD68C\uB791\uC73C\uB85C \uC62C\uB77C\uAC04\uB2E4";
     }
     const fTitle = data?.clues.clue_f_key_ledger.title ?? "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D";
@@ -2339,15 +2339,15 @@
     if (state.ch2.topSealOpen || atLookout) return lookoutTask();
     if (atBellRoom) {
       if (!state.ch2.leverSolved) {
-        if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
-        return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 \uC138 \uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
+        if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC3E\uB294\uB2E4";
+        return "\uC911\uC559 \uC885\uC2E4\uC758 \uC7A0\uAE08\uC1E0\uB97C \uD47C\uB2E4";
       }
       return lookoutTask();
     }
     if (!state.clues.D) return "\uC678\uACFD \uD68C\uB791\uC5D0\uC11C \uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C\uB97C \uCC3E\uB294\uB2E4";
     if (!state.ch2.leverSolved) {
-      if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uB808\uBC84 \uC21C\uC11C\uB97C \uC77D\uACE0 \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
-      return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uC885\uC904\uC744 \uB2F9\uACA8 \uBCBD\uBA74\uC758 \uC21C\uC11C\uB300\uB85C \uB808\uBC84 \uC138 \uAC1C\uB97C \uC870\uC791\uD55C\uB2E4";
+      if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC3E\uB294\uB2E4";
+      return "\uC911\uC559 \uC885\uC2E4\uC758 \uC7A0\uAE08\uC1E0\uB97C \uD47C\uB2E4";
     }
     if (!state.clues.E) return "\uC911\uC559 \uC885\uC2E4\uC5D0\uC11C \uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0\uB97C \uCC59\uAE34\uB2E4";
     return lookoutTask();
@@ -10668,7 +10668,7 @@
         onEnter: "martaFirst",
         lines: [
           "\uC5B4\uBA38, \uAC10\uCC30\uAD00\uB2D8\uC774\uC2DC\uAD70\uC694. \uC131\uBB38 \uC548\uC73C\uB85C \uC815\uB9D0 \uBC1C\uC744 \uB4E4\uC774\uC2E4 \uC904\uC740 \uBAB0\uB790\uC5B4\uC694.",
-          "\uBE75\uB3C4 \uC57D\uB3C4 \uB2E4 \uC2DD\uC5C8\uB294\uB370. \uBCFC\uC77C\uB9CC \uC9E7\uAC8C \uBCF4\uC2DC\uC8E0."
+          "\uBE75\uC740 \uC2DD\uC5C8\uACE0 \uC57D\uB3C4 \uB5A8\uC5B4\uC84C\uB294\uB370. \uBCFC\uC77C\uB9CC \uBCF4\uACE0 \uAC00\uC2DC\uC8E0."
         ],
         next: "ask"
       },
@@ -10686,7 +10686,7 @@
         martaStage: "initial",
         lines: [
           "\uC624\uB798\uC804\uC5D0 \uBCD1\uC774 \uB3CC\uC558\uB2E4\uACE0\uB9CC \uD574\uC694. \uC800\uB294 \uADF8 \uB4A4\uB85C \uBE75 \uAD7D\uB294 \uC77C\uB9CC \uD588\uC2B5\uB2C8\uB2E4.",
-          "\uADF8\uB798\uB3C4 \uD654\uB355\uC740 \uC544\uC9C1 \uAEBC\uC9C0\uC9C0 \uC54A\uC558\uC5B4\uC694. \uC774 \uC9D1\uC740 \uBD88\uC744 \uB193\uB294 \uC77C\uC744 \uC78A\uC9C0 \uBABB\uD558\uAC70\uB4E0\uC694."
+          "\uADF8\uB798\uB3C4 \uD654\uB355\uC740 \uC544\uC9C1 \uAEBC\uC9C0\uC9C0 \uC54A\uC558\uC5B4\uC694. \uC774 \uC9D1 \uD654\uB355\uC740 \uAEBC\uC9C0\uB294 \uBC95\uC744 \uC78A\uC5B4\uBC84\uB838\uAC70\uB4E0\uC694."
         ],
         next: "ask2"
       },
@@ -10705,7 +10705,7 @@
         onEnter: "martaFarewell",
         next: "ask3",
         lines: [
-          "\uB2E4\uB4E4 \uAC01\uC790 \uC790\uB9AC\uC5D0 \uC788\uC5B4\uC694. \uB098\uAC00\uC9C0\uB294 \uC54A\uACE0\uC694. \uC800\uB3C4 \uADF8\uB0E5 \uC5EC\uAE30 \uC788\uC744 \uBFD0\uC774\uACE0\uC694.",
+          "\uB2E4\uB4E4 \uC81C\uC790\uB9AC\uC5D0 \uC788\uC5B4\uC694. \uBC16\uC73C\uB85C \uB098\uC624\uC9C0 \uC54A\uC744 \uBFD0\uC774\uC8E0. \uC800\uB3C4 \uB9C8\uCC2C\uAC00\uC9C0\uC608\uC694.",
           "\uB3D9\uCABD \uACBD\uBE44\uC2E4 \uBB38\uC740 \uC81C\uAC00 \uC7A0\uAC00 \uB450\uC5C8\uC5B4\uC694. \uC774 \uC5F4\uC1E0\uB97C \uCC59\uAE30\uC138\uC694. \uAC70\uAE30\uC11C\uBD80\uD130 \uBCF4\uC2DC\uBA74 \uB429\uB2C8\uB2E4.",
           "[\uC5F4\uC1E0 1, \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0]"
         ]
@@ -10725,7 +10725,7 @@
         next: "note",
         lines: [
           "\uD1A0\uB9C8\uC2A4\uC5D0\uAC8C\uB294 \uBA3C\uC800 \uB4E4\uB974\uC138\uC694. \uADF8 \uC0AC\uB78C\uC740 \uBC1C\uC18C\uB9AC\uB97C \uC798 \uAE30\uC5B5\uD569\uB2C8\uB2E4.",
-          "\uC544\uADF8\uB124\uC2A4 \uB178\uC778\uC5D0\uAC8C\uB294 \uC885\uB8E8 \uC774\uC57C\uAE30\uB97C \uB4E4\uC73C\uC138\uC694. \uB2E4\uB9CC, \uC774\uB984\uC744 \uBB3B\uC9C0\uB294 \uB9C8\uC138\uC694."
+          "\uC544\uADF8\uB124\uC2A4\uC5D0\uAC8C\uB294 \uC885\uB8E8 \uC774\uC57C\uAE30\uB97C \uB4E4\uC73C\uC138\uC694. \uB2E4\uB9CC, \uC774\uB984\uC744 \uBB3B\uC9C0\uB294 \uB9C8\uC138\uC694."
         ]
       },
       note: {
@@ -11058,7 +11058,7 @@
         portrait: "agnes",
         lines: [
           "\uCC98\uBC29\uC740 \uBD89\uC740 \uAF43\uC78E\uC744 \uD558\uB8E8 \uC138 \uBC88, \uBC16\uC73C\uB85C\uB294 \uB098\uAC00\uC9C0 \uB9D0\uB77C\uB294 \uAC83\uC774\uC5C8\uC5B4\uC694.",
-          "\uAE30\uC5B5\uC774 \uC7A6\uC544\uB4E4\uBA74 \uC544\uBB34\uB3C4 \uB354\uB294 \uBB3B\uC9C0 \uBABB\uD558\uB2C8\uAE4C\uC694. \uBB3B\uC9C0 \uBABB\uD558\uB2C8 \uB9C8\uC744\uC740 \uC774\uB807\uAC8C \uC870\uC6A9\uD558\uACE0\uC694."
+          "\uAE30\uC5B5\uC774 \uD750\uB824\uC9C0\uBA74 \uC544\uBB34\uB3C4 \uB354\uB294 \uBB3B\uC9C0 \uBABB\uD558\uB2C8\uAE4C\uC694. \uBB3B\uC9C0 \uBABB\uD558\uB2C8 \uB9C8\uC744\uC740 \uC774\uB807\uAC8C \uC870\uC6A9\uD558\uACE0\uC694."
         ],
         next: "ask3"
       },
@@ -11074,7 +11074,7 @@
         speaker: "\uC544\uADF8\uB124\uC2A4",
         portrait: "agnes",
         lines: [
-          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9B0 \uB4A4\uC5D0\uC57C \uC2DC\uC57C\uAC00 \uD55C \uBC15\uC790 \uB2A6\uC5B4\uC694.",
+          "\uC608\uC804\uC5D4 \uC885\uC774 \uC2DC\uAC04\uC744 \uC54C\uB838\uB294\uB370, \uC694\uC998\uC740 \uC885\uC774 \uC6B8\uB9AC\uACE0 \uB098\uBA74 \uBCF4\uC774\uB294 \uAC83\uB4E4\uC774 \uD55C \uBC15\uC790 \uB2A6\uAC8C \uB530\uB77C\uC640\uC694.",
           "\uADF8\uB54C \uBCF4\uC774\uB294 \uAC74 \uD3C9\uC18C\uC758 \uB9C8\uC744\uC774 \uC544\uB2C8\uC5D0\uC694. \uC885\uC774 \uC6B8\uB9AC\uB294 \uB3D9\uC548\uC740 \uC544\uBB34\uAC83\uB3C4 \uBBFF\uC9C0 \uB9C8\uC138\uC694."
         ],
         next: "guide"
@@ -11395,6 +11395,7 @@
       }
       this.drawHud(st, s);
       this.drawToasts(st, s);
+      if ((st.cinematicBars ?? 0) > 1e-3) this.drawCinematicBars(st.cinematicBars ?? 0, s);
       if (st.openingSubtitle) this.drawOpeningSubtitle(st.openingSubtitle, s);
       if (st.noteSubtitle) this.drawNoteSubtitle(st.noteSubtitle, s);
       if (st.filterSubtitle) this.drawFilterSubtitle(st.filterSubtitle, s);
@@ -11583,6 +11584,26 @@
       ctx.restore();
       ctx.textAlign = "left";
     }
+    /** 컷신 전용 상하 시네마틱 바 — 평소 플레이 화면과 구분되는 짧은 영화적 호흡을 만든다 */
+    drawCinematicBars(alpha, s) {
+      const ctx = this.ctx;
+      const W = 320 * s;
+      const H = 180 * s;
+      const barH = 13 * s * Math.max(0, Math.min(1, alpha));
+      ctx.save();
+      ctx.fillStyle = "rgba(2,2,4,0.96)";
+      ctx.fillRect(0, 0, W, barH);
+      ctx.fillRect(0, H - barH, W, barH);
+      ctx.strokeStyle = "rgba(214,165,87,0.34)";
+      ctx.lineWidth = Math.max(1, 0.22 * s);
+      ctx.beginPath();
+      ctx.moveTo(0, barH);
+      ctx.lineTo(W, barH);
+      ctx.moveTo(0, H - barH);
+      ctx.lineTo(W, H - barH);
+      ctx.stroke();
+      ctx.restore();
+    }
     /** 1장 오프닝 혼자 독백 자막 — 하단 중앙의 얇고 은은한 반투명 바 + 드롭섀도 */
     drawOpeningSubtitle(sub, s) {
       const ctx = this.ctx;
@@ -11738,7 +11759,7 @@
       ctx.fillText(text, tx, y + h / 2 + fs * 0.36);
       ns(ctx);
       if (st.interactRecordable) {
-        const hintText = "\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D";
+        const hintText = "\uAE38\uAC8C \uB20C\uB7EC \uAE30\uB85D \uD655\uC815";
         ctx.textAlign = "center";
         ctx.font = `500 ${(compact ? 3.1 : 2.7) * s}px ${SANS}`;
         ctx.fillStyle = "rgba(0,0,0,0.72)";
@@ -11760,7 +11781,7 @@
           ctx.fillRect(barX + Math.max(0, barW * hold - 1.2 * s), barY, 1.2 * s, barH);
         }
       }
-      this.promptTexts = ["[E]", text, ...st.interactRecordable ? ["\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D"] : []];
+      this.promptTexts = ["[E]", text, ...st.interactRecordable ? ["\uAE38\uAC8C \uB20C\uB7EC \uAE30\uB85D \uD655\uC815"] : []];
     }
     drawMonsterTag(st, s) {
       if (!st.monsterActive || st.hidden) return;
@@ -12020,7 +12041,7 @@
         ctx.fillText(card.title, W / 2, 99 * s);
         ctx.font = `500 ${3.4 * s}px ${SANS}`;
         ctx.fillStyle = "rgba(200,192,176,0.8)";
-        ctx.fillText("\uC7A0\uAE34 \uC885\uB8E8\uC758 \uC885\uC18C\uB9AC\uAC00 \uB2E4\uC2DC \uC6B8\uB9B0\uB2E4", W / 2, 113 * s);
+        ctx.fillText(card.subtitle, W / 2, 113 * s);
         ctx.textAlign = "left";
         ctx.restore();
       } finally {
@@ -15799,7 +15820,7 @@
     ch1_gate: { id: "ch1_gate", chapter: 1, label: "\uC548\uAC1C \uAD11\uC7A5 \uB0A8\uBB38", mapId: "village" },
     ch1_plaza: { id: "ch1_plaza", chapter: 1, label: "\uAD11\uC7A5 \uB9C8\uB974\uD0C0 \uC55E", mapId: "village" },
     ch1_guard_entry: { id: "ch1_guard_entry", chapter: 1, label: "\uACBD\uBE44\uC2E4 \uC785\uAD6C", mapId: "guardhouse" },
-    ch1_guard_solved: { id: "ch1_guard_solved", chapter: 1, label: "\uACBD\uBE44\uC2E4 \uB808\uBC84 \uD574\uACB0", mapId: "guardhouse" },
+    ch1_guard_solved: { id: "ch1_guard_solved", chapter: 1, label: "\uACBD\uBE44\uC2E4 \uC548\uCABD", mapId: "guardhouse" },
     ch2_entry: { id: "ch2_entry", chapter: 2, label: "\uC885\uB8E8 \uC9C0\uD558 \uC785\uAD6C", mapId: "belltower" },
     ch2_corridor: { id: "ch2_corridor", chapter: 2, label: "\uC885\uB8E8 \uC678\uACFD \uD68C\uB791", mapId: "belltower" },
     ch2_bell_room: { id: "ch2_bell_room", chapter: 2, label: "\uC911\uC559 \uC885\uC2E4 \uC55E", mapId: "belltower" },
@@ -16203,10 +16224,10 @@
   var OPENING_LEAD_IN = 0.45;
   var OPENING_LINE_GAP = 0.15;
   var OPENING_LINES = [
-    { text: "\uD608\uD654\uBCD1\uC73C\uB85C \uBD09\uC1C4\uB41C \uB9C8\uC744, \uC624\uB974\uB378. \uC885\uACB0 \uC11C\uB958\uC5D0 \uC11C\uBA85\uB9CC \uCC0D\uACE0 \uD558\uB8E8 \uB9CC\uC5D0 \uB3CC\uC544\uC624\uB77C\uB294 \uD30C\uACAC\uC774\uC5C8\uB2E4.", dur: 4.6 },
-    { text: "\uC131\uBB38 \uC55E\uC5D0\uC11C \uC218\uCCA9\uC744 \uD3C8\uB2E4. \uC55E\uC11C \uD30C\uACAC\uB41C \uAC10\uCC30\uAD00 \uC544\uD649 \uBA85\uC758 \uAE30\uB85D\uC740 \uAC70\uAE30\uC11C \uB04A\uACBC\uB2E4. \uB3CC\uC544\uC628 \uC904\uC774 \uC5C6\uB2E4.", dur: 4.4 },
+    { text: "\uD608\uD654\uBCD1\uC73C\uB85C \uBD09\uC1C4\uB41C \uB9C8\uC744, \uC624\uB974\uB378. \uC885\uACB0 \uC11C\uB958\uC5D0 \uC11C\uBA85\uB9CC \uD558\uACE0 \uD558\uB8E8 \uB9CC\uC5D0 \uB3CC\uC544\uC624\uB77C\uB294 \uBA85\uB839\uC774\uC5C8\uB2E4.", dur: 4.6 },
+    { text: "\uC131\uBB38 \uC55E\uC5D0\uC11C \uC218\uCCA9\uC744 \uD3C8\uB2E4. \uC55E\uC11C \uD30C\uACAC\uB41C \uAC10\uCC30\uAD00 \uC544\uD649 \uBA85\uC758 \uAE30\uB85D\uC740 \uAC70\uAE30\uC11C \uB04A\uACBC\uB2E4. \uB3CC\uC544\uC654\uB2E4\uB294 \uAE30\uB85D\uC774 \uC5C6\uB2E4.", dur: 4.4 },
     { text: "\uC5F4 \uBC88\uC9F8 \uC904\uC740 \uBE44\uC5B4 \uC788\uB2E4. \uB0B4 \uC774\uB984\uC774 \uB4E4\uC5B4\uAC08 \uC790\uB9AC\uB2E4. \uBC1C\uB839 \uC11C\uBA85\uC740 \uBE57\uBB3C\uC5D0 \uBC88\uC838 \uC77D\uC744 \uC218 \uC5C6\uB2E4.", dur: 4.2 },
-    { text: "\uB0A8\uBB38 \uCCA0\uBB38\uC740 \uC7A5\uBD80\uB97C \uB300\uC870\uD558\uACE0 \uBD09\uC778 \uBC88\uD638\uB97C \uB9DE\uCDB0\uC57C \uC5F4\uB9B0\uB2E4. \uADF8 \uC7A5\uBD80\uB294 \uC774 \uC548\uC5D0 \uC788\uB2E4.", dur: 4 },
+    { text: "\uC7A5\uBD80\uB97C \uB300\uC870\uD574 \uBD09\uC778 \uBC88\uD638\uB97C \uB9DE\uCD94\uAE30 \uC804\uC5D0\uB294 \uB0A8\uBB38 \uCCA0\uBB38\uC774 \uC5F4\uB9AC\uC9C0 \uC54A\uB294\uB2E4. \uADF8 \uC7A5\uBD80\uB294 \uC774 \uC548\uC5D0 \uC788\uB2E4.", dur: 4 },
     { text: "\uB3CC\uC544\uAC08 \uC218 \uC5C6\uB2E4. \uC816\uC740 \uC790\uAC08\uC744 \uBC1F\uACE0 \uC544\uCE58 \uC548\uC73C\uB85C \uB4E4\uC5B4\uAC04\uB2E4.", dur: 3.1 },
     { text: "\uADF8\uB7F0\uB370 \uC131\uBB38 \uC548\uCABD\uC5D0\uC11C \uBE75 \uAD7D\uB294 \uB0C4\uC0C8\uAC00 \uB09C\uB2E4.", dur: 2.9 }
   ];
@@ -17618,7 +17639,7 @@
       writeSave(snap);
       this.audio.play("save");
       if (quiet) return;
-      this.toast(zoneId === "ch1_guard_solved" ? "\uB808\uBC84 \uD574\uACB0" : `\uAE30\uB85D \uB0A8\uAE40, ${snap.label}`);
+      this.toast(zoneId === "ch1_guard_solved" ? "\uC7A0\uAE08\uC1E0\uAC00 \uD480\uB838\uB2E4. \uAE30\uB85D\uC744 \uB0A8\uACBC\uB2E4" : `\uAE30\uB85D\uC744 \uB0A8\uACBC\uB2E4. ${snap.label}`);
     }
     /** 탐색 중 세이브 존 진입 판정 */
     updateCheckpoints() {
@@ -17723,7 +17744,7 @@
       this.anomaly.state = st.anomalySeen ? "done" : "idle";
       this.noteSubtitle = null;
       this.audio.play("unhide");
-      this.toast(`\uC9C1\uC804 \uAE30\uB85D\uC73C\uB85C \uB3CC\uC544\uC654\uB2E4, ${snap.label}`);
+      this.toast(`\uC9C1\uC804 \uAE30\uB85D\uC73C\uB85C \uB3CC\uC544\uC654\uB2E4. ${snap.label}`);
     }
     retryFromCheckpoint() {
       const snap = this.checkpoint ?? readSave();
@@ -17964,7 +17985,7 @@
     continueFromTitle() {
       const snap = latestSave() ?? this.checkpoint;
       if (!snap) {
-        this.toast("\uC774\uC5B4\uD560 \uAE30\uB85D\uC774 \uC544\uC9C1 \uC5C6\uB2E4");
+        this.toast("\uBD88\uB7EC\uC62C \uAE30\uB85D\uC774 \uC544\uC9C1 \uC5C6\uB2E4");
         return;
       }
       this.applySnapshot(snap);
@@ -18181,6 +18202,21 @@
       o.lineIndex = this.openingLineAt(o.t).index;
       if (o.t >= OPENING_TOTAL && o.arrived) this.finishOpeningIntro(false);
     }
+    /** 컷신 바 알파 — 오프닝은 천천히 열리고 닫히며, 장 전환과 문 열림은 짧게 유지한다 */
+    cinematicBarsAlpha() {
+      if (this.opening.active) {
+        const fadeIn = clamp01(this.opening.t / 0.8);
+        const fadeOut = clamp01((OPENING_TOTAL - this.opening.t) / 0.9);
+        return Math.min(fadeIn, fadeOut);
+      }
+      if (this.transition) return this.transition.phase === "in" ? clamp01(1 - this.transition.t / this.transition.dur) : 1;
+      if (this.doorCutscene) {
+        const fadeIn = clamp01(this.doorCutscene.t / 0.3);
+        const fadeOut = clamp01((this.doorCutscene.total - this.doorCutscene.t) / 0.45);
+        return Math.min(fadeIn, fadeOut);
+      }
+      return 0;
+    }
     openingInfo() {
       const o = this.opening;
       const line = o.active ? this.openingLineAt(o.t) : { index: -1, text: "", alpha: 0 };
@@ -18206,17 +18242,21 @@
         if (tr.t >= tr.dur) {
           this.fade = 1;
           this.performEnterChapter2();
-          this.transition = { phase: "title", t: 0, dur: 1.2 };
-          this.chapterTitleCard = { alpha: 1, title: "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8", subtitle: "ORDEL CHAPTER 2" };
+          this.transition = { phase: "title", t: 0, dur: 2.2 };
+          this.chapterTitleCard = {
+            alpha: 1,
+            title: "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8",
+            subtitle: this.story.ch1TenthLine === "weight" ? "\uC885\uC774 \uB450 \uBC88 \uC6B8\uB9AC\uACE0, \uBB34\uAC8C\uAC00 \uB0A8\uC558\uB2E4" : "\uC885\uC774 \uD55C \uBC88 \uC6B8\uB9AC\uACE0, \uB0A0\uC9DC\uB9CC \uB0A8\uC558\uB2E4"
+          };
           const plan = this.story.ch1TenthLine === "weight" ? 2 : 1;
           this.tenthLineBellPlan = plan;
           this.tenthLineBellsPlayed = 1;
-          this.transitionBell2 = plan >= 2 ? 0.42 : null;
+          this.transitionBell2 = plan >= 2 ? 0.72 : null;
           this.audio.play("titleBell");
         }
       } else if (tr.phase === "title") {
         this.fade = 1;
-        this.chapterTitleCard = { alpha: 1, title: "2\uC7A5 \uC7A0\uAE34 \uC885\uB8E8", subtitle: "ORDEL CHAPTER 2" };
+        if (this.chapterTitleCard) this.chapterTitleCard.alpha = 1;
         if (this.transitionBell2 !== null) {
           this.transitionBell2 -= dt;
           if (this.transitionBell2 <= 0) {
@@ -18587,7 +18627,7 @@
         if (d < 100 && !this.story.wallHintRevealed) {
           this.applyEffect("hintWall");
           this.audio.play("chime");
-          this.toast("\uBCBD\uBA74\uC5D0 \uD750\uB9BF\uD55C \uC790\uAD6D\uC774 \uBCF4\uC778\uB2E4. \uB0AE\uC740 \uACF3, \uB192\uC740 \uACF3, \uB2E4\uC2DC \uB0AE\uC740 \uACF3.");
+          this.toast("\uBCBD\uBA74\uC5D0 \uAE01\uD78C \uC790\uAD6D\uC774 \uB4DC\uB7EC\uB09C\uB2E4. \uB0AE\uC740 \uC790\uAD6D\uACFC \uB192\uC740 \uC790\uAD6D\uC774 \uBC88\uAC08\uC544 \uC774\uC5B4\uC9C4\uB2E4");
         }
       }
     }
@@ -18598,7 +18638,7 @@
       if (inEntrancePuddle && !ch2.tutorialPuddleTriggered) {
         ch2.tutorialPuddleTriggered = true;
         this.triggerBell("puddle");
-        this.toast("\uBB3C\uC6C5\uB369\uC774\uB97C \uB514\uB514\uC790 \uC704\uCABD \uC885\uC774 \uC6B8\uB9B0\uB2E4. \uC2DC\uC57C\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
+        this.toast("\uBB3C\uC6C5\uB369\uC774\uB97C \uB514\uB514\uC790 \uC704\uCABD \uC885\uC774 \uC6B8\uB9B0\uB2E4. \uBCF4\uC774\uC9C0 \uC54A\uB358 \uAC83\uC774 \uB4DC\uB7EC\uB09C\uB2E4");
       }
     }
     updateInteractTarget() {
@@ -18903,7 +18943,7 @@
         case "notice":
           if (!this.noticeRecordHintShown && !isRecorded(this.story, "notice")) {
             this.noticeRecordHintShown = true;
-            this.toast("\uAE38\uAC8C \uB20C\uB7EC \uD655\uC815 \uAE30\uB85D\uC744 \uB0A8\uAE34\uB2E4");
+            this.toast("\uAE38\uAC8C \uB20C\uB7EC \uAE30\uB85D\uC744 \uD655\uC815\uD55C\uB2E4");
           }
           this.openDialogue(buildNoticeTree(this.story.clues.A), "notice");
           break;
@@ -19156,7 +19196,7 @@
         pending: () => {
           this.story.ch2.enterMonologueShown = true;
           this.triggerBell("tutorial");
-          this.toast("\uC885\uC774 \uC6B8\uB9B0\uB2E4. \uC2DC\uC57C\uAC00 \uBC97\uACA8\uC9C4\uB2E4");
+          this.toast("\uC885\uC774 \uC6B8\uB9B0\uB2E4. \uBCF4\uC774\uC9C0 \uC54A\uB358 \uAC83\uC774 \uB4DC\uB7EC\uB09C\uB2E4");
           if (ledgerChoice === "open" && !this.story.ch2.ledgerEchoPlayed) {
             this.pendingScare = { kind: "whisper", delay: 1.5, ch2Echo: true, gain: CH2_LEDGER_ECHO_GAIN };
           }
@@ -19282,8 +19322,7 @@
         return;
       }
       if (!guardMismatchRecorded(st)) {
-        const n = guardhouseRecordCount(st);
-        this.toast(`\uB808\uBC84\uAC00 \uAC78\uB824 \uC788\uB2E4. \uADFC\uBB34\uD45C\uC640 \uBE48 \uC561\uC790, \uBCBD\uBA74 \uC911 \uB450 \uACF3\uC744 \uAE30\uB85D \uD655\uC815\uD574\uC57C \uD55C\uB2E4 (${n}/2)`);
+        this.toast("\uB808\uBC84\uAC00 \uAC78\uB824 \uC788\uB2E4. \uC544\uC9C1 \uB9DE\uCDB0 \uBCF4\uC9C0 \uC54A\uC740 \uAE30\uB85D\uC774 \uC788\uB2E4");
         this.audio.play("ui");
         return;
       }
@@ -19315,10 +19354,10 @@
       this.doorCutscene = {
         target,
         t: 0,
-        delay: 0.25,
-        total: isCh1 ? 2.05 : 1.95,
+        delay: 0.45,
+        total: isCh1 ? 2.25 : 2.15,
         openDur: 1.3,
-        woodStart: 0.25 + 0.72,
+        woodStart: 0.45 + 0.72,
         woodDur: 0.68,
         focus: isCh1 ? { x: 160, y: 150 } : { x: 688, y: 112 },
         soundPlayed: false,
@@ -19407,7 +19446,7 @@
       };
     }
     openChaseWarning() {
-      this.toast("\uCE90\uBE44\uB2DB\uC5D0 \uC228\uAC70\uB098 \uB79C\uD134 \uC154\uD130\uB97C \uB048\uB2E4");
+      this.toast("\uC228\uC744 \uACF3\uC744 \uCC3E\uB294\uB2E4. \uBE5B\uB3C4 \uC904\uC5EC\uC57C \uD55C\uB2E4");
       this.openDialogue(buildChaseWarningTree(), "chaseWarning", { pending: () => this.spawnChase() });
     }
     spawnChase() {
@@ -19509,7 +19548,7 @@
       this.currentHideSpot = spot;
       this.player.enterHide(spot.id, spot.hide.x, spot.hide.y);
       this.audio.play("hide");
-      this.toast("\uC740\uC2E0");
+      this.toast("\uBAB8\uC744 \uC228\uACBC\uB2E4");
     }
     leaveHide() {
       const spot = this.currentHideSpot;
@@ -19517,7 +19556,7 @@
       if (spot) {
         this.player.leaveHide(spot.exit.x, spot.exit.y);
         this.audio.play("unhide");
-        this.toast("\uC228\uC5D0\uC11C \uB098\uC654\uB2E4");
+        this.toast("\uC740\uC2E0\uCC98\uC5D0\uC11C \uB098\uC654\uB2E4");
       } else {
         this.player.hidden = false;
         this.player.hideSpotId = null;
@@ -19535,7 +19574,7 @@
       this.audio.play("lanternIgnite");
       this.audio.play("shutter");
       this.captureCheckpoint("ch1_guard_entry", true);
-      this.toast("\uCC30\uCE75, \uB79C\uD134\uC744 \uAEBC\uB0B4 \uB4E0\uB2E4. \uBD81\uCABD \uBCBD\uC5D0 \uB808\uBC84 \uC138 \uAC1C\uAC00 \uAC78\uB824 \uC788\uB2E4");
+      this.toast("\uCC30\uCE75, \uB79C\uD134\uC744 \uAEBC\uB0B4 \uB4E0\uB2E4. \uBA3C\uC9C0 \uB0C4\uC0C8\uAC00 \uBAA9\uC744 \uAE01\uB294\uB2E4");
     }
     leaveGuardhouse() {
       this.mapId = "village";
@@ -19548,7 +19587,7 @@
         this.story.stage = this.story.chaseEvaded ? "evaded" : "puzzle";
       }
       this.audio.play("shutter");
-      this.toast(this.story.chaseEvaded ? "\uACBD\uBE44\uC2E4 \uBC16, \uC885\uB8E8\uB85C \uD5A5\uD558\uC790" : "\uACBD\uBE44\uC2E4 \uBC16, \uB808\uBC84\uB97C \uC544\uC9C1 \uD480\uC9C0 \uC54A\uC558\uB2E4");
+      this.toast(this.story.chaseEvaded ? "\uACBD\uBE44\uC2E4 \uBC16\uC774\uB2E4. \uC885\uB8E8 \uCABD\uC73C\uB85C \uD5A5\uD55C\uB2E4" : "\uACBD\uBE44\uC2E4 \uBC16\uC774\uB2E4. \uC544\uC9C1 \uD480\uB9AC\uC9C0 \uC54A\uC740 \uC7A0\uAE08\uC1E0\uAC00 \uC788\uB2E4");
     }
     /* ───────────────────────────── 대화·효과 ───────────────────────────── */
     openDialogue(tree, startId, opts) {
@@ -19572,25 +19611,25 @@
           case "ch2ClueD":
             if (!hadD) {
               this.audio.play("clue");
-              this.toast(`\uB2E8\uC11C D, ${this.ch2Data?.clues.clue_d_schedule.title ?? "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C"}`);
+              this.toast(`${this.ch2Data?.clues.clue_d_schedule.title ?? "\uC885\uC18C\uB9AC \uD1B5\uC81C\uD45C"}\uB97C \uAE30\uB85D\uD588\uB2E4`);
             }
             break;
           case "ch2ClueE":
             if (!hadE) {
               this.audio.play("clue");
-              this.toast(`\uB2E8\uC11C E, ${this.ch2Data?.clues.clue_e_warden_log.title ?? "\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0"}`);
+              this.toast(`${this.ch2Data?.clues.clue_e_warden_log.title ?? "\uCC22\uC5B4\uC9C4 \uC885\uC9C0\uAE30 \uC77C\uC9C0"}\uB97C \uAE30\uB85D\uD588\uB2E4`);
             }
             break;
           case "ch2ClueF":
             if (!hadF) {
               this.audio.play("clue");
-              this.toast(`\uB2E8\uC11C F, ${this.ch2Data?.clues.clue_f_key_ledger.title ?? "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D"}`);
+              this.toast(`${this.ch2Data?.clues.clue_f_key_ledger.title ?? "\uBD09\uC778\uB41C \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8 \uAE30\uB85D"}\uC744 \uAE30\uB85D\uD588\uB2E4`);
             }
             break;
           case "ch2KeyBundle":
             if (!hadKey) {
               this.audio.play("key");
-              this.toast("\uC885\uB8E8 \uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8, \uD5C8\uB9AC \uC7A5\uBE44\uAC00 \uD558\uB098 \uB298\uC5C8\uB2E4");
+              this.toast("\uC5F4\uC1E0 \uAFB8\uB7EC\uBBF8\uB97C \uD5C8\uB9AC\uC5D0 \uCC3C\uB2E4");
             }
             break;
           case "ch2Exit":
@@ -19609,32 +19648,32 @@
       switch (id) {
         case "clueA":
           this.audio.play("clue");
-          this.toast("\uB2E8\uC11C A, \uBD09\uC1C4 \uBA85\uB839\uC11C");
+          this.toast("\uBD09\uC1C4 \uBA85\uB839\uC11C\uB97C \uAE30\uB85D\uD588\uB2E4");
           break;
         case "clueB":
           this.audio.play("clue");
-          this.toast("\uB2E8\uC11C B, \uD54F\uBE5B \uC218\uB808 \uC7A5\uBD80");
+          this.toast("\uC218\uB808 \uC7A5\uBD80\uB97C \uAE30\uB85D\uD588\uB2E4");
           break;
         case "clueC":
           this.audio.play("clue");
-          this.toast("\uB2E8\uC11C C, \uC57D\uC81C\uC18C \uCC98\uBC29\uC804");
+          this.toast("\uC57D\uC81C\uC18C \uCC98\uBC29\uC804\uC744 \uAE30\uB85D\uD588\uB2E4");
           break;
         case "martaFarewell":
           if (!hadKey1 && this.story.keys.rustyGuardKey) {
             this.audio.play("key");
-            this.toast("\uC5F4\uC1E0 1, \uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0");
+            this.toast("\uB179\uC2A8 \uCD08\uC18C \uC5F4\uC1E0\uB97C \uBC1B\uC558\uB2E4");
           }
           break;
         case "key2":
           if (!hadKey2 && this.story.keys.bellBarKey) {
             this.audio.play("key");
-            this.toast("\uC5F4\uC1E0 2, \uC885\uB8E8 \uC9C0\uD558 \uBE57\uC7A5\uC1E0");
+            this.toast("\uC885\uB8E8 \uC9C0\uD558 \uBE57\uC7A5\uC1E0\uB97C \uCC59\uACBC\uB2E4");
           }
           this.captureCheckpoint("ch1_guard_solved");
           break;
         case "recordCheckpoint":
           this.audio.play("bell");
-          this.toast("\uC810\uAC80 \uAE30\uB85D \uC644\uB8CC, \uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC00\uC790");
+          this.toast("\uC810\uAC80 \uAE30\uB85D\uC744 \uB0A8\uACBC\uB2E4. \uB9C8\uB974\uD0C0\uC5D0\uAC8C \uB3CC\uC544\uAC04\uB2E4");
           break;
         case "puddle":
           if (this.story.appearance.reflectionWarp > 0) {
@@ -19644,25 +19683,25 @@
         case "traceClaw":
           if (!hadTraces.clawMarks) {
             this.audio.play("scratch");
-            this.toast("\uD754\uC801, \uCC22\uC5B4\uC9C4 \uACBD\uACE0\uC7A5");
+            this.toast("\uCC22\uC5B4\uC9C4 \uACBD\uACE0\uC7A5\uC744 \uAE30\uB85D\uD588\uB2E4");
           }
           break;
         case "traceDrag":
           if (!hadTraces.dragTrail) {
             this.audio.play("scratch");
-            this.toast("\uD754\uC801, \uACBD\uBE44\uC2E4 \uBB38 \uC55E\uC758 \uD53C \uC6C5\uB369\uC774");
+            this.toast("\uACBD\uBE44\uC2E4 \uBB38 \uC55E\uC758 \uD53C \uC6C5\uB369\uC774\uB97C \uAE30\uB85D\uD588\uB2E4");
           }
           break;
         case "traceLog":
           if (!hadTraces.tornLog) {
             this.audio.play("scratch");
-            this.toast("\uD754\uC801, \uCC22\uC5B4\uC9C4 \uC21C\uCC30 \uC77C\uC9C0");
+            this.toast("\uCC22\uC5B4\uC9C4 \uC21C\uCC30 \uC77C\uC9C0\uB97C \uAE30\uB85D\uD588\uB2E4");
           }
           break;
         case "traceHelmet":
           if (!hadTraces.crushedHelmet) {
             this.audio.play("scratch");
-            this.toast("\uD754\uC801, \uC11C\uCABD \uACE8\uBAA9\uC758 \uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C");
+            this.toast("\uC11C\uCABD \uACE8\uBAA9\uC758 \uCC0C\uADF8\uB7EC\uC9C4 \uCCA0\uD22C\uAD6C\uB97C \uAE30\uB85D\uD588\uB2E4");
           }
           break;
         case "ledgerClose":
@@ -20039,6 +20078,7 @@
         lanternOff: this.player.shutterClosed,
         continuePrompt: null,
         chapterTitleCard: this.chapterTitleCard ? { ...this.chapterTitleCard } : null,
+        cinematicBars: this.cinematicBarsAlpha(),
         deathInfo: this.deathInfo ? { ...this.deathInfo } : null,
         openingSubtitle,
         filterSubtitle: filterSubView,
